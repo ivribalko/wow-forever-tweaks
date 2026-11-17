@@ -287,6 +287,13 @@ end)
 local gamepadSettings = CreateFrame("Frame")
 gamepadSettings:RegisterEvent("PLAYER_LOGIN")
 gamepadSettings:SetScript("OnEvent", function(self)
+    -- Forever's XP popup is world text, outside the Lua CombatText frame.
+    -- Overscaling moves it out of view, also suppressing other world text.
+    for _, name in ipairs({ "WorldTextScale", "WorldTextScale_v2" }) do
+        if C_CVar.GetCVar(name) ~= nil then
+            C_CVar.SetCVar(name, "1000")
+        end
+    end
     -- Request the extended Classic zoom limit; the client enforces its cap.
     C_CVar.SetCVar("cameraDistanceMaxZoomFactor", "4")
     -- Native nameplate range is shared by enemy and enabled friendly plates.
