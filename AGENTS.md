@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Start a macro with `/run FTmute(0.5)` to suppress red UI errors and spoken errors for half a second. The argument is the delay in seconds. Each call restarts the timer, and the previous settings return automatically.
+
 - Suppresses floating XP gains above the character at login and UI reload through the world-text scale workaround. This also suppresses other floating world text; it is not an XP-only filter. In-game validation is pending.
 
 - Adds an Available Quests map filter, disabled by default and saved account-wide. When enabled, a separate noninteractive label at the map’s top-left shows the region name, level range, and client-reported available and in-progress unfinished quest count. The region name and level range occupy the first line, with the quest count on a separate line below. Missing client level ranges fall back to Classic outdoor-zone recommendations and Forever ranges for Zephras Isle (1–12), Riverglades (36–44), Shen'dralas (38–45), and Mount Hyjal (55–60); cities and unknown regions have no invented range. It matches the coordinates’ font style and horizontal position, without a tooltip background. Area maps keep their own summary visible while open, including over map pins; continent and world maps show the hovered region. Native region labels remain unchanged. Completed quests are excluded. No feature-specific logging or diagnostic hooks are included. In-game validation is pending.

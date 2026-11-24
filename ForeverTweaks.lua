@@ -1,3 +1,31 @@
+do
+    local previousSpeech, errorsRegistered, restoreTimer
+
+    local function RestoreMacroErrors()
+        if errorsRegistered then
+            UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+        end
+        SetCVar("Sound_EnableErrorSpeech", previousSpeech)
+        previousSpeech = nil
+        restoreTimer = nil
+    end
+
+    function FTmute(seconds)
+        if type(seconds) ~= "number" or seconds < 0 then return end
+        if restoreTimer then
+            restoreTimer:Cancel()
+            restoreTimer = nil
+        end
+        if previousSpeech == nil then
+            previousSpeech = GetCVar("Sound_EnableErrorSpeech")
+            errorsRegistered = UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE")
+            UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+            SetCVar("Sound_EnableErrorSpeech", 0)
+        end
+        restoreTimer = C_Timer.NewTimer(seconds, RestoreMacroErrors)
+    end
+end
+
 -- Hide decorative chat regions without writing settings or firing chat-config events.
 local focusedChatFrames = setmetatable({}, { __mode = "k" })
 local chatInputOwners = setmetatable({}, { __mode = "k" })
