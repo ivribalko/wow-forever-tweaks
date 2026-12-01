@@ -29,6 +29,7 @@ DungeonEntrances.lua
 MapQuestCounts.lua
 PlayerFrameXP.lua
 TargetFrameThreat.lua
+TargetPortraitFeedback.lua
 ProfessionTooltip.lua
 GroupLootTooltip.lua
 MacroRanks.lua

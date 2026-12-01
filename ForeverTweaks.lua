@@ -467,11 +467,16 @@ end)
 
 --@end-alpha@
 
--- Apply combat-dependent opacity to the unit frames, player cast bars, and gamepad bars.
+-- Keep the combat HUD frames on the same opacity curve.
 local combatOpacityFrames = {
     "PlayerFrame",
     "TargetFrame",
     "GamepadMainActionBarFrame",
+    "EssentialCooldownViewer",
+    "UtilityCooldownViewer",
+    "BuffIconCooldownViewer",
+    "BuffBarCooldownViewer",
+    "CooldownViewerSettings",
     "PlayerCastingBarFrame",
     "GamepadPlayerCastingBarFrame",
 }
@@ -527,6 +532,12 @@ local function RefreshCombatOpacity()
                 if name == "PlayerCastingBarFrame" or name == "GamepadPlayerCastingBarFrame" then
                     castBarNativeAlpha[frame] = 1
                     hooksecurefunc(frame, "SetAlpha", ApplyCastBarOpacity)
+                end
+                if frame.UpdateSystemSettingOpacity and name:match("CooldownViewer$") then
+                    -- Edit Mode reapplies its saved opacity after layout changes.
+                    hooksecurefunc(frame, "UpdateSystemSettingOpacity", function()
+                        ApplyCombatOpacity(frame)
+                    end)
                 end
                 hookedOpacityFrames[frame] = true
             end

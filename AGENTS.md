@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Shows native player-style combat feedback on the selected enemy portrait, including damage, misses, and parries. In-game validation is pending.
+
 - Start a macro with `/run FTmute(0.5)` to suppress red UI errors and spoken errors for half a second. The argument is the delay in seconds. Each call restarts the timer, and the previous settings return automatically.
 
 - Suppresses floating XP gains above the character at login and UI reload through the world-text scale workaround. This also suppresses other floating world text; it is not an XP-only filter. In-game validation is pending.
@@ -55,7 +57,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Clears unsent chat text when gamepad Back closes chat focus.
 - Restores up to 120 recent messages per permanent chat tab and reopens regular and Battle.net friend whisper tabs after UI reload.
 - Sets chat messages to begin fading after 30 seconds, with native gamepad focus keeping messages visible.
-- Smoothly fades player and target frames, cast bars, and gamepad action bars between 40% opacity outside combat and 70% in combat.
+- Smoothly fades player and target frames, cast bars, gamepad action bars, and the Cooldown Manager panel and its four HUD displays between 40% opacity outside combat and 70% in combat.
 - Shows earned XP as a hollow gold progress ring starting at the top and rested XP as a blue arc just inside the player level indicator’s outer rim, preserving the native level number and name line and hiding the original XP artwork. Hovering the level badge shows current and required XP, percentage, and rested status in the native tooltip.
 - Makes the player turn with the gamepad camera while moving, including autorun.
 - Disables native gamepad touchpad cursor control for use with an external mouse mapper.
@@ -141,7 +143,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Chat tabs are visible throughout gamepad chat expansion, including every tab in the same dock. Otherwise they are invisible until individually hovered, matching UITweaks, including newly opened tabs. They remain clickable.
 - Automatic gamepad aura popups are disabled through `GamepadShowAutoAuraTooltip`, including Plainsrunning stack popups. Manual buff inspection remains available. This client setting persists if the addon is disabled; restore it with `/console GamepadShowAutoAuraTooltip 1`.
 - Gamepad camera turning follows movement, including autorun, both in and out of combat. The addon manages `GamePadTurnWithCamera`: `2` (Always) while moving and `0` (While moving) when stopped, restored to `0` at logout or reload. The native dropdown reflects the temporary value; other dropdown choices are overridden while the addon is enabled. In-game autorun validation is pending.
-- Player and target frames, the player cast bar, and the gamepad action bars are 40% visible outside combat and 70% visible in combat.
+- Player and target frames, the player cast bar, the gamepad action bars, and the Cooldown Manager panel and its four HUD displays are 40% visible outside combat and 70% visible in combat.
 - Combat opacity transitions use a shared 0.45-second cosine ease.
 - A hollow progress ring sits just inside the player level indicator’s outer rim, leaving the center unfilled. It progresses clockwise from the top with earned XP in gold and available rested XP continuing in blue. Both use the current level’s XP requirement; the combined fill is capped at one full circle. The native level number, badge rim, and name line remain visible. Hovering the level badge shows current XP, the next-level requirement, percentage, and rested status using the native tooltip and localized XP text. Player-frame clicks retain native behavior. The original XP artwork is hidden; other status bars remain available. The fill hides when XP is disabled, at the level cap, while the player frame shows a vehicle, or when the level indicator is hidden. In-game validation is pending.
 - The floating Issue Reporter panel is hidden.
