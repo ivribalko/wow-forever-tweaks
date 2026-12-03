@@ -4,7 +4,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
-- Shows native player-style combat feedback on the selected enemy portrait, including damage, misses, and parries. In-game validation is pending.
+- Shows native player-style combat feedback on the selected enemy portrait, including damage, misses, and parries. Restricted damage amounts go directly to the portrait text for display. In-game validation is pending.
 
 - Start a macro with `/run FTmute(0.5)` to suppress red UI errors and spoken errors for half a second. The argument is the delay in seconds. Each call restarts the timer, and the previous settings return automatically.
 
