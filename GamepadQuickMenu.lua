@@ -423,7 +423,8 @@ local function RefreshSlotStatus()
         end
         -- Restricted cast counts can be displayed directly but not compared.
         local restricted = issecretvalue(count)
-        if restricted or count ~= nil then
+        local showCount = not item or (C_Item.GetItemMaxStackSizeByID(item) or 0) > 1
+        if showCount and (restricted or count ~= nil) then
             button.Count:SetText(count)
         else
             button.Count:SetText("")
