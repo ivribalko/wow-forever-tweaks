@@ -260,6 +260,13 @@ local function EnsureMacro(spellID)
     end
 end
 
+local function IsAttackMacroSpell(slot, id)
+    if id == 5019 then return true end -- Wand Shoot uses the same macro as other attacks.
+    return (C_ActionBar.IsHarmfulAction(slot, true) or C_Spell.IsSpellHarmful(id))
+        and not C_Spell.IsSpellHelpful(id)
+        and not C_Spell.IsAutoAttackSpell(id) and not C_Spell.IsAutoRepeatSpell(id)
+end
+
 local function Synchronize()
     if not state or working or InCombatLockdown() or GetCursorInfo()
         or UnitHasVehicleUI("player") or C_ActionBar.HasOverrideActionBar()
@@ -281,9 +288,7 @@ local function Synchronize()
             ClearCursor()
             kind, id = GetActionInfo(slot)
         end
-        if state.enabled and kind == "spell" and (C_ActionBar.IsHarmfulAction(slot, true) or C_Spell.IsSpellHarmful(id))
-            and not C_Spell.IsSpellHelpful(id)
-            and not C_Spell.IsAutoAttackSpell(id) and not C_Spell.IsAutoRepeatSpell(id) then
+        if state.enabled and kind == "spell" and IsAttackMacroSpell(slot, id) then
             local index = EnsureMacro(id)
             if index then
                 PickupMacro(index)

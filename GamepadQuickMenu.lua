@@ -9,6 +9,48 @@ local SHARE = "PADBACK"
 local QUEST_SLOT = 3 -- The top sector in the native radial geometry.
 local LEAVE_SLOT = 7 -- The opposite bottom sector.
 local leaveEntry = { kind = "leave-group" }
+local mageEntries
+local panel = 2 -- Custom Wheel, Quick Menu, Mage Wheel.
+local panelNames = { "Custom Wheel", "Quick Menu", "Mage Wheel" }
+-- Matching cities share a row, ordered from the upper to the lower sectors.
+local mageTravel = {
+    Alliance = { { 3561, 10059 }, { 3562, 11416 }, { 3565, 11419 } },
+    Horde = { { 3567, 11417 }, { 3563, 11418 }, { 3566, 11420 } },
+}
+local function LoadMageEntries()
+    if select(2, UnitClass("player")) ~= "MAGE" then return end
+    local cities = mageTravel[UnitFactionGroup("player")]
+    if not cities then return end
+    local entries = {
+        [3] = { kind = "spell", id = 23028, reagentID = 17020 }, -- Arcane Brilliance
+        [7] = { kind = "spell", id = 1297659, reagentID = 17031 }, -- Teleport: Dalaran
+    }
+    local right, left = { 2, 1, 8 }, { 4, 5, 6 }
+    for row, pair in ipairs(cities) do
+        entries[right[row]] = { kind = "spell", id = pair[1], reagentID = 17031 }
+        entries[left[row]] = { kind = "spell", id = pair[2], reagentID = 17032 }
+    end
+    return entries
+end
+
+-- All panels are prepared outside combat. Copy the active page into the
+-- same secure buttons used for mouse clicks and Share release.
+local SWITCH_PANEL = [[
+    local direction = ...
+    local count = self:GetAttribute("has-mage-panel") and 3 or 2
+    local page = direction == 0 and 2 or ((self:GetAttribute("panel") - 1 + direction) % count + 1)
+    self:SetAttribute("panel", page)
+    local prefix = page == 1 and "custom-" or page == 3 and "mage-" or "quick-"
+    self:SetAttribute("selected-slot", nil)
+    for i = 1, 8 do
+        local slot = self:GetFrameRef("slot-" .. i)
+        for key in string.gmatch("spell item macro leave-group saved-type", "%S+") do
+            slot:SetAttribute(key, slot:GetAttribute(prefix .. key))
+        end
+        slot:SetAttribute("type1", slot:GetAttribute("saved-type"))
+    end
+    self:CallMethod("PaintPanel", page)
+]]
 local questEntry
 local OPEN_BINDING = "CLICK ForeverTweaksQuickMenuOpen:LeftButton"
 local RefreshBindings, RefreshSlots, SelectSlot, OpenWheel
@@ -34,6 +76,8 @@ local COMBAT_REFRESH = [[
         for key in string.gmatch("PAD1 PAD3 PAD4 PADDUP PADDRIGHT PADDDOWN PADDLEFT PADLSHOULDER PADRSHOULDER PADLTRIGGER PADRTRIGGER PADRSTICK", "%S+") do
             menu:SetBindingClick(true, key, "ForeverTweaksQuickMenuBlock", "LeftButton")
         end
+        menu:SetBindingClick(true, "PADLSHOULDER", "ForeverTweaksQuickMenuPage", "LeftButton")
+        menu:SetBindingClick(true, "PADRSHOULDER", "ForeverTweaksQuickMenuPage", "RightButton")
     else
         self:SetBindingClick(true, "PADBACK", "ForeverTweaksQuickMenuOpen", "LeftButton")
     end
@@ -291,10 +335,16 @@ end
 
 -- The active tracker quest owns the reserved top slot; combat keeps the
 -- last configured item and its artwork together until protected edits resume.
-local function GetSlotEntry(index)
+local function GetQuickEntry(index)
     if index == QUEST_SLOT then return questEntry end
     if index == LEAVE_SLOT then return leaveEntry end
     return ForeverTweaksQuickMenu[index]
+end
+
+local function GetSlotEntry(index)
+    if panel == 3 then return mageEntries[index] end
+    if panel == 1 then return ForeverTweaksQuickMenu[index + 8] end
+    return GetQuickEntry(index)
 end
 
 local function RefreshQuestEntry()
@@ -343,7 +393,7 @@ local function GetEntryInfo(entry)
 end
 
 -- Native cooldown widgets render countdowns without addon timer arithmetic.
-local function RefreshCooldowns()
+local function RefreshSlotStatus()
     if not wheel or not wheel:IsShown() then return end
     for index, button in ipairs(slots) do
         local entry = GetSlotEntry(index)
@@ -364,6 +414,28 @@ local function RefreshCooldowns()
                 end
             end
         end
+        local count
+        local countedItem = item or (entry and entry.reagentID)
+        if countedItem then
+            count = C_Item.GetItemCount(countedItem)
+        elseif spell and C_Spell.IsConsumableSpell(spell) then
+            count = C_Spell.GetSpellCastCount(spell)
+        end
+        -- Restricted cast counts can be displayed directly but not compared.
+        local restricted = issecretvalue(count)
+        if restricted or count ~= nil then
+            button.Count:SetText(count)
+        else
+            button.Count:SetText("")
+        end
+        local depleted = not restricted and count == 0
+        local unavailable = depleted or not entry or (entry.kind == "leave-group" and not IsInGroup())
+            or (panel == 3 and not button:GetAttribute("mage-saved-type"))
+        button.unavailable = unavailable
+        button.art.SegmentIcon:SetDesaturated(unavailable)
+        button.art.SegmentIcon:SetAlpha(unavailable and 0.35 or 1)
+        button.art.SegmentDisabled:SetShown(unavailable)
+        if selected == index then wheel.SegmentHighlight:SetDesaturated(unavailable) end
         local cooldown = button.cooldown
         if entry and entry.questID then
             local logIndex = C_QuestLog.GetLogIndexForQuestID(entry.questID)
@@ -426,6 +498,22 @@ end
 
 local function SetFooter()
     local combat = InCombatLockdown()
+    wheel.Header:SetText(panelNames[panel])
+    local paging = not moveSource
+    wheel.PageHints:SetShown(paging)
+    wheel.HeaderBackground:SetShown(paging)
+    if paging then
+        local active = "gamepad-radialgamemenu-cursorbg-neutral"
+        local inactive = "gamepad-radialgamemenu-cursorbg-inactive"
+        local count = mageEntries and not bindingPicker and 3 or 2
+        wheel.PageHints:SetWidth(20 * count - 5)
+        for i, dot in ipairs(wheel.PageHints.dots) do
+            dot:SetShown(i <= count)
+            dot:SetAtlas(i == panel and active or inactive)
+        end
+    end
+    wheel.RemoveHint:SetShown(panel ~= 3)
+    wheel.MoveHint:SetShown(panel ~= 3)
     local assigning = pendingEntry and not moveSource
     wheel.RemoveHint:SetAlpha(pendingEntry and 0 or (combat and 0.4 or 1))
     wheel.MoveHint:SetAlpha(assigning and 0 or (combat and 0.4 or 1))
@@ -478,9 +566,9 @@ local function ShowTooltip(button)
             GameTooltip:SetText(name)
         end
     else
-        GameTooltip:SetText(button:GetID() == QUEST_SLOT and "Quest item" or "Empty slot")
+        GameTooltip:SetText(panel == 2 and button:GetID() == QUEST_SLOT and "Quest item" or "Empty slot")
     end
-    if button:GetID() == QUEST_SLOT then
+    if panel == 2 and button:GetID() == QUEST_SLOT then
         GameTooltip:AddLine("Reserved for the active tracked quest item. Updates outside combat.", 1, 1, 1, true)
     end
     GameTooltip:Show()
@@ -494,7 +582,7 @@ SelectSlot = function(index)
         wheel.SegmentHighlight:ClearAllPoints()
         wheel.SegmentHighlight:SetPoint("CENTER", wheel.Background, "CENTER", x, y)
         wheel.SegmentHighlight:SetRotation(angle)
-        wheel.SegmentHighlight:SetDesaturated(not GetSlotEntry(index))
+        wheel.SegmentHighlight:SetDesaturated(slots[index].unavailable)
     end
     if index and wheel:IsShown() then
         ShowTooltip(slots[index])
@@ -503,26 +591,46 @@ SelectSlot = function(index)
     end
 end
 
+local function PaintSlots()
+    for index, button in ipairs(slots) do
+        local entry = GetSlotEntry(index)
+        local name, icon = GetEntryInfo(entry)
+        local art = button.art
+        local emptyIcon = panel == 2 and index == QUEST_SLOT and "Interface/GossipFrame/AvailableQuestIcon" or 134400
+        art.SegmentIcon:SetTexture(icon or emptyIcon)
+        art.IconLabel:SetText(name or (panel == 2 and index == QUEST_SLOT and "Quest item" or "Empty"))
+    end
+    RefreshSlotStatus()
+    SelectSlot(selected)
+    SetFooter()
+end
+
 RefreshSlots = function()
     if not wheel or InCombatLockdown() then return end
     PreserveReservedBindings()
     RefreshQuestEntry()
     for index, button in ipairs(slots) do
-        local entry = GetSlotEntry(index)
-        local name, icon = GetEntryInfo(entry)
-        local art = button.art
-        local emptyIcon = index == QUEST_SLOT and "Interface/GossipFrame/AvailableQuestIcon" or 134400
-        art.SegmentIcon:SetTexture(icon or emptyIcon)
-        local unavailable = not entry or (index == LEAVE_SLOT and not IsInGroup())
-        art.SegmentIcon:SetDesaturated(unavailable)
-        art.SegmentIcon:SetAlpha(unavailable and 0.35 or 1)
-        art.IconLabel:SetText(name or (index == QUEST_SLOT and "Quest item" or "Empty"))
-        art.SegmentDisabled:SetShown(unavailable)
         button:SetAttribute("bindingPicker", bindingPicker)
-        SetAction(button, entry)
+        local quick = GetQuickEntry(index)
+        local custom = ForeverTweaksQuickMenu[index + 8]
+        for page = 1, 2 do
+            local entry, prefix = custom, "custom-"
+            if page == 2 then entry, prefix = quick, "quick-" end
+            SetAction(button, entry)
+            for _, key in ipairs({ "spell", "item", "macro", "leave-group", "saved-type" }) do
+                button:SetAttribute(prefix .. key, button:GetAttribute(key))
+            end
+        end
+        if mageEntries then
+            local entry = mageEntries[index]
+            local spell = entry and C_SpellBook.IsSpellKnown(entry.id) and GetEntryInfo(entry) or nil
+            button:SetAttribute("mage-spell", spell)
+            button:SetAttribute("mage-saved-type", spell and "spell")
+            if panel == 3 then SetAction(button, spell and entry) end
+        end
+        if panel == 1 then SetAction(button, custom) end
     end
-    SelectSlot(selected)
-    SetFooter()
+    PaintSlots()
 end
 
 RefreshBindings = function()
@@ -578,19 +686,28 @@ ApplyWheelBindings = function()
             SetOverrideBindingClick(wheel, true, key, "ForeverTweaksQuickMenuBlock", "LeftButton")
         end
     end
+    if not bindingPicker then
+        SetOverrideBindingClick(wheel, true, "PADLSHOULDER", "ForeverTweaksQuickMenuPage", "LeftButton")
+        SetOverrideBindingClick(wheel, true, "PADRSHOULDER", "ForeverTweaksQuickMenuPage", "RightButton")
+    end
     SetStickListening(true)
+end
+
+local function EditableSlot(index)
+    if not index then return end
+    if panel == 1 then return index + 8 end
+    if panel == 2 and index ~= QUEST_SLOT and index ~= LEAVE_SLOT then return index end
 end
 
 local function AssignPending(index)
     if not index or not pendingEntry or InCombatLockdown() then return end
-    if index == QUEST_SLOT or index == LEAVE_SLOT then
-        return
-    end
+    local destination = EditableSlot(index)
+    if not destination then return end
     if moveSource then
         -- Commit both slots together; cancellation leaves the saved layout intact.
         if ForeverTweaksQuickMenu[moveSource] == pendingEntry then
-            ForeverTweaksQuickMenu[moveSource], ForeverTweaksQuickMenu[index] =
-                ForeverTweaksQuickMenu[index], pendingEntry
+            ForeverTweaksQuickMenu[moveSource], ForeverTweaksQuickMenu[destination] =
+                ForeverTweaksQuickMenu[destination], pendingEntry
         end
         moveSource, pendingEntry, pickerKey = nil, nil, nil
         bindingPicker = false
@@ -609,7 +726,7 @@ local function AssignPending(index)
         wheel:Hide()
         return
     end
-    ForeverTweaksQuickMenu[index] = entry
+    ForeverTweaksQuickMenu[destination] = entry
 
     wheel:Hide()
 end
@@ -737,7 +854,7 @@ local function Initialize()
     if initialized or owner or InCombatLockdown() or not GamepadRadialSegmentMixin
         or not NativeUIAvailable() then return end
     if type(ForeverTweaksQuickMenu) ~= "table" then ForeverTweaksQuickMenu = {} end
-    for index = 1, 8 do
+    for index = 1, 16 do
         local entry = ForeverTweaksQuickMenu[index]
         if type(entry) ~= "table" or (entry.kind ~= "item" and entry.kind ~= "spell" and entry.kind ~= "macro")
             or type(entry.id) ~= "number" or entry.id <= 0 or entry.id % 1 ~= 0 then
@@ -773,6 +890,15 @@ local function Initialize()
     wheel:SetFrameRef("state-driver", SecureStateDriverManager)
     owner:SetAttribute("blocker-count", 0)
     owner:SetAttribute("camera-stick", 2)
+    mageEntries = LoadMageEntries()
+    owner:SetAttribute("has-mage-panel", mageEntries ~= nil)
+    owner:SetAttribute("switch-panel", SWITCH_PANEL)
+    owner:SetAttribute("panel", panel)
+    owner.PaintPanel = function(_, page)
+        panel = page
+        selected = nil
+        PaintSlots()
+    end
     owner.PaintSelection = function(_, index) SelectSlot(index) end
     owner:SetAttribute("sample-selection", SAMPLE_SELECTION)
     owner:SetAttribute("_onstate-selection", SELECTION_TICK)
@@ -805,6 +931,8 @@ local function Initialize()
             opener:SetAttribute("bind-press", nil)
         end
         self:GetFrameRef("owner"):SetAttribute("selected-slot", nil)
+        local owner = self:GetFrameRef("owner")
+        if owner:GetAttribute("panel") ~= 2 then owner:RunAttribute("switch-panel", 0) end
         self:ClearBindings()
         self:EnableGamePadButton(false)
         self:EnableGamePadStick(false)
@@ -823,9 +951,25 @@ local function Initialize()
     wheel.Header:SetText("Quick Menu")
     Texture(wheel, "HeaderBackground", "gamepad-radial-menu-toptext", "OVERLAY", -2)
         :SetPoint("TOP", wheel.Header, "BOTTOM", 0, 4)
-    local page = Texture(wheel, "PageIndicator", "gamepad-radialgamemenu-cursorbg-neutral")
-    page:SetSize(15, 15)
-    page:SetPoint("TOP", wheel.Header, "BOTTOM", 0, -24)
+    local hints = CreateFrame("Frame", nil, wheel)
+    hints:SetSize(35, 15)
+    hints:SetPoint("TOP", wheel.Header, "BOTTOM", 0, -24)
+    wheel.PageHints = hints
+    hints.dots = {}
+    for i = 1, 3 do
+        local dot = hints:CreateTexture(nil, "OVERLAY")
+        dot:SetSize(15, 15)
+        dot:SetPoint("LEFT", hints, "LEFT", (i - 1) * 20, 0)
+        hints.dots[i] = dot
+    end
+    for index, key in ipairs({ GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT }) do
+        local left = index == 1
+        local edge = left and "LEFT" or "RIGHT"
+        local prompt = CreateFrame("Frame", nil, hints, "InputIconTextureFrameTemplate")
+        prompt:SetSize(26, 26)
+        prompt:SetPoint(left and "RIGHT" or "LEFT", hints, edge, left and -3 or 3, -2)
+        prompt:SetInputKey(key)
+    end
     Texture(wheel, "FooterBackground", "gamepad-radial-menu-bottomtext", "OVERLAY", -1)
         :SetPoint("CENTER", wheel, "BOTTOM", 0, -5)
     wheel.Footer = wheel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -882,6 +1026,14 @@ local function Initialize()
         cooldown:SetHideCountdownNumbers(false)
         cooldown:SetCountdownAbbrevThreshold(0)
         button.cooldown = cooldown
+        -- A cleared cooldown can hide itself. Keep the count on a sibling
+        -- above the swipe so it stays visible with or without a running timer.
+        local countOverlay = CreateFrame("Frame", nil, button)
+        countOverlay:SetFrameLevel(cooldown:GetFrameLevel() + 1)
+        countOverlay:SetAllPoints(cooldown)
+        countOverlay:EnableMouse(false)
+        button.Count = countOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+        button.Count:SetPoint("BOTTOMRIGHT", countOverlay, "BOTTOMRIGHT", -1, 1)
         button:SetScript("OnEnter", function(self)
             if bindingPicker then SelectSlot(self:GetID()) end
             ShowTooltip(self)
@@ -948,12 +1100,18 @@ local function Initialize()
             return false
         end
     ]])
+    local pageButton = CreateFrame("Button", "ForeverTweaksQuickMenuPage", wheel, "SecureHandlerClickTemplate")
+    pageButton:RegisterForClicks("AnyUp")
+    pageButton:SetFrameRef("owner", owner)
+    pageButton:SetAttribute("_onclick", [[
+        self:GetFrameRef("owner"):RunAttribute("switch-panel", button == "LeftButton" and -1 or 1)
+    ]])
     remover = CreateFrame("Button", "ForeverTweaksQuickMenuRemove", wheel)
     remover:RegisterForClicks("AnyUp")
     remover:SetScript("OnClick", function()
-        if InCombatLockdown() or pendingEntry or not wheel:IsShown() then return end
-        local index = owner:GetAttribute("selected-slot")
-        if not index or index == QUEST_SLOT or index == LEAVE_SLOT then return end
+        if InCombatLockdown() or panel == 3 or pendingEntry or not wheel:IsShown() then return end
+        local index = EditableSlot(owner:GetAttribute("selected-slot"))
+        if not index then return end
         opener:SetAttribute("hold-armed", nil)
         ForeverTweaksQuickMenu[index] = nil
         RefreshSlots()
@@ -961,9 +1119,9 @@ local function Initialize()
     mover = CreateFrame("Button", "ForeverTweaksQuickMenuMove", wheel)
     mover:RegisterForClicks("AnyUp")
     mover:SetScript("OnClick", function()
-        if InCombatLockdown() or pendingEntry or not wheel:IsShown() then return end
-        local index = owner:GetAttribute("selected-slot")
-        if not index or index == QUEST_SLOT or index == LEAVE_SLOT then return end
+        if InCombatLockdown() or panel == 3 or pendingEntry or not wheel:IsShown() then return end
+        local index = EditableSlot(owner:GetAttribute("selected-slot"))
+        if not index then return end
         local entry = ForeverTweaksQuickMenu[index]
         if not entry then return end
         moveSource, pendingEntry, bindingPicker = index, entry, true
@@ -999,7 +1157,12 @@ local function Initialize()
         pickerKey = nil
         -- Finish on release so returning to native bindings cannot replay the
         -- release into a newly restored action or reopen the wheel.
-        if key == "PAD4" and moveSource then
+        if not moveSource and (key == "PADLSHOULDER" or key == "PADRSHOULDER") then
+            panel = panel == 1 and 2 or 1
+            owner:SetAttribute("panel", panel)
+            SelectSlot(nil)
+            RefreshSlots()
+        elseif key == "PAD4" and moveSource then
             AssignPending(selected)
         elseif key == "PAD2" then
             wheel:Hide()
@@ -1009,7 +1172,7 @@ local function Initialize()
     wheel:HookScript("OnShow", function()
         if InCombatLockdown() then bindingPicker = false; listening = true end
         SetFooter()
-        RefreshCooldowns()
+        RefreshSlotStatus()
     end)
     wheel:HookScript("OnHide", function()
         SetStickListening(false)
@@ -1119,7 +1282,7 @@ driver:SetScript("OnUpdate", function(_, delta)
     elapsed = 0
     if not initialized and IsLoggedIn() then Initialize() end
     RefreshBindings()
-    RefreshCooldowns()
+    RefreshSlotStatus()
     --@alpha@
     -- Diagnostics must never prevent the normal binding refresh from running.
     pcall(CaptureShareRouting)
