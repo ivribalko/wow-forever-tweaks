@@ -93,12 +93,23 @@ local function SpellUpgrades()
     return upgrades, rankless
 end
 
-local function MacroContents(spellID, legacy)
+local function MacroContents(spellID, template)
     local info = C_Spell.GetSpellInfo(spellID)
     if not info then return end
     local spell = info.name
-    local targeting = legacy and "" or "\n/targetenemy [noexists]"
-    local body = "#showtooltip " .. spell .. targeting .. "\n/startattack [@target,combat,harm,nodead]\n/cast " .. spell
+    local targeting = ""
+    if not template then
+        targeting = "\n/cleartarget [@target,dead]\n/targetenemy [@target,noexists]"
+    elseif template == "implicitTarget" then
+        targeting = "\n/cleartarget [dead]\n/targetenemy [noexists]"
+    elseif template == "autoTarget" or template == "targetCast" then
+        targeting = "\n/targetenemy [noexists]"
+    end
+    local cast = spell
+    if not template or template == "implicitTarget" or template == "selectedTarget" or template == "targetCast" then
+        cast = "[@target,harm,nodead] " .. spell
+    end
+    local body = "#showtooltip " .. spell .. targeting .. "\n/startattack [@target,combat,harm,nodead]\n/cast " .. cast
     if #body > 255 then return end
     return body, info.iconID
 end
@@ -115,7 +126,9 @@ local function RecoverOwnedMacros()
             local spell = body and body:match("^#showtooltip ([^\n]+)\n")
             local info = spell and C_Spell.GetSpellInfo(spell)
             -- Retain recovery of the previous template so synchronization upgrades it in place.
-            if info and (MacroContents(info.spellID) == body or MacroContents(info.spellID, true) == body) then
+            if info and (MacroContents(info.spellID) == body or MacroContents(info.spellID, "autoTarget") == body
+                or MacroContents(info.spellID, "implicitTarget") == body or MacroContents(info.spellID, "targetCast") == body
+                or MacroContents(info.spellID, "selectedTarget") == body or MacroContents(info.spellID, "original") == body) then
                 local key = name ~= "+" and name or "recovered:" .. body
                 state.macros[key] = { spellID = info.spellID, body = body }
             end
@@ -268,7 +281,7 @@ local function Synchronize()
             ClearCursor()
             kind, id = GetActionInfo(slot)
         end
-        if state.enabled and kind == "spell" and C_ActionBar.IsHarmfulAction(slot, true)
+        if state.enabled and kind == "spell" and (C_ActionBar.IsHarmfulAction(slot, true) or C_Spell.IsSpellHarmful(id))
             and not C_Spell.IsSpellHelpful(id)
             and not C_Spell.IsAutoAttackSpell(id) and not C_Spell.IsAutoRepeatSpell(id) then
             local index = EnsureMacro(id)
