@@ -25,11 +25,32 @@ highlight:SetAllPoints()
 highlight:SetAtlas("UI-HUD-Minimap-Frame-Cycle", false)
 highlight:SetAlpha(0.35)
 button:SetHighlightTexture(highlight, "ADD")
-button:SetScript("OnClick", function()
+local function ReloadInterface()
     if C_UI and C_UI.Reload then
         C_UI.Reload()
     else
         ReloadUI()
     end
-end)
+end
+button:SetScript("OnClick", ReloadInterface)
 
+local reloadButtons = {}
+for _, binding in ipairs({ "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER" }) do
+    local index = C_GamePad.ButtonBindingToIndex(binding)
+    if not index then return end
+    reloadButtons[binding] = index + 1
+end
+
+-- Reload requires a hardware event. Keep ordinary controller input flowing.
+local listener = CreateFrame("Frame", nil, UIParent)
+listener:EnableGamePadButton(true)
+listener:SetPropagateKeyboardInput(true)
+listener:SetScript("OnGamePadButtonDown", function(_, key)
+    if not reloadButtons[key] then return end
+    local state = C_GamePad.GetDeviceMappedState()
+    if not state then return end
+    for binding, index in pairs(reloadButtons) do
+        if binding ~= key and not state.buttons[index] then return end
+    end
+    ReloadInterface()
+end)
