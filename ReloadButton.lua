@@ -1,7 +1,7 @@
 -- A compact minimap button that reloads the interface on a left click.
 local button = CreateFrame("Button", "ForeverTweaksReloadButton", Minimap)
 button:SetSize(24, 24)
-button:SetPoint("RIGHT", ForeverTweaksCompactButton, "LEFT", -4, 0)
+button:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
 button:SetFrameLevel(Minimap:GetFrameLevel() + 10)
 button:RegisterForClicks("LeftButtonUp")
 -- Use the day/night indicator's native rim around Blizzard's refresh symbol.
