@@ -33,6 +33,17 @@ local function ReloadInterface()
     end
 end
 button:SetScript("OnClick", ReloadInterface)
+button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText("Reload Interface")
+    GameTooltip:AddLine("Left-click or hold L1 + R1 + L2 + R2 together.", 1, 1, 1)
+    GameTooltip:Show()
+end)
+local function HideReloadTooltip(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+button:SetScript("OnLeave", HideReloadTooltip)
+button:SetScript("OnHide", HideReloadTooltip)
 
 local reloadButtons = {}
 for _, binding in ipairs({ "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER" }) do

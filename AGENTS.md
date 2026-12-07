@@ -47,7 +47,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Shows action-button cooldown timers as a single value with native units instead of minutes and seconds together.
 - Requests the maximum camera zoom distance with `cameraDistanceMaxZoomFactor = 4` at login and UI reload, subject to the client limit.
 - Sets NPC and player nameplate view distance to 60 yards at login and UI reload, subject to the client's range limit.
-- Reloads the interface from a small button centered below the minimap or by holding both controller bumpers and both triggers together.
+- Reloads the interface from a small button centered below the minimap or by holding both controller bumpers and both triggers together. Hover over the button to see the shortcut.
 - Adds Leave Party in the reserved bottom quick-wheel slot, leaving the group immediately after the wheel closes without confirmation.
 - Creates an Instance chat tab if missing and enables party, raid, and instance messages there, including leaders and raid warnings.
 - Filters tracked quests to the current zone or dungeon and sorts them by quest level, lowest first. Hidden watches are remembered per character and restored when their area matches. Login and UI reload seed the location filter from the quest log, including quests absent from saved watches. Filtering waits for world entry and refreshes for ten seconds as location data loads; missing quest data preserves saved watches. In-game validation is pending.
