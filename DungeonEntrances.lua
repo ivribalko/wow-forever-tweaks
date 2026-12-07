@@ -59,6 +59,14 @@ local fallbackEntrances = {
         "Approximate approach above Marshal's Refuge; take the stone staircase."},
 }
 
+-- Outdoor city approaches for continent and world maps where city floors can lack rectangles.
+local cityApproaches = {
+    [1458] = {1420, 62, 67}, -- Undercity in Tirisfal Glades
+    [1455] = {1426, 53, 35}, -- Ironforge in Dun Morogh
+    [1453] = {1429, 32, 49}, -- Stormwind in Elwynn Forest
+    [1454] = {1411, 45, 12}, -- Orgrimmar in Durotar
+}
+
 -- Project only into ancestor maps, never into unrelated overlapping map rectangles.
 local function ProjectEntrance(sourceMapID, mapID, x, y)
     if sourceMapID == mapID then return x, y end
@@ -77,11 +85,13 @@ local function ProjectEntrance(sourceMapID, mapID, x, y)
     end
 end
 
-local function GetFallbackEntrances(mapID)
+local function GetFallbackEntrances(mapID, overview)
     local nodes = {}
     for index, entrance in ipairs(fallbackEntrances) do
         if not entrance[6] or entrance[1] == mapID then
-            local x, y = ProjectEntrance(entrance[1], mapID, entrance[2] / 100, entrance[3] / 100)
+            local approach = cityApproaches[entrance[1]]
+            local source = approach and (overview or mapID == approach[1]) and approach or entrance
+            local x, y = ProjectEntrance(source[1], mapID, source[2] / 100, source[3] / 100)
             if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
                 nodes[#nodes + 1] = {
                     areaPoiID = -index,
@@ -261,7 +271,26 @@ local function RefreshDungeonEntrances()
         cachedNodes = apiAvailable and C_EncounterJournal.GetDungeonEntrancesForMap(mapID) or {}
         reportedCount = #cachedNodes
         usingFallback = reportedCount == 0
-        if usingFallback then cachedNodes = GetFallbackEntrances(mapID) end
+        local info = C_Map.GetMapInfo(mapID)
+        local overview = info and (info.mapType == Enum.UIMapType.World or info.mapType == Enum.UIMapType.Continent)
+        if usingFallback then
+            cachedNodes = GetFallbackEntrances(mapID, overview)
+        else
+            local merged, names = {}, {}
+            for _, node in ipairs(cachedNodes) do
+                merged[#merged + 1] = node
+                if node.position and node.atlasName and node.atlasName ~= "" and node.name then
+                    names[node.name] = true
+                end
+            end
+            for _, node in ipairs(GetFallbackEntrances(mapID, overview)) do
+                if not names[node.name] then
+                    merged[#merged + 1] = node
+                    usingFallback = true
+                end
+            end
+            cachedNodes = merged
+        end
         nextDataRefresh = GetTime() + 1
         cachedMapID = mapID
         refreshPending = false

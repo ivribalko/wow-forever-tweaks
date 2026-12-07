@@ -10,8 +10,8 @@ local QUEST_SLOT = 3 -- The top sector in the native radial geometry.
 local LEAVE_SLOT = 7 -- The opposite bottom sector.
 local leaveEntry = { kind = "leave-group" }
 local mageEntries
-local panel = 2 -- Custom Wheel, Quick Menu, Mage Wheel.
-local panelNames = { "Custom Wheel", "Quick Menu", "Mage Wheel" }
+local panel = 2 -- Custom Wheel, Quick Wheel, Mage Wheel.
+local panelNames = { "Custom Wheel", "Quick Wheel", "Mage Wheel" }
 -- Matching cities share a row, ordered from the upper to the lower sectors.
 local mageTravel = {
     Alliance = { { 3561, 10059 }, { 3562, 11416 }, { 3565, 11419 } },
@@ -779,7 +779,7 @@ RefreshBindPrompt = function(entry)
         bindPrompt.Icon = icon
         local label = bindPrompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
-        label:SetText("Quick Menu")
+        label:SetText("Quick Wheel")
         bindPrompt:SetWidth(label:GetStringWidth() + 29)
         bindPrompt:Hide()
     end
@@ -949,7 +949,7 @@ local function Initialize()
     wheel.Header = wheel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     wheel.Header:SetPoint("BOTTOM", wheel, "TOP", 0, 25)
     wheel.Header:SetTextColor(1, 1, 1)
-    wheel.Header:SetText("Quick Menu")
+    wheel.Header:SetText("Quick Wheel")
     Texture(wheel, "HeaderBackground", "gamepad-radial-menu-toptext", "OVERLAY", -2)
         :SetPoint("TOP", wheel.Header, "BOTTOM", 0, 4)
     local hints = CreateFrame("Frame", nil, wheel)
