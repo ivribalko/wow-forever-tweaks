@@ -27,6 +27,7 @@ QuestRewardValue.lua
 FlightPoints.lua
 DungeonEntrances.lua
 MapQuestCounts.lua
+MapQuestTurnIns.lua
 PlayerFrameXP.lua
 TargetFrameThreat.lua
 TargetPortraitFeedback.lua
