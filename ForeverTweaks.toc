@@ -25,6 +25,7 @@ QuestTracker.lua
 QuestRewardValue.lua
 FlightPoints.lua
 DungeonEntrances.lua
+QuestStartData/Starts.lua
 MapQuestCounts.lua
 MapQuestTurnIns.lua
 PlayerFrameXP.lua
