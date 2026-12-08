@@ -2,6 +2,7 @@
 local _, addon = ...
 local filterCheckbox, countLabel
 local counts = {}
+local emptyList = {}
 
 -- Classic and Forever outdoor-zone recommendations when client levels are absent.
 -- Sources are linked in AGENTS.md; keys are UI map IDs, not area IDs.
@@ -98,10 +99,10 @@ local function CanOffer(start, level, faction, race, class)
         or (start.races and not tContains(start.races, race))
         or (start.classes and not tContains(start.classes, class))
         or C_QuestLog.IsOnQuest(start.questID) then return false end
-    for _, id in ipairs(start.altQuests or {}) do
+    for _, id in ipairs(start.altQuests or emptyList) do
         if C_QuestLog.IsQuestFlaggedCompleted(id) or C_QuestLog.IsOnQuest(id) then return false end
     end
-    for _, id in ipairs(start.sourceQuestGroup or {}) do
+    for _, id in ipairs(start.sourceQuestGroup or emptyList) do
         if not C_QuestLog.IsQuestFlaggedCompleted(id) then return false end
     end
     if start.sourceQuestSingle then
@@ -116,8 +117,8 @@ end
 local requested = {}
 local function GetQuestData(mapID)
     local cached = counts[mapID]
+    if cached then return cached end
     local now = GetTime()
-    if cached and now < cached.expires then return cached end
     if C_QuestLine and C_QuestLine.RequestQuestLinesForMap
         and now >= (requested[mapID] or 0) then
         requested[mapID] = now + 30
@@ -180,7 +181,7 @@ local function GetQuestData(mapID)
         if a.x == b.x then return a.y < b.y end
         return a.x < b.x
     end)
-    cached = { count = (starts or offers or quests or tasks or forced) and count, points = points, expires = now + 1 }
+    cached = { count = (starts or offers or quests or tasks or forced) and count, points = points }
     counts[mapID] = cached
     return cached
 end
@@ -192,6 +193,7 @@ local function RefreshMarkers()
     local canvas = map and map.ScrollContainer and map.ScrollContainer.Child
     local data = QuestCountsEnabled() and map and map:IsShown() and map.mapID and canvas
         and GetQuestData(map.mapID)
+    if not data and not lastData then return end
     local shown = 0
     if data then
         local width, height = canvas:GetSize()
@@ -237,15 +239,18 @@ end
 
 -- A separate mouse-hover label uses only frame geometry and client map APIs.
 -- Do not inspect providers, hook native scripts, or invoke native map Lua methods.
+local function HideCount()
+    if countLabel and countLabel:IsShown() then countLabel:Hide() end
+end
+
 local function RefreshCount()
-    if countLabel then countLabel:Hide() end
     local map = WorldMapFrame
     local scroll = map and map.ScrollContainer
     local canvas = scroll and scroll.Child
     if not QuestCountsEnabled() or not map or not map:IsShown()
-        or not scroll or not canvas then return end
+        or not scroll or not canvas then return HideCount() end
     local mapID = map.mapID
-    if not mapID then return end
+    if not mapID then return HideCount() end
     local current = C_Map.GetMapInfo(mapID)
     local region
     -- Area maps retain their own summary, including while hovering map pins.
@@ -254,30 +259,20 @@ local function RefreshCount()
     elseif scroll:IsMouseMotionFocus() then
         local left, top = canvas:GetLeft(), canvas:GetTop()
         local width, height = canvas:GetWidth(), canvas:GetHeight()
-        if not left or not top or width <= 0 or height <= 0 then return end
+        if not left or not top or width <= 0 or height <= 0 then return HideCount() end
         local cursorX, cursorY = GetCursorPosition()
         local scale = canvas:GetEffectiveScale()
-        if scale <= 0 then return end
+        if scale <= 0 then return HideCount() end
         local x = (cursorX / scale - left) / width
         local y = (top - cursorY / scale) / height
-        if x < 0 or x > 1 or y < 0 or y > 1 then return end
+        if x < 0 or x > 1 or y < 0 or y > 1 then return HideCount() end
         region = C_Map.GetMapInfoAtPosition(mapID, x, y)
-        if region and region.mapID == mapID then return end
+        if region and region.mapID == mapID then return HideCount() end
     end
-    if not region or not region.name then return end
-    local count = GetQuestData(region.mapID).count
-    if count == nil then return end
-    local minLevel, maxLevel = C_Map.GetMapLevels(region.mapID)
-    if not minLevel or not maxLevel or minLevel <= 0 or maxLevel <= 0 then
-        local fallback = zoneLevels[region.mapID]
-        if fallback then minLevel, maxLevel = fallback[1], fallback[2] end
-    end
-    local name = region.name
-    if minLevel and maxLevel and minLevel > 0 and maxLevel > 0 then
-        local levels = minLevel == maxLevel and tostring(minLevel)
-            or (minLevel .. "–" .. maxLevel)
-        name = name .. " (" .. levels .. ")"
-    end
+    if not region or not region.name then return HideCount() end
+    local data = GetQuestData(region.mapID)
+    local count = data.count
+    if count == nil then return HideCount() end
     if not countLabel then
         countLabel = CreateFrame("Frame", nil, UIParent)
         countLabel:EnableMouse(false)
@@ -290,7 +285,7 @@ local function RefreshCount()
     local mapScale = map:GetEffectiveScale()
     local labelLeft = (scroll:GetLeft() or 0) * scroll:GetEffectiveScale() + 68 * mapScale
     local labelTop = scroll:GetTop()
-    if not labelTop then return end
+    if not labelTop then return HideCount() end
     -- Copy coordinate text geometry only; keep the overlay outside native layout.
     local fontSource = GameFontHighlightSmall
     local textScale = mapScale
@@ -306,18 +301,45 @@ local function RefreshCount()
             break
         end
     end
-    countLabel:SetScale(textScale / uiScale)
-    countLabel.text:SetFont(fontSource:GetFont())
-    countLabel.text:SetTextColor(fontSource:GetTextColor())
-    countLabel.text:SetShadowColor(fontSource:GetShadowColor())
-    countLabel.text:SetShadowOffset(fontSource:GetShadowOffset())
-    local summary = count == 0 and "No known quests" or ("%d known quest%s"):format(count, count == 1 and "" or "s")
-    countLabel.text:SetText(name .. "\n" .. summary)
-    countLabel:SetSize(countLabel.text:GetStringWidth(), countLabel.text:GetStringHeight())
-    countLabel:ClearAllPoints()
-    countLabel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
-        labelLeft / textScale, (labelTop * scroll:GetEffectiveScale() - 8 * mapScale) / textScale)
-    countLabel:Show()
+    local scale = textScale / uiScale
+    local x = labelLeft / textScale
+    local y = (labelTop * scroll:GetEffectiveScale() - 8 * mapScale) / textScale
+    if not data.label then
+        local minLevel, maxLevel = C_Map.GetMapLevels(region.mapID)
+        if not minLevel or not maxLevel or minLevel <= 0 or maxLevel <= 0 then
+            local fallback = zoneLevels[region.mapID]
+            if fallback then minLevel, maxLevel = fallback[1], fallback[2] end
+        end
+        local name = region.name
+        if minLevel and maxLevel and minLevel > 0 and maxLevel > 0 then
+            local levels = minLevel == maxLevel and tostring(minLevel)
+                or (minLevel .. "–" .. maxLevel)
+            name = name .. " (" .. levels .. ")"
+        end
+        local summary = count == 0 and "No quests" or ("%d quest%s"):format(count, count == 1 and "" or "s")
+        data.label = name .. "\n" .. summary
+    end
+    local font, size, flags = fontSource:GetFont()
+    local fontChanged = countLabel.font ~= font or countLabel.fontSize ~= size or countLabel.flags ~= flags
+    if fontChanged or countLabel.fontSource ~= fontSource then
+        countLabel.fontSource, countLabel.font, countLabel.fontSize, countLabel.flags = fontSource, font, size, flags
+        countLabel.text:SetFont(font, size, flags)
+        countLabel.text:SetTextColor(fontSource:GetTextColor())
+        countLabel.text:SetShadowColor(fontSource:GetShadowColor())
+        countLabel.text:SetShadowOffset(fontSource:GetShadowOffset())
+    end
+    if countLabel.caption ~= data.label or fontChanged then
+        countLabel.caption = data.label
+        countLabel.text:SetText(data.label)
+        countLabel:SetSize(countLabel.text:GetStringWidth(), countLabel.text:GetStringHeight())
+    end
+    if countLabel.scale ~= scale or countLabel.x ~= x or countLabel.y ~= y then
+        countLabel.scale, countLabel.x, countLabel.y = scale, x, y
+        countLabel:SetScale(scale)
+        countLabel:ClearAllPoints()
+        countLabel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    end
+    if not countLabel:IsShown() then countLabel:Show() end
 end
 
 local events = CreateFrame("Frame")
@@ -327,16 +349,18 @@ events:RegisterEvent("MINIMAP_UPDATE_TRACKING")
 events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("QUEST_TURNED_IN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_LEVEL_UP")
+events:RegisterEvent("QUEST_DATA_LOAD_RESULT")
 events:SetScript("OnEvent", function(_, event, requestRequired)
     counts = {}
     if event == "QUESTLINE_UPDATE" and requestRequired then requested = {} end
 end)
 local elapsed = 0
 events:SetScript("OnUpdate", function(_, delta)
-    RefreshCount()
     elapsed = elapsed + delta
     if elapsed >= 0.1 then
         elapsed = 0
+        RefreshCount()
         RefreshMarkers()
         RefreshCheckbox()
     end
