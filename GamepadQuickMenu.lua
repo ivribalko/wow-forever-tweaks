@@ -392,9 +392,32 @@ local function GetEntryInfo(entry)
     end
 end
 
+-- Reagent Economy covers different spells for each class. Match localized spell
+-- names so every rank and spell-resolving macro uses the same exemption.
+local economyByClass = {
+    DRUID = { 20484, 21849 }, -- Rebirth, Gift of the Wild
+    MAGE = { 23028, 1297659 },
+    PALADIN = { 19752, 25782, 25894, 25898, 25895, 25899, 25890 },
+    PRIEST = { 21562, 27681, 27683 }, -- Group prayers
+    ROGUE = { 1856, 8681, 2835, 3420, 5763, 13220 }, -- Vanish and poisons
+    SHAMAN = { 20608 }, -- Reincarnation
+    WARLOCK = { 1122, 18540 }, -- Inferno, Ritual of Doom
+}
+local economy = economyByClass[select(2, UnitClass("player"))]
+local economySpells = {}
+local REAGENT_ECONOMY_NODE = 110309
+
+local function AddEconomySpell(id)
+    local name = C_Spell.GetSpellName(id)
+    if name then economySpells[name] = true end
+end
+
 -- Native cooldown widgets render countdowns without addon timer arithmetic.
 local function RefreshSlotStatus()
     if not wheel or not wheel:IsShown() then return end
+    local config = economy and C_Traits.GetConfigIDByTreeID(Constants.LegacyConsts.LEGACY_TREE_PROGRESSION_ID)
+    local node = config and C_Traits.GetNodeInfo(config, REAGENT_ECONOMY_NODE)
+    local economyActive = node and node.activeRank > 0
     for index, button in ipairs(slots) do
         local entry = GetSlotEntry(index)
         local spell, item
@@ -416,9 +439,11 @@ local function RefreshSlotStatus()
         end
         local count
         local countedItem = item or (entry and entry.reagentID)
-        if countedItem then
+        local freeCast = economyActive and spell and (entry.reagentID or economySpells[
+            type(spell) == "number" and C_Spell.GetSpellName(spell) or spell])
+        if countedItem and not freeCast then
             count = C_Item.GetItemCount(countedItem)
-        elseif spell and C_Spell.IsConsumableSpell(spell) then
+        elseif spell and not freeCast and C_Spell.IsConsumableSpell(spell) then
             count = C_Spell.GetSpellCastCount(spell)
         end
         -- Restricted cast counts can be displayed directly but not compared.
@@ -892,6 +917,8 @@ local function Initialize()
     owner:SetAttribute("blocker-count", 0)
     owner:SetAttribute("camera-stick", 2)
     mageEntries = LoadMageEntries()
+    for _, id in ipairs(economy or {}) do AddEconomySpell(id) end
+    for _, entry in pairs(mageEntries or {}) do AddEconomySpell(entry.id) end
     owner:SetAttribute("has-mage-panel", mageEntries ~= nil)
     owner:SetAttribute("switch-panel", SWITCH_PANEL)
     owner:SetAttribute("panel", panel)
