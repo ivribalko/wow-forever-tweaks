@@ -6,7 +6,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Shows each quest’s native turn-in map icon on world and continent maps for quests ready to turn in when the client supplies map coordinates. In-game validation is pending.
 
-- Every class has a Custom Wheel with eight initially empty slots saved per character. Hold Share and press L1 from Quick Wheel to open it. In the native Bind picker, use either shoulder to switch between the two editable panels before aiming and releasing Share. Square removes and Triangle moves entries within the current panel.
+- Every class has access to Quick Wheel 2, with eight initially empty slots saved per character. Hold Share and press L1 from Quick Wheel to open it. In the native Bind picker, use either shoulder to switch between the two editable panels before aiming and releasing Share. Square removes and Triangle moves entries within the current panel.
 
 - Mages also have a Mage Wheel to the right of Quick Wheel with Arcane Brilliance in the top slot and Teleport: Dalaran in the bottom slot. R1 pages right and L1 pages left, wrapping at either end. The header names the current panel and highlights its page dot between the native shoulder-button icons. Each row pairs a personal teleport on the right with its group portal on the left. Alliance destinations are Stormwind, Ironforge, and Darnassus. Horde destinations are Orgrimmar, Undercity, and Thunder Bluff. Unlearned spells are dimmed. Release Share to cast the highlighted spell. Closing the wheel restores Quick Wheel. In-game validation is pending.
 
