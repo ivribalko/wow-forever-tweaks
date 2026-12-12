@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Press Square on a highlighted character or account bank item to move its stack to inventory. A Move to Inventory hint appears below the bank when available. In-game validation is pending.
+
 - Saves the character’s active quests, objectives, turn-in status, special item links, and completion history for item reviews. Bags and character bank tabs record available quest flags and links. In-game validation is pending.
 
 - Item tooltips show a checkmark beside each set piece equipped, carried, or recorded in the character or account bank. The equipped count and set bonus colors remain unchanged. In-game validation is pending.

@@ -22,6 +22,7 @@ GamepadChatChannels.lua
 GamepadCamera.lua
 GamepadLeaveGroup.lua
 GamepadBagCleanup.lua
+GamepadBankWithdraw.lua
 GamepadDisenchant.lua
 GamepadComprehend.lua
 GamepadQuickMenu.lua
