@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Saves equipped gear and bag contents per character for gear comparisons. Records include item IDs, links, quantities, slot positions, and available equipment tooltip text. Gear and bag capture is confirmed in game.
+
 - Shows each quest’s native turn-in map icon on world and continent maps for quests ready to turn in when the client supplies map coordinates. In-game validation is pending.
 
 - Every class has access to Quick Wheel 2, with eight initially empty slots saved per character. Hold Share and press L1 from Quick Wheel to open it. In the native Bind picker, use either shoulder to switch between the two editable panels before aiming and releasing Share. Square removes and Triangle moves entries within the current panel.
@@ -74,6 +76,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Captures protected-action failures with native field taint ownership and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
 
 ## Usage
+
+- Reload the UI or log out to write `ForeverTweaksInventory` to the character’s SavedVariables. Gear and bags refresh on equipment and bag changes. Tooltip text reflects the character at capture time and may be incomplete.
 
 - Floating XP suppression sets supported `WorldTextScale` and `WorldTextScale_v2` settings to `1000` at login and UI reload. This moves world text out of view and also affects other floating world text, including damage numbers. Settings persist after disabling the addon; restore the usual scale with `/console WorldTextScale 1` and, if supported, `/console WorldTextScale_v2 1`. The player-frame XP ring is unaffected. The workaround follows the [Forever verification in Zore's Scrolling Battle Text](https://www.curseforge.com/wow/addons/zores-scrolling-battle-text/files/9586311); the [native CombatText implementation](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_CombatText/Shared/CombatText.lua) provides no XP-popup handler to hide independently. In-game validation is pending.
 
