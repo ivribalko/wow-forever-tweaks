@@ -191,6 +191,8 @@ local function Mark(button)
     local marker = markers[used]
     if not marker then
         marker = CreateFrame("Frame")
+        -- Stay above fullscreen inventory artwork and below native tooltips.
+        marker:SetFrameStrata("FULLSCREEN_DIALOG")
         marker:EnableMouse(false)
         marker:SetSize(24, 12)
         local text = marker:CreateFontString(nil, "OVERLAY")
@@ -205,7 +207,6 @@ local function Mark(button)
     -- Copy geometry without attaching children or callbacks to pooled buttons.
     local bound = button.ItemBoundType
     local y = bound and bound:IsVisible() and 13 or 2
-    marker:SetFrameStrata("TOOLTIP")
     marker:SetFrameLevel(button:GetFrameLevel() + 10)
     marker:SetScale(button:GetEffectiveScale())
     marker:ClearAllPoints()

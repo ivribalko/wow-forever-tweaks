@@ -6,7 +6,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Item tooltips show a checkmark beside each set piece equipped, carried, or recorded in the character or account bank. The equipped count and set bonus colors remain unchanged. In-game validation is pending.
 
-- Mages see a white outlined BiS label on pre-raid and raid picks, strong alternatives, set pieces, and situational gear across all three specs in native bags and equipped slots. The independent tooltip-stratum overlay matches the EnhanceQoL BoE style and sits above a visible binding label. Bag visibility is confirmed in game. Equipped slots await validation.
+- Mages see a white outlined BiS label on pre-raid and raid picks, strong alternatives, set pieces, and situational gear across all three specs in native bags and equipped slots. The independent overlay matches the EnhanceQoL BoE style and sits above a visible binding label, below item and comparison tooltips. In-game validation of the stacking order is pending.
 
 - Saves equipped gear, bags, and character bank contents per character for gear comparisons. Account bank contents are shared across characters. Records include item IDs, links, quantities, slot positions, and available equipment tooltip text. Gear and bag capture is confirmed in game. Bank capture awaits validation.
 
