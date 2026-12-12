@@ -533,18 +533,13 @@ end
 local function SetFooter()
     local combat = InCombatLockdown()
     wheel.Header:SetText(panelNames[panel])
-    local paging = not moveSource
-    wheel.PageHints:SetShown(paging)
-    wheel.HeaderBackground:SetShown(paging)
-    if paging then
-        local active = "gamepad-radialgamemenu-cursorbg-neutral"
-        local inactive = "gamepad-radialgamemenu-cursorbg-inactive"
-        local count = mageEntries and not bindingPicker and 3 or 2
-        wheel.PageHints:SetWidth(20 * count - 5)
-        for i, dot in ipairs(wheel.PageHints.dots) do
-            dot:SetShown(i <= count)
-            dot:SetAtlas(i == panel and active or inactive)
-        end
+    local active = "gamepad-radialgamemenu-cursorbg-neutral"
+    local inactive = "gamepad-radialgamemenu-cursorbg-inactive"
+    local count = mageEntries and not bindingPicker and 3 or 2
+    wheel.PageHints:SetWidth(20 * count - 5)
+    for i, dot in ipairs(wheel.PageHints.dots) do
+        dot:SetShown(i <= count)
+        dot:SetAtlas(i == panel and active or inactive)
     end
     wheel.RemoveHint:SetShown(panel ~= 3)
     wheel.MoveHint:SetShown(panel ~= 3)
@@ -1193,7 +1188,7 @@ local function Initialize()
         pickerKey = nil
         -- Finish on release so returning to native bindings cannot replay the
         -- release into a newly restored action or reopen the wheel.
-        if not moveSource and (key == "PADLSHOULDER" or key == "PADRSHOULDER") then
+        if key == "PADLSHOULDER" or key == "PADRSHOULDER" then
             panel = panel == 1 and 2 or 1
             owner:SetAttribute("panel", panel)
             SelectSlot(nil)
