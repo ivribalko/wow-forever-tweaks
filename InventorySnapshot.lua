@@ -44,8 +44,28 @@ local function readContainer(bag)
     return items
 end
 
+local bankOpen = false
+
+local function readBank(bankType, previous)
+    if not C_Bank.CanViewBank(bankType) then return previous end
+    local tabs = C_Bank.FetchPurchasedBankTabData(bankType)
+    if not tabs or not next(tabs) then return previous end
+
+    local snapshot = {}
+    for _, tab in ipairs(tabs) do
+        local items = readContainer(tab.ID)
+        if items then
+            snapshot[tab.ID] = { updated = time(), items = items }
+        elseif previous then
+            -- A tab without readable slots may still be loading.
+            snapshot[tab.ID] = previous[tab.ID]
+        end
+    end
+    return snapshot
+end
+
 local function capture()
-    local db = {}
+    local db = { bank = ForeverTweaksInventory and ForeverTweaksInventory.bank }
     db.class = select(2, UnitClass("player"))
     db.level = UnitLevel("player")
 
@@ -66,6 +86,10 @@ local function capture()
         db.gear = gear
         db.bags = bags
     end
+    if bankOpen then
+        db.bank = readBank(Enum.BankType.Character, db.bank)
+        ForeverTweaksAccountBank = readBank(Enum.BankType.Account, ForeverTweaksAccountBank)
+    end
 end
 
 local function refresh()
@@ -79,11 +103,20 @@ frame:SetScript("OnEvent", function(self, event)
         self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
         self:RegisterEvent("BAG_UPDATE_DELAYED")
         self:RegisterEvent("PLAYER_LOGOUT")
+        self:RegisterEvent("BANKFRAME_OPENED")
+        self:RegisterEvent("BANKFRAME_CLOSED")
+        self:RegisterEvent("BANK_TABS_CHANGED")
+        self:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+        self:RegisterEvent("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED")
+    elseif event == "BANKFRAME_OPENED" then
+        bankOpen = true
+    elseif event == "BANKFRAME_CLOSED" then
+        bankOpen = false
     elseif event == "PLAYER_LOGOUT" then
         refresh()
         return
     end
-    if event == "PLAYER_ENTERING_WORLD" then
+    if event == "PLAYER_ENTERING_WORLD" or event == "BANKFRAME_OPENED" then
         -- Retry once after item links have had time to load.
         C_Timer.After(2, function()
             tooltipCache = {}

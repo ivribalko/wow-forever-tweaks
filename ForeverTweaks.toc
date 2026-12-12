@@ -6,7 +6,7 @@
 #@alpha@
 ## SavedVariables: ForeverTweaksDiagnostics
 #@end-alpha@
-## SavedVariables: ForeverTweaksFlightPointsEnabled, ForeverTweaksDungeonEntrancesEnabled, ForeverTweaksQuestCountsEnabled, ForeverTweaksRecipeThresholdsEnabled
+## SavedVariables: ForeverTweaksFlightPointsEnabled, ForeverTweaksDungeonEntrancesEnabled, ForeverTweaksQuestCountsEnabled, ForeverTweaksRecipeThresholdsEnabled, ForeverTweaksAccountBank
 ## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory
 
 ForeverTweaks.lua
@@ -14,6 +14,7 @@ ActionCooldowns.lua
 ReloadButton.lua
 InstanceChat.lua
 InventorySnapshot.lua
+SetOwnership.lua
 MageBiS.lua
 ChatHistory.lua
 GamepadChatChannels.lua
