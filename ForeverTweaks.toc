@@ -14,6 +14,7 @@ ActionCooldowns.lua
 ReloadButton.lua
 InstanceChat.lua
 InventorySnapshot.lua
+MageBiS.lua
 ChatHistory.lua
 GamepadChatChannels.lua
 GamepadCamera.lua

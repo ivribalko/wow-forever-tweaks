@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Mages see a white outlined BiS label on pre-raid and raid picks, strong alternatives, set pieces, and situational gear across all three specs in native bags and equipped slots. The independent tooltip-stratum overlay matches the EnhanceQoL BoE style and sits above a visible binding label. Bag visibility is confirmed in game. Equipped slots await validation.
+
 - Saves equipped gear and bag contents per character for gear comparisons. Records include item IDs, links, quantities, slot positions, and available equipment tooltip text. Gear and bag capture is confirmed in game.
 
 - Shows each quest’s native turn-in map icon on world and continent maps for quests ready to turn in when the client supplies map coordinates. In-game validation is pending.
@@ -76,6 +78,9 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Captures protected-action failures with native field taint ownership and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
 
 ## Usage
+
+- For mages, BiS means worth considering for PvE. [MageBiS.lua](MageBiS.lua) contains 163 item IDs reviewed December 12, 2026. The label includes Arcane, Fire, and Frost pre-raid and raid gear, alternatives, set pieces, and encounter-specific options. It does not evaluate talents, enchants, hit caps, or active set bonuses. An unmarked item may still be useful. No other addon is required.
+- Gear sources include [Wowhead](https://www.wowhead.com/), [WoW Forever Progress](https://wowforeverprogress.com/), [Endgame Tools](https://endgametools.com/), [Timesaver](https://timesaver.gg/), and [The Forever Era](https://theforeverera.com/).
 
 - Reload the UI or log out to write `ForeverTweaksInventory` to the character’s SavedVariables. Gear and bags refresh on equipment and bag changes. Tooltip text reflects the character at capture time and may be incomplete.
 
@@ -283,6 +288,8 @@ This is an owner-maintained project. External pull requests are not accepted.
 The project is licensed under the [MIT License](LICENSE). World of Warcraft and third-party addon names belong to their respective owners. References to game-provided artwork and APIs do not grant rights to those external assets.
 
 ## Repository Rules
+
+- For mage gear advice and BiS updates, search Wowhead Forever, WoW Forever Progress, Endgame Tools, Timesaver, and The Forever Era across Arcane, Fire, and Frost. Check raid and pre-raid tables, alternatives, set bonuses, and encounter notes. Search missing items by exact name and Forever ID, verify variants against client tooltips when available, and include strong picks supported by any one credible guide. Never recommend disenchanting solely because a label is absent.
 
 - Do not add tests.
 
