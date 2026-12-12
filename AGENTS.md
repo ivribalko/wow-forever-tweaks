@@ -297,7 +297,7 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
-- Review gear only by default. For requested quest item reviews, compare the latest inventory and quest snapshots and check future, repeatable, and non-quest uses before recommending disposal. Missing quest links alone do not establish that an item is safe to destroy.
+- Review gear and quest items by default. Skip keep recommendations. Report only actionable changes, such as moving an item from its current location, selling it, or turning it in. Specify the destination for moves. Compare the latest inventory and quest snapshots and check future, repeatable, and non-quest uses before recommending disposal. Missing quest links alone do not establish that an item is safe to destroy.
 
 - For mage gear advice and BiS updates, search Wowhead Forever, WoW Forever Progress, Endgame Tools, Timesaver, and The Forever Era across Arcane, Fire, and Frost. Check raid and pre-raid tables, alternatives, set bonuses, and encounter notes. Search missing items by exact name and Forever ID, verify variants against client tooltips when available, and include strong picks supported by any one credible guide. Never recommend disenchanting solely because a label is absent.
 
