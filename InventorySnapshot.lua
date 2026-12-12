@@ -31,14 +31,23 @@ local function itemRecord(id, link, count)
     return item
 end
 
-local function readContainer(bag)
+local function readContainer(bag, shared)
     local size = C_Container.GetContainerNumSlots(bag)
     if not size or size == 0 then return end
     local items = {}
     for slot = 1, size do
         local info = C_Container.GetContainerItemInfo(bag, slot)
         if info then
-            items[slot] = itemRecord(info.itemID, info.hyperlink, info.stackCount)
+            local item = itemRecord(info.itemID, info.hyperlink, info.stackCount)
+            local quest = not shared and C_Container.GetContainerItemQuestInfo(bag, slot)
+            if quest and (quest.isQuestItem or quest.questID or quest.isActive) then
+                item.quest = {
+                    isQuestItem = quest.isQuestItem,
+                    questID = quest.questID,
+                    isActive = quest.isActive,
+                }
+            end
+            items[slot] = item
         end
     end
     return items
@@ -53,7 +62,7 @@ local function readBank(bankType, previous)
 
     local snapshot = {}
     for _, tab in ipairs(tabs) do
-        local items = readContainer(tab.ID)
+        local items = readContainer(tab.ID, bankType == Enum.BankType.Account)
         if items then
             snapshot[tab.ID] = { updated = time(), items = items }
         elseif previous then

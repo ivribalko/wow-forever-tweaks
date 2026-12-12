@@ -183,25 +183,32 @@ local function DiscoverCombatBlockers()
         end
     end
     local function Watch(panel)
+        -- Bank focus opens the bags. Leave both panels' native close scripts
+        -- untouched and observe the persistent bag count frame instead.
+        if panel and (panel == BankFrame or panel == ContainerFrameCombinedBags) then
+            panel = ContainerFrameCombinedBags and ContainerFrameCombinedBags.CountContainer
+        end
         -- The manager's collapsed tab remains shown in a party/raid. Only
         -- its expanded controls should block the wheel during combat.
         if panel and panel == CompactRaidFrameManager then panel = panel.displayFrame end
         local chat = panel and chatOwners[panel]
         if chat then panel = chat.footer end
         if not panel or panel == wheel or panel == owner or combatBlockers[panel]
-            or not panel.IsForbidden or panel:IsForbidden() then return end
+            or not panel.IsForbidden or panel:IsForbidden() or panel.isMenuProxy then return end
         -- Observe visibility without adding a protected child to a native
         -- panel. The wrapper updates only addon-owned state; its native
         -- script and frame fields remain under Blizzard's control.
+        -- Avoid retrying a rejected frame every update.
         combatBlockers[panel] = true
         local count = (owner:GetAttribute("blocker-count") or 0) + 1
-        owner:SetAttribute("blocker-count", count)
         local attribute = "blocker-" .. count
-        owner:SetAttribute(attribute, panel:IsVisible())
         SecureHandlerWrapScript(panel, "OnShow", owner,
             'control:SetAttribute("' .. attribute .. '", true); control:RunAttribute("combat-refresh")')
         SecureHandlerWrapScript(panel, "OnHide", owner,
             'control:SetAttribute("' .. attribute .. '", false); control:RunAttribute("combat-refresh")')
+        -- Publish only after both visibility handlers are installed.
+        owner:SetAttribute(attribute, panel:IsVisible())
+        owner:SetAttribute("blocker-count", count)
     end
     for name in pairs(UIPanelWindows or {}) do Watch(_G[name]) end
     for _, name in ipairs(UISpecialFrames or {}) do Watch(_G[name]) end
@@ -211,6 +218,7 @@ local function DiscoverCombatBlockers()
     -- cannot install wrappers. Watch the persistent native panel while hidden
     -- so Share returns to native focus as soon as a roll appears.
     Watch(GamepadGroupLootRollFrame)
+    Watch(ContainerFrameCombinedBags)
     for _, name in ipairs({ "GamepadRadial", "GamepadHudMode", "GamepadActionBarEditFrame",
         "GameMenuFrame", "CompactRaidFrameManager", "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4",
         "CinematicFrame", "MovieFrame" }) do Watch(_G[name]) end
