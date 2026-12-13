@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Press Square to click the native Trade button while the trade window or its inventory has controller focus outside combat. A panel below the window shows the Trade hint and dims when unavailable. Native confirmation prompts remain in place. In-game validation is pending.
+
 - Press Square on a highlighted character or account bank item to move its stack to inventory. A Move to Inventory hint appears below the bank when available. In-game validation is pending.
 
 - Saves the character’s active quests, objectives, turn-in status, special item links, and completion history for item reviews. Bags and character bank tabs record available quest flags and links. In-game validation is pending.
