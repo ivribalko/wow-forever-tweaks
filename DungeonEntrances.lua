@@ -17,26 +17,31 @@ local fallbackEntrances = {
     {1413, 41.89, 89.50, "Razorfen Kraul"},
     {1413, 45.97, 36.34, "Wailing Caverns"},
     {1428, 29.94, 47.78, "Blackrock Mountain", false, false,
-        "Blackrock Depths, Blackrock Spire, Molten Core, Blackwing Lair"},
+        "Blackrock Depths\nLower Blackrock Spire\nUpper Blackrock Spire\nMolten Core\nBlackwing Lair"},
     {1427, 34.70, 86.00, "Blackrock Mountain", false, true,
-        "Blackrock Depths, Blackrock Spire, Molten Core, Blackwing Lair"},
+        "Blackrock Depths\nLower Blackrock Spire\nUpper Blackrock Spire\nMolten Core\nBlackwing Lair"},
     {1443, 29.10, 62.50, "Maraudon"},
     {1426, 24.46, 39.81, "Gnomeregan"},
     {1445, 52.90, 78.20, "Onyxia's Lair", true},
-    {1423, 30.85, 17.00, "Stratholme"},
+    {1423, 31.30, 15.70, "Stratholme (Main Gate)"},
+    {1423, 47.90, 23.90, "Stratholme (Service Gate)"},
     {1423, 39.00, 26.00, "Naxxramas", true},
-    {1444, 59.11, 43.28, "Dire Maul"},
-    {1444, 77.06, 36.95, "Dire Maul (Eastern Entrance)"},
+    {1444, 60.30, 30.20, "Dire Maul (West)"},
+    {1444, 62.50, 24.90, "Dire Maul (North)"},
+    {1444, 64.80, 30.20, "Dire Maul (East)"},
+    {1444, 77.06, 36.95, "Dire Maul (East)", false, false,
+        "Side entrance at the Lariss Pavilion."},
     {1454, 51.60, 49.83, "Ragefire Chasm"},
     {1451, 29.09, 93.20, "Ahn'Qiraj", true, false,
         "Ruins of Ahn'Qiraj, Temple of Ahn'Qiraj"},
     {1481, 36.20, 84.20, "Ruins of Ahn'Qiraj", true, true},
     {1481, 23.50, 86.20, "Temple of Ahn'Qiraj", true, true},
     {1421, 44.80, 67.80, "Shadowfang Keep"},
-    {1453, 40.28, 55.21, "The Stockade"},
-    {1435, 69.50, 52.50, "The Temple of Atal'hakkar"},
+    {1453, 40.28, 55.21, "Stormwind Stockades"},
+    {1435, 69.50, 52.50, "Sunken Temple"},
     {1446, 38.72, 20.00, "Zul'Farrak"},
-    {1420, 85.30, 32.20, "Scarlet Monastery"},
+    {1420, 85.10, 31.40, "Scarlet Monastery", false, false,
+        "Scarlet Monastery - Graveyard\nScarlet Monastery - Library\nScarlet Monastery - Armory\nScarlet Monastery - Cathedral"},
     {1458, 72.50, 11.40, "Ruins of Lordaeron"},
     {1422, 69.00, 72.90, "Scholomance"},
     {1436, 42.57, 71.71, "Deadmines"},
@@ -59,7 +64,7 @@ local fallbackEntrances = {
         "Approximate raid entrance near Nordrassil."},
     {2482, 70.00, 62.00, "Barrow Deeps", true, false,
         "Approximate Mount Hyjal entrance. Alternate routes lead through Winterspring and Blackmaw Hold."},
-    {1449, 48.10, 6.10, "Shaper's Terrace", false, false,
+    {1449, 48.10, 6.10, "The Shaper's Terrace", false, false,
         "Approximate approach above Marshal's Refuge; take the stone staircase."},
 }
 
@@ -280,18 +285,29 @@ local function RefreshDungeonEntrances()
         if usingFallback then
             cachedNodes = GetFallbackEntrances(mapID, overview)
         else
-            local merged, names = {}, {}
+            local merged = {}
+            local remaining = GetFallbackEntrances(mapID, overview)
             for _, node in ipairs(cachedNodes) do
                 merged[#merged + 1] = node
+                -- A native pin replaces only the nearest same-name entrance.
                 if node.position and node.atlasName and node.atlasName ~= "" and node.name then
-                    names[node.name] = true
+                    local x, y = node.position:GetXY()
+                    local closest, distance
+                    for index, candidate in ipairs(remaining) do
+                        if candidate.name == node.name then
+                            local cx, cy = candidate.position:GetXY()
+                            local squared = (cx - x)^2 + (cy - y)^2
+                            if not distance or squared < distance then
+                                closest, distance = index, squared
+                            end
+                        end
+                    end
+                    if closest then table.remove(remaining, closest) end
                 end
             end
-            for _, node in ipairs(GetFallbackEntrances(mapID, overview)) do
-                if not names[node.name] then
-                    merged[#merged + 1] = node
-                    usingFallback = true
-                end
+            usingFallback = #remaining > 0
+            for _, node in ipairs(remaining) do
+                merged[#merged + 1] = node
             end
             cachedNodes = merged
         end
