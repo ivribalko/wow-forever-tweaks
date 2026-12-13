@@ -10,7 +10,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Item tooltips show a checkmark beside each set piece equipped, carried, or recorded in the character or account bank. The equipped count and set bonus colors remain unchanged. In-game validation is pending.
 
-- Mages see a white outlined BiS label on pre-raid and raid picks, strong alternatives, set pieces, and situational gear across all three specs in native bags and equipped slots. The independent overlay matches the EnhanceQoL BoE style and sits above a visible binding label, below item and comparison tooltips. In-game validation of the stacking order is pending.
+- Mages see a white outlined BiS label on pre-raid and raid picks, strong alternatives, set pieces, and situational gear across all three specs. It appears on bags, equipped gear, bank tabs, quest choices and guaranteed rewards, controller and mouse loot rolls, loot windows, vendor and buyback items, trades, and mail attachments. Native item and comparison tooltips also show a separate BiS label. In-game validation of placement and stacking is pending.
 
 - Saves equipped gear, bags, and character bank contents per character for gear comparisons. Account bank contents are shared across characters. Records include item IDs, links, quantities, slot positions, and available equipment tooltip text. Gear and bag capture is confirmed in game. Bank capture awaits validation.
 
@@ -89,7 +89,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Open the bank and let the tabs load to refresh ownership. Away from the bank, checkmarks use the last readable contents of each tab. Character bank data stays separate for each character. Account bank data is shared. The checkmarks match localized names in the set list, so identically named variants can share a checkmark. A missing checkmark may mean the bank has not been scanned.
 
-- For mages, BiS means worth considering for PvE. [MageBiS.lua](MageBiS.lua) contains 163 item IDs reviewed December 12, 2026. The label includes Arcane, Fire, and Frost pre-raid and raid gear, alternatives, set pieces, and encounter-specific options. It does not evaluate talents, enchants, hit caps, or active set bonuses. An unmarked item may still be useful. No other addon is required.
+- For mages, BiS means worth considering for PvE. [MageBiS.lua](MageBiS.lua) contains 163 item IDs reviewed December 12, 2026. The label includes Arcane, Fire, and Frost pre-raid and raid gear, alternatives, set pieces, and encounter-specific options. It does not evaluate talents, enchants, hit caps, or active set bonuses. An unmarked item may still be useful. On quest rewards the lower-left BiS label and upper-left vendor coin are independent. A reward can show both. In other menus, hover or select an item to check its native tooltip for the label. The label requires a readable item ID. No other addon is required.
 - Gear sources include [Wowhead](https://www.wowhead.com/), [WoW Forever Progress](https://wowforeverprogress.com/), [Endgame Tools](https://endgametools.com/), [Timesaver](https://timesaver.gg/), and [The Forever Era](https://theforeverera.com/).
 
 - Reload the UI or log out to write `ForeverTweaksInventory` to the character’s SavedVariables. Gear and bags refresh on equipment and bag changes. Tooltip text reflects the character at capture time and may be incomplete.

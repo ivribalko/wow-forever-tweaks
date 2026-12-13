@@ -1,4 +1,4 @@
--- Independent mage labels for native inventory and equipment buttons.
+-- Independent mage labels for native item icons and tooltips.
 if select(2, UnitClass("player")) ~= "MAGE" then return end
 
 -- Cross-spec PvE shortlist. See AGENTS.md for the guides and inclusion criteria.
@@ -184,15 +184,32 @@ local slots = {
 local markers = {}
 local used = 0
 
-local function Mark(button)
-    local left, bottom = button:GetLeft(), button:GetBottom()
+-- Independent labels need to respect the scroll viewport of recycled rows.
+local function InViewport(button, icon, scale)
+    local parent = button:GetParent()
+    while parent and parent ~= UIParent do
+        if parent:DoesClipChildren() or parent:IsObjectType("ScrollFrame") then
+            local top, bottom = parent:GetTop(), parent:GetBottom()
+            local parentScale = parent:GetEffectiveScale()
+            if not top or not bottom or icon:GetBottom() * scale < bottom * parentScale
+                or icon:GetTop() * scale > top * parentScale then return false end
+        end
+        parent = parent:GetParent()
+    end
+    return true
+end
+
+local function Mark(button, icon, tooltip)
+    local region = icon or button
+    if not region:IsVisible() then return end
+    local left, bottom = region:GetLeft(), region:GetBottom()
     if not left or not bottom then return end
+    local scale = region:GetEffectiveScale()
+    if icon and not InViewport(button, icon, scale) then return end
     used = used + 1
     local marker = markers[used]
     if not marker then
         marker = CreateFrame("Frame")
-        -- Stay above fullscreen inventory artwork and below native tooltips.
-        marker:SetFrameStrata("FULLSCREEN_DIALOG")
         marker:EnableMouse(false)
         marker:SetSize(24, 12)
         local text = marker:CreateFontString(nil, "OVERLAY")
@@ -207,8 +224,15 @@ local function Mark(button)
     -- Copy geometry without attaching children or callbacks to pooled buttons.
     local bound = button.ItemBoundType
     local y = bound and bound:IsVisible() and 13 or 2
+    -- Place a tooltip's own badge outside its text, even at the screen edge.
+    if tooltip then
+        local top = region:GetTop()
+        y = top * scale + 14 * scale <= UIParent:GetTop() * UIParent:GetEffectiveScale()
+            and top - bottom + 1 or -13
+    end
+    marker:SetFrameStrata(tooltip and "TOOLTIP" or "FULLSCREEN_DIALOG")
     marker:SetFrameLevel(button:GetFrameLevel() + 10)
-    marker:SetScale(button:GetEffectiveScale())
+    marker:SetScale(scale)
     marker:ClearAllPoints()
     marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left + 2, bottom + y)
     marker:SetAlpha(button:GetEffectiveAlpha())
@@ -227,6 +251,118 @@ local function ScanBag(frame)
     end
 end
 
+local function Visible(frame)
+    return frame and frame:IsVisible()
+end
+
+local function MarkLink(button, link, icon)
+    if (issecretvalue and issecretvalue(link)) or type(link) ~= "string" then return end
+    local id = tonumber(link:match("item:(%d+)"))
+    if picks[id] then Mark(button, icon) end
+end
+
+local function ScanRewards()
+    local rewards = QuestInfoFrame and QuestInfoFrame.rewardsFrame
+    if not Visible(rewards) or not rewards.RewardButtons then return end
+    local getLink = QuestInfoFrame.questLog and GetQuestLogItemLink or GetQuestItemLink
+    for _, button in ipairs(rewards.RewardButtons) do
+        if Visible(button) and button.objectType == "item" and button.Icon
+            and (button.type == "choice" or button.type == "reward") then
+            MarkLink(button, getLink(button.type, button:GetID()), button.Icon)
+        end
+    end
+end
+
+local function ScanRoll(frame)
+    if Visible(frame) and frame.rollID and frame.IconFrame then
+        MarkLink(frame.IconFrame, GetLootRollItemLink(frame.rollID), frame.IconFrame.Icon)
+    end
+end
+
+local function ScanLootRow(row)
+    if not row.Item or not row.GetSlotIndex then return end
+    local slot = row:GetSlotIndex()
+    if slot and GetLootSlotType(slot) == Enum.LootSlotType.Item then
+        MarkLink(row.Item, GetLootSlotLink(slot), row.Item.icon)
+    end
+end
+
+local function ScanLoot()
+    for i = 1, 4 do ScanRoll(_G["GroupLootFrame" .. i]) end
+    if Visible(GamepadGroupLootRollFrame) and GamepadGroupLootRollFrame.ScrollBox then
+        GamepadGroupLootRollFrame.ScrollBox:ForEachFrame(ScanRoll)
+    end
+    if Visible(LootFrame) and LootFrame.ScrollBox then
+        LootFrame.ScrollBox:ForEachFrame(ScanLootRow)
+    end
+end
+
+local function ScanBank()
+    local panel = BankFrame and BankFrame.BankPanel
+    if not Visible(panel) or not panel.EnumerateValidItems then return end
+    for button in panel:EnumerateValidItems() do
+        if Visible(button) and button.itemInfo and picks[button.itemInfo.itemID] then
+            Mark(button, button.icon)
+        end
+    end
+end
+
+local function ScanMerchant()
+    if not Visible(MerchantFrame) then return end
+    local buying = MerchantFrame.selectedTab == 1
+    local getLink = buying and GetMerchantItemLink or GetBuybackItemLink
+    for i = 1, buying and MERCHANT_ITEMS_PER_PAGE or BUYBACK_ITEMS_PER_PAGE do
+        local button = _G["MerchantItem" .. i .. "ItemButton"]
+        if Visible(button) then MarkLink(button, getLink(button:GetID())) end
+    end
+    local last = MerchantBuyBackItem and MerchantBuyBackItem.ItemButton
+    if buying and Visible(last) and GetNumBuybackItems() > 0 then
+        MarkLink(last, GetBuybackItemLink(GetNumBuybackItems()))
+    end
+end
+
+local function ScanTransfers()
+    if Visible(TradeFrame) then
+        for i = 1, MAX_TRADE_ITEMS do
+            local player = _G["TradePlayerItem" .. i .. "ItemButton"]
+            local other = _G["TradeRecipientItem" .. i .. "ItemButton"]
+            if Visible(player) then MarkLink(player, GetTradePlayerItemLink(i)) end
+            if Visible(other) then MarkLink(other, GetTradeTargetItemLink(i)) end
+        end
+    end
+    if Visible(OpenMailFrame) and InboxFrame.openMailID then
+        for i, button in ipairs(OpenMailFrame.OpenMailAttachments) do
+            if Visible(button) then
+                local _, id, _, _, _, _, currency = GetInboxItem(InboxFrame.openMailID, i)
+                if not currency and picks[id] then Mark(button) end
+            end
+        end
+    end
+    if Visible(SendMailFrame) then
+        for i, button in ipairs(SendMailFrame.SendMailAttachments) do
+            if Visible(button) and picks[select(2, GetSendMailItem(i))] then Mark(button) end
+        end
+    end
+end
+
+-- Catch item links, comparisons and other panels without editing tooltip lines.
+local tooltips = setmetatable({}, { __mode = "k" })
+TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+    if tooltip:IsForbidden() or not tooltip.GetPrimaryTooltipData then return end
+    if tooltip:GetPrimaryTooltipData() ~= data or (issecretvalue and issecretvalue(data.id)) then return end
+    if picks[data.id] then tooltips[tooltip] = data end
+end)
+
+local function ScanTooltips()
+    for tooltip, data in pairs(tooltips) do
+        if tooltip:IsForbidden() or not Visible(tooltip) or tooltip:GetPrimaryTooltipData() ~= data then
+            tooltips[tooltip] = nil
+        else
+            Mark(tooltip, nil, true)
+        end
+    end
+end
+
 local observer = CreateFrame("Frame")
 local elapsed = 0
 observer:SetScript("OnUpdate", function(_, delta)
@@ -236,6 +372,12 @@ observer:SetScript("OnUpdate", function(_, delta)
     local previous = used
     used = 0
     if UIParent:IsVisible() then
+        ScanRewards()
+        ScanLoot()
+        ScanBank()
+        ScanMerchant()
+        ScanTransfers()
+        ScanTooltips()
         if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
             ScanBag(ContainerFrameCombinedBags)
         elseif ContainerFrameContainer and ContainerFrameContainer.ContainerFrames then
