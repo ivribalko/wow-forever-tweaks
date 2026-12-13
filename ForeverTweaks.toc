@@ -33,6 +33,7 @@ QuestStartData/Starts.lua
 MapQuestCounts.lua
 MapQuestTurnIns.lua
 PlayerFrameXP.lua
+PlayerItemLevel.lua
 TargetFrameThreat.lua
 TargetPortraitFeedback.lua
 RecipeSkillRanks.lua

@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Player tooltips show Average Item Level below the level line, or ? while gear is loading or unavailable. The average counts equipped items once each, excluding shirts and tabards. Nearby players are inspected outside combat with the Inspect window closed. Results are cached for ten minutes. In-game validation is pending.
+
 - Saves the character’s active quests, objectives, turn-in status, special item links, and completion history for item reviews. Bags and character bank tabs record available quest flags and links. In-game validation is pending.
 
 - Item tooltips show a checkmark beside each set piece equipped, carried, or recorded in the character or account bank. The equipped count and set bonus colors remain unchanged. In-game validation is pending.
