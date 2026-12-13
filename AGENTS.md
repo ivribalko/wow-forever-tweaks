@@ -20,7 +20,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Mages also have a Mage Wheel to the right of Quick Wheel with Arcane Brilliance in the top slot and Teleport: Dalaran in the bottom slot. R1 pages right and L1 pages left, wrapping at either end. The header names the current panel and highlights its page dot between the native shoulder-button icons. Each row pairs a personal teleport on the right with its group portal on the left. Alliance destinations are Stormwind, Ironforge, and Darnassus. Horde destinations are Orgrimmar, Undercity, and Thunder Bluff. Unlearned spells are dimmed. Release Share to cast the highlighted spell. Closing the wheel restores Quick Wheel. In-game validation is pending.
 
-- Shows native player-style combat feedback on the selected enemy portrait, including damage, misses, and parries. Restricted damage amounts go directly to the portrait text for display. In-game validation is pending.
+- Shows native player-style combat feedback on the selected enemy portrait, including damage, misses, and parries. Restricted damage amounts go directly to the portrait text for display. During combat, icons beside the target portrait show recognized immunity buffs and readable crowd-control immunity updates. A question mark flashes for two seconds when any attacker triggers Immune. In-game validation is pending.
 
 - Start a macro with `/run FTmute(0.5)` to suppress red UI errors and spoken errors for half a second. The argument is the delay in seconds. Each call restarts the timer, and the previous settings return automatically.
 
@@ -84,6 +84,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Captures protected-action failures with native field taint ownership and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
 
 ## Usage
+
+- Hover a target protection icon for its effect. The tracker recognizes readable Divine Shield, Divine Protection, Ice Block, Blessing of Protection, Spell Immunity, Free Action, Living Free Action, Fear Ward, Will of the Forsaken, and Berserker Rage buffs. Coverage depends on visible auras and client support for crowd-control updates. The question mark reports a recent failed effect. It does not establish who cast it, an entire school's immunity, or how long protection lasts. Target changes and combat exit clear previous indicators. Permanent enemy immunities without a readable signal can go undetected. Protection categories follow [Forever spell effects](https://wago.tools/db2/SpellEffect?build=1.60.1.71346).
 
 - For a quest item review, let the quest log load, open the bank if its contents need refreshing, then reload the UI or log out. The snapshot includes unwatched quests and flags incomplete log reads. Account bank contents omit character-specific quest flags. Some items serve future or repeatable quests without a current quest link. The addon never destroys items.
 

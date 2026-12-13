@@ -28,3 +28,144 @@ feedback:SetScript("OnEvent", function(self, event, unit, action, flags, amount,
         end
     end
 end)
+
+-- Show known protections beside the portrait without inferring a school from a miss.
+local protections = {
+    { "Physical and magic", 642, 1020, 498, 5573, 11958, 27619 },
+    { "Physical", 1022, 5599, 10278 },
+    { "Magic", 6356 },
+    { "Stuns and movement impairment", 6615, 24364 },
+    { "Fear", 6346 },
+    { "Charm, fear and sleep", 7744 },
+    { "Fear, incapacitate and sap", 18499 },
+}
+local tracker = CreateFrame("Frame", nil, feedback)
+local icons, active, categories = {}, {}, {}
+local recentUntil = 0
+
+local function Readable(value)
+    return not (issecretvalue and issecretvalue(value))
+end
+
+local function Describe(icon)
+    GameTooltip:SetOwner(icon, "ANCHOR_RIGHT")
+    GameTooltip:SetText(icon.title)
+    GameTooltip:AddLine(icon.detail, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+local function ShowIcon(index, texture, title, detail)
+    local icon = icons[index]
+    if not icon then
+        icon = CreateFrame("Frame", nil, tracker)
+        icon:SetSize(18, 18)
+        icon:SetPoint("LEFT", TargetFrame.TargetFrameContainer.Portrait, "RIGHT", 4 + (index - 1) * 20, 0)
+        icon:SetMouseClickEnabled(false)
+        icon:SetMouseMotionEnabled(true)
+        icon.image = icon:CreateTexture(nil, "OVERLAY")
+        icon.image:SetAllPoints()
+        icon:SetScript("OnEnter", Describe)
+        local function HideDescription(self)
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end
+        icon:SetScript("OnLeave", HideDescription)
+        icon:SetScript("OnHide", HideDescription)
+        icons[index] = icon
+    end
+    icon.image:SetTexture(texture or 134400)
+    icon.title, icon.detail = title, detail
+    icon:Show()
+    if GameTooltip:IsOwned(icon) then Describe(icon) end
+end
+
+local function RefreshProtections()
+    wipe(active)
+    if not C_UnitAuras or not C_UnitAuras.GetUnitAuraBySpellID then return end
+    for index, group in ipairs(protections) do
+        for i = 2, #group do
+            -- Query only known spells. Never inspect the returned aura's spell ID.
+            local aura = C_UnitAuras.GetUnitAuraBySpellID("target", group[i])
+            if Readable(aura) and aura and Readable(aura.name) and Readable(aura.icon) then
+                active[index] = aura
+                break
+            end
+        end
+    end
+end
+
+local function RenderIcons(self)
+    local now, count = GetTime(), 0
+    local expiry
+    for index, group in ipairs(protections) do
+        local aura = active[index]
+        if aura then
+            count = count + 1
+            ShowIcon(count, aura.icon, aura.name, group[1])
+        end
+    end
+    for category, entry in pairs(categories) do
+        if entry.expires > now then
+            count = count + 1
+            ShowIcon(count, entry.icon, entry.name, IMMUNE)
+            expiry = math.min(expiry or entry.expires, entry.expires)
+        else
+            categories[category] = nil
+        end
+    end
+    if recentUntil > now then
+        count = count + 1
+        ShowIcon(count, 134400, IMMUNE, "An effect failed on this target. Its source and immunity type are unknown.")
+        expiry = math.min(expiry or recentUntil, recentUntil)
+    end
+    for i = count + 1, #icons do icons[i]:Hide() end
+    self.expiry = expiry
+end
+
+local function UpdateCategory(state)
+    if not Readable(state) or not state or not Readable(state.category) then return end
+    local key = state.category
+    categories[key] = nil
+    if not Readable(state.isImmune) or not state.isImmune
+        or not Readable(state.startTime) or not Readable(state.duration) then return end
+    local info = C_SpellDiminish.GetSpellDiminishCategoryInfo(key)
+    if info then
+        categories[key] = { name = info.name, icon = info.icon, expires = state.startTime + state.duration }
+    end
+end
+
+tracker:RegisterEvent("PLAYER_TARGET_CHANGED")
+tracker:RegisterEvent("PLAYER_REGEN_DISABLED")
+tracker:RegisterEvent("PLAYER_REGEN_ENABLED")
+tracker:RegisterEvent("PLAYER_ENTERING_WORLD")
+tracker:RegisterUnitEvent("UNIT_AURA", "target")
+tracker:RegisterUnitEvent("UNIT_FLAGS", "target")
+tracker:RegisterUnitEvent("UNIT_COMBAT", "target")
+if C_SpellDiminish and C_SpellDiminish.IsSystemSupported and C_SpellDiminish.IsSystemSupported() then
+    tracker:RegisterEvent("UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED")
+end
+tracker:SetScript("OnEvent", function(self, event, unit, data)
+    if event == "UNIT_COMBAT" and data ~= "IMMUNE" then return end
+    if event == "UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED"
+        and (not Readable(unit) or unit ~= "target") then return end
+    local watching = event ~= "PLAYER_REGEN_ENABLED"
+        and (event == "PLAYER_REGEN_DISABLED" or UnitAffectingCombat("player"))
+        and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target")
+    if not watching or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
+        wipe(active)
+        wipe(categories)
+        recentUntil = 0
+    end
+    if watching then
+        if event == "UNIT_COMBAT" then
+            recentUntil = GetTime() + 2
+        elseif event == "UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED" then
+            UpdateCategory(data)
+        else
+            RefreshProtections()
+        end
+    end
+    RenderIcons(self)
+end)
+tracker:SetScript("OnUpdate", function(self)
+    if self.expiry and GetTime() >= self.expiry then RenderIcons(self) end
+end)
