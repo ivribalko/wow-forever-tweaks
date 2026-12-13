@@ -23,9 +23,9 @@ local fallbackEntrances = {
     {1443, 29.10, 62.50, "Maraudon"},
     {1426, 24.46, 39.81, "Gnomeregan"},
     {1445, 52.90, 78.20, "Onyxia's Lair", true},
-    {1423, 31.30, 15.70, "Stratholme (Main Gate)"},
-    {1423, 47.90, 23.90, "Stratholme (Service Gate)"},
-    {1423, 39.00, 26.00, "Naxxramas", true},
+    {1423, 26.50, 10.40, "Stratholme (Main Gate)"},
+    {1423, 41.90, 15.80, "Stratholme (Service Gate)"},
+    {1423, 34.26, 19.48, "Naxxramas", true},
     {1444, 60.30, 30.20, "Dire Maul (West)"},
     {1444, 62.50, 24.90, "Dire Maul (North)"},
     {1444, 64.80, 30.20, "Dire Maul (East)"},
@@ -37,7 +37,7 @@ local fallbackEntrances = {
     {1481, 36.20, 84.20, "Ruins of Ahn'Qiraj", true, true},
     {1481, 23.50, 86.20, "Temple of Ahn'Qiraj", true, true},
     {1421, 44.80, 67.80, "Shadowfang Keep"},
-    {1453, 40.28, 55.21, "Stormwind Stockades"},
+    {1453, 50.40, 66.20, "Stormwind Stockades"},
     {1435, 69.50, 52.50, "Sunken Temple"},
     {1446, 38.72, 20.00, "Zul'Farrak"},
     {1420, 85.10, 31.40, "Scarlet Monastery", false, false,
@@ -47,8 +47,8 @@ local fallbackEntrances = {
     {1436, 42.57, 71.71, "Deadmines"},
     {1434, 53.96, 17.57, "Zul'Gurub", true},
     {1455, 43.50, 52.00, "Hall of Thanes", false, false,
-        "Follow the passage inside the High Seat down beneath Ironforge."},
-    {1437, 48.10, 56.50, "Excavation Site: Wetlands", false, false,
+        "Follow the passage inside the High Seat through Old Ironforge to the portal near 27.8, 47.9."},
+    {1437, 47.80, 56.30, "Excavation Site: Wetlands", false, false,
         "Follow the uphill path starting near Thelgen Rock at 53.9, 65.4."},
     {1421, 69.30, 45.60, "City of Dalaran", false, false,
         "Sewer entrance in Silverpine Forest."},
@@ -56,10 +56,10 @@ local fallbackEntrances = {
         "Underwater entrance at the Sunken Hollow, beyond the Vile Reef."},
     {2548, 37.50, 37.50, "Krol'dok Stronghold", false, false,
         "Approximate cave approach near the fortress gates, north of Sunnyglade."},
-    {1445, 75.00, 15.00, "Alcaz Prison", false, false,
-        "In the basement of the large building on Alcaz Island."},
+    {1445, 75.00, 14.70, "Alcaz Prison", false, false,
+        "Enter the building and descend to the basement portal near 75.5, 13.7."},
     {1447, 38.70, 33.40, "Blackmaw Hold", false, false,
-        "Follow the furbolg tunnel to Blackmaw Hold. A route to Barrow Deeps continues through the dungeon."},
+        "Follow the furbolg tunnel to the portal near 34.9, 23.8. A route to Barrow Deeps continues through the dungeon."},
     {2482, 85.00, 33.00, "Hyjal Summit", true, false,
         "Approximate raid entrance near Nordrassil."},
     {2482, 70.00, 62.00, "Barrow Deeps", true, false,
@@ -70,7 +70,7 @@ local fallbackEntrances = {
 
 -- Outdoor city approaches for continent and world maps where city floors can lack rectangles.
 local cityApproaches = {
-    [1458] = {1420, 62, 67}, -- Undercity in Tirisfal Glades
+    [1458] = {1420, 63.20, 67.47}, -- Undercity in Tirisfal Glades
     [1455] = {1426, 53, 35}, -- Ironforge in Dun Morogh
     [1453] = {1429, 32, 49}, -- Stormwind in Elwynn Forest
     [1454] = {1411, 45, 12}, -- Orgrimmar in Durotar
