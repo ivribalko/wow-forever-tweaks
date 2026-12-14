@@ -3,7 +3,7 @@ local cache = {}
 local nextInspect = 0
 local pending, ready
 local watcher = CreateFrame("Frame")
-local label = "Average Item Level: "
+local label = "Item Level "
 local getLevel = C_Item.GetDetailedItemLevelInfo
 
 local function readable(value)
@@ -77,15 +77,8 @@ end
 
 -- Keep inspection and layout outside native tooltip processing. The shared
 -- tooltip also hosts controller aura controls and can change owners mid-read.
-local badge = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-badge:SetFrameStrata("TOOLTIP")
+local badge = CreateFrame("GameTooltip", "ForeverTweaksPlayerItemLevelTooltip", UIParent, "GameTooltipTemplate")
 badge:EnableMouse(false)
-badge:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-badge:SetBackdropColor(0.04, 0.05, 0.08, 0.94)
-local line = badge:CreateFontString(nil, "OVERLAY", "GameTooltipText")
-line:SetPoint("CENTER")
-line:SetTextColor(1, 1, 1)
-badge:Hide()
 
 local activeGUID, nextRefresh
 local function update()
@@ -100,19 +93,28 @@ local function update()
         or not bottom or not top or not left then return end
 
     local now = GetTime()
-    if guid ~= activeGUID or now >= nextRefresh then
-        activeGUID, nextRefresh = guid, now + 0.2
-        line:SetText(label .. (resolve(unit, guid) or "?"))
-        badge:SetSize(line:GetStringWidth() + 16, line:GetStringHeight() + 8)
-    end
     local scale = GameTooltip:GetEffectiveScale() / UIParent:GetEffectiveScale()
     badge:SetScale(scale)
+    if guid ~= activeGUID or now >= nextRefresh or not badge:IsShown() then
+        activeGUID, nextRefresh = guid, now + 0.2
+        local text = label .. (resolve(unit, guid) or "?")
+        if not badge:IsShown() then badge:SetOwner(UIParent, "ANCHOR_NONE") end
+        badge:SetText(text, 1, 1, 1)
+        badge:Show()
+    end
+    local width = GameTooltip:GetWidth()
+    if not readable(width) or not width or width <= 0 then return end
+    badge:SetWidth(width)
+    local bar = GameTooltip.StatusBar
+    if bar and bar:IsShown() then
+        local barBottom = bar:GetBottom()
+        if readable(barBottom) and barBottom then bottom = math.min(bottom, barBottom) end
+    end
     local x = math.max(0, math.min(left, UIParent:GetWidth() / scale - badge:GetWidth()))
     local y = bottom - badge:GetHeight() - 2
     badge:ClearAllPoints()
     badge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y >= 0 and y or top + 2)
     badge:SetAlpha(GameTooltip:GetEffectiveAlpha())
-    badge:Show()
     return true
 end
 

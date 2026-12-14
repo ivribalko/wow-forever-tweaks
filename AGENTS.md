@@ -6,7 +6,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Stackable item tooltips show the maximum stack size reported by the client. In-game validation is pending.
 
-- An independent label below player tooltips (above when space is limited) shows Average Item Level, or ? while gear is loading or unavailable. The average counts equipped items once each, excluding shirts and tabards. Nearby players are inspected outside combat with the Inspect window closed. Results are cached for ten minutes. In-game validation is pending.
+- A separate native tooltip below the player health bar (above the player tooltip when space is limited) matches the player tooltip’s width and shows the average item level as `Item Level` followed by the value or `?` while gear is loading or unavailable. The average counts equipped items once each, excluding shirts and tabards. Nearby players are inspected outside combat with the Inspect window closed. Results are cached for ten minutes. In-game validation is pending.
 
 - Saves the character’s active quests, objectives, turn-in status, special item links, and completion history for item reviews. Bags and character bank tabs record available quest flags and links. In-game validation is pending.
 
