@@ -4,7 +4,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
-- Consumables in bags, on action buttons, and in Quick Wheel slots show a green border and remaining buff time for readable timed player buffs, including directly mapped elixirs, triggered Well Fed effects and temporary weapon enchants. Elixir of Minor Defense also matches its localized buff name. Foods sharing a Well Fed effect share its timer. Weapon oils and imbues use separate enchant timers. Mappings use [Forever spell effects](https://wago.tools/db2/SpellEffect?build=1.60.1.71346). Quick Wheel includes resolved item macros. In-game validation is pending.
+- Consumables in bags, on action buttons, and in Quick Wheel slots show a green border and remaining buff time for readable timed player buffs, including directly mapped elixirs, triggered Well Fed effects and temporary weapon enchants. Elixir of Minor Defense also matches its localized buff name. Foods sharing a Well Fed effect share its timer. Buff markers hide while aura scans are restricted. Weapon oils and imbues use separate enchant timers. Mappings use [Forever spell effects](https://wago.tools/db2/SpellEffect?build=1.60.1.71346). Quick Wheel includes resolved item macros. In-game validation is pending.
 
 - A separate native tooltip below the player health bar (above the player tooltip when space is limited) matches the player tooltip’s width and shows the average item level as `Item Level` followed by the value or `?` while gear is loading or unavailable. The average counts equipped items once each, excluding shirts and tabards. Nearby players are inspected outside combat with the Inspect window closed. Results are cached for ten minutes. In-game validation is pending.
 

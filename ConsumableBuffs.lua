@@ -228,7 +228,10 @@ driver:SetScript("OnUpdate", function(_, delta)
         dirty = false
         minorDefenseName = minorDefenseName or C_Spell.GetSpellName(673)
         wipe(expires)
-        AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
+        -- GetAuraSlots rejects restricted scans before RecordBuff can filter them.
+        if not C_Secrets.ShouldAurasBeSecret() then
+            AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
+        end
     end
     Refresh()
 end)
