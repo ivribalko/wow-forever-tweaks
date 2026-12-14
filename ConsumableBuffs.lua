@@ -1,0 +1,233 @@
+-- Match consumable use spells to readable, timed player buffs.
+local _, addon = ...
+addon.wheelItems = {}
+local expires, markers = {}, {}
+local used = 0
+
+-- Forever 1.60.1.71346 ItemXItemEffect -> ItemEffect -> SpellEffect.
+-- Food triggers a separate Well Fed aura. Temporary enchants use their own IDs.
+local foodAura = {
+    [724] = 1248422, [733] = 1248688, [787] = 1249519, [1017] = 1248420,
+    [1082] = 1248421, [2680] = 1248420, [2681] = 1248422, [2682] = 1248421,
+    [2683] = 1248421, [2684] = 1248420, [2685] = 1248422, [2687] = 1248422,
+    [2888] = 1248422, [3220] = 1248422, [3662] = 1248420, [3663] = 1248406,
+    [3664] = 1248420, [3665] = 1248406, [3666] = 1248406, [3726] = 1248422,
+    [3727] = 1248420, [3728] = 1248420, [3729] = 1248406, [4457] = 1248421,
+    [4592] = 1249519, [4593] = 1249521, [4594] = 1249521, [5095] = 1249520,
+    [5472] = 1248406, [5474] = 1248406, [5476] = 1249521, [5477] = 1248421,
+    [5479] = 1248406, [5480] = 1248422, [5525] = 1248406, [5526] = 1248406,
+    [5527] = 1248406, [6038] = 1248406, [6290] = 1249519, [6316] = 1249521,
+    [6887] = 1249520, [6888] = 1248406, [6890] = 1248422, [7806] = 19705,
+    [7807] = 19705, [7808] = 19705, [8364] = 1249519, [8957] = 1249521,
+    [10841] = 1249907, [11584] = 19705, [12209] = 1248420, [12210] = 1248421,
+    [12211] = 19709, [12212] = 1248420, [12213] = 1248406, [12214] = 1248406,
+    [12215] = 1248406, [12216] = 1248421, [12218] = 1248406, [12224] = 1248421,
+    [13851] = 1248420, [13927] = 1249519, [13928] = 1249523, [13929] = 1249523,
+    [13930] = 1249521, [13931] = 1249520, [13932] = 1249519, [13933] = 1249520,
+    [13934] = 1249519, [13935] = 1249520, [16766] = 1248406, [16971] = 19710,
+    [17197] = 19705, [17198] = 19705, [17199] = 19705, [17222] = 1248406,
+    [18045] = 1248420, [18254] = 1248421, [20074] = 1248420, [20452] = 1248422,
+    [21072] = 1249520, [21217] = 1249520, [206177] = 19705, [238637] = 1225778,
+    [238638] = 1225779, [238639] = 1225780, [246916] = 1249519, [249865] = 1249927,
+    [249866] = 1249927, [249867] = 1249927, [249868] = 1249927, [249869] = 1249927,
+    [249870] = 1249927, [249871] = 1249926, [249872] = 1249926, [249873] = 1249926,
+    [249874] = 1249926, [249875] = 1249926, [249876] = 1249926, [250065] = 1248422,
+    [250066] = 1248421, [250067] = 1248421, [250068] = 1248406, [250069] = 1248420,
+    [250070] = 1248422, [250071] = 1248422, [250072] = 1248420, [250073] = 1248421,
+    [250074] = 1248422, [250075] = 1248421, [250076] = 1248421, [250077] = 1248421,
+    [250078] = 1248406, [250079] = 1248421, [250080] = 1248406, [250081] = 1248406,
+    [252024] = 19705, [263509] = 1248406, [263512] = 1248421, [267341] = 1294007,
+    [268912] = 1248406, [268913] = 1248406, [274971] = 1249520, [274976] = 1248422,
+    [277313] = 1302064, [286152] = 1319310, [287973] = 1248420, [287974] = 1249523,
+}
+local weaponEnchant = {
+    [1254] = 1803, [2862] = 40, [2863] = 13, [2871] = 14,
+    [2892] = 7, [2893] = 8, [2896] = 10, [2927] = 11,
+    [3239] = 19, [3240] = 20, [3241] = 21, [3775] = 22,
+    [3776] = 603, [3824] = 25, [3829] = 26, [5237] = 35,
+    [5522] = 8059, [5654] = 42, [6213] = 1, [6529] = 263,
+    [6530] = 264, [6532] = 265, [6533] = 266, [6811] = 264,
+    [6947] = 323, [6949] = 324, [6950] = 325, [6951] = 23,
+    [7307] = 265, [7964] = 483, [7965] = 484, [8926] = 623,
+    [8927] = 624, [8928] = 625, [8984] = 626, [8985] = 627,
+    [9186] = 643, [10918] = 703, [10920] = 704, [10921] = 705,
+    [10922] = 706, [12404] = 1643, [12643] = 1703, [13602] = 8060,
+    [13603] = 8061, [13699] = 1823, [13700] = 1824, [13701] = 1825,
+    [18262] = 2506, [20744] = 2623, [20745] = 2624, [20746] = 2626,
+    [20747] = 2625, [20748] = 2629, [20749] = 2628, [20750] = 2627,
+    [20844] = 2630, [23122] = 2684, [23123] = 2685, [202316] = 22,
+    [211845] = 7098, [211848] = 7099, [215128] = 2506, [217345] = 7254,
+    [217346] = 7255, [217347] = 7256, [221362] = 7327, [226374] = 7542,
+    [228980] = 7602, [232611] = 7644, [233996] = 7650, [234444] = 7651,
+    [237810] = 7896, [238234] = 2685, [238241] = 2684, [268880] = 263,
+    [274947] = 8700, [275067] = 8698, [277485] = 8709, [277486] = 8708,
+    [277487] = 8706, [277488] = 8710, [277489] = 8707, [277494] = 8711,
+    [277495] = 8712, [277496] = 8714, [277497] = 8713, [277498] = 8715,
+    [277500] = 8716, [277501] = 8717, [277502] = 8718, [277503] = 8700,
+    [287978] = 40, [287979] = 2626, [287980] = 2506, [291005] = 8773,
+}
+
+-- Direct aura spells for consumables in the elixir subclass.
+local elixirAura = {
+    [2454] = 2367, [2457] = 2374, [2458] = 2378, [2460] = 2336,
+    [3382] = 3219, [3383] = 3166, [3388] = 3222, [3389] = 3220,
+    [3390] = 3160, [3391] = 3164, [3825] = 3593, [3826] = 3223,
+    [3828] = 6512, [5996] = 7178, [5997] = 673, [6373] = 7844,
+    [6662] = 8212, [8827] = 11319, [8949] = 11328, [8951] = 11349,
+    [9088] = 11371, [9154] = 11389, [9155] = 11390, [9179] = 11396,
+    [9187] = 11334, [9197] = 11403, [9206] = 11405, [9224] = 11406,
+    [9233] = 11407, [9264] = 11474, [10592] = 12608, [12820] = 17038,
+    [13445] = 11348, [13447] = 17535, [13452] = 17538, [13453] = 17537,
+    [13454] = 17539, [17708] = 21920, [18294] = 22807, [20004] = 24361,
+    [20007] = 24363, [21546] = 1310077, [217398] = 439959, [246948] = 17038,
+    [247754] = 1245244, [247755] = 1245249, [250326] = 1250887, [250327] = 1250889,
+    [250328] = 1250918, [250329] = 1250920, [250330] = 1250922, [250331] = 1250924,
+    [250332] = 1250925, [250333] = 1250926, [250334] = 1250928, [250335] = 1250931,
+    [250336] = 1250932, [250337] = 1250940, [250338] = 1250941, [250339] = 1250942,
+    [250340] = 1250944, [250341] = 1250948, [250342] = 1250971, [250343] = 1250972,
+    [250344] = 1250974, [250345] = 1250976, [250346] = 1250978, [250347] = 1250979,
+    [250348] = 1250981, [250349] = 1250984, [250350] = 1250985, [250351] = 1250986,
+    [250353] = 1250988, [250354] = 1250989, [289082] = 1327736, [289083] = 1327737,
+    [289084] = 1327738, [289086] = 1327751, [289087] = 1327753, [289321] = 1328032,
+    [289329] = 1328118, [289334] = 1328127,
+}
+
+local enchantExpires = {}
+local function RefreshEnchants()
+    wipe(enchantExpires)
+    local now = GetTime()
+    for _, slot in pairs(Enum.WeaponSlot) do
+        for _, info in pairs(C_Item.GetWeaponEnchantInfo(slot)) do
+            local id, ms = info.enchantID, info.timeLeft
+            if not issecretvalue(id) and not issecretvalue(ms) and info.hasEnchant and ms > 0 then
+                enchantExpires[id] = math.max(enchantExpires[id] or 0, now + ms / 1000)
+            end
+        end
+    end
+end
+
+local minorDefenseName
+local function RecordBuff(aura)
+    if issecretvalue(aura) then return end
+    local id, finish = aura.spellId, aura.expirationTime
+    if not issecretvalue(id) and not issecretvalue(finish) and id and finish and finish > 0 then
+        -- Minor Defense has a distinct localized buff name. Accept a server variant.
+        if id ~= 673 and not issecretvalue(aura.name) and aura.name
+            and aura.name == minorDefenseName then
+            expires[673] = math.max(expires[673] or 0, finish)
+        end
+        expires[id] = math.max(expires[id] or 0, finish)
+    end
+end
+
+local function NewMarker()
+    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    frame:EnableMouse(false)
+    frame:SetSize(38, 38)
+    frame:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    frame:SetBackdropBorderColor(0.1, 1, 0.25)
+    local timer = frame:CreateFontString(nil, "OVERLAY")
+    timer:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
+    timer:SetTextColor(0.3, 1, 0.35)
+    timer:SetShadowOffset(1, -1)
+    timer:SetPoint("TOP", 0, -2)
+    frame.timer = timer
+    return frame
+end
+
+local function Mark(button, item, region)
+    if issecretvalue(item) or not item then return end
+    local id = type(item) == "number" and item or C_Item.GetItemInfoInstant(item)
+    if not id then return end
+    local finish
+    if weaponEnchant[id] then
+        finish = enchantExpires[weaponEnchant[id]]
+    elseif foodAura[id] then
+        finish = expires[foodAura[id]]
+    elseif elixirAura[id] then
+        finish = expires[elixirAura[id]]
+    elseif C_Item.IsConsumableItem(id) then
+        local _, spell = C_Item.GetItemSpell(id)
+        if not issecretvalue(spell) then finish = expires[spell] end
+    end
+    if not finish then return end
+    local seconds = math.ceil(finish - GetTime())
+    if seconds <= 0 then return end
+
+    -- Copy screen geometry without attaching to native or secure buttons.
+    region = region or button
+    local left, bottom, width, height = region:GetRect()
+    if not left or not bottom or not width or not height then return end
+    used = used + 1
+    local marker = markers[used] or NewMarker()
+    markers[used] = marker
+    marker:SetFrameStrata(button:GetFrameStrata())
+    marker:SetFrameLevel(button:GetFrameLevel() + 10)
+    marker:SetScale(region:GetEffectiveScale() / UIParent:GetEffectiveScale())
+    marker:SetSize(width, height)
+    marker:ClearAllPoints()
+    marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+    marker:SetAlpha(button:GetEffectiveAlpha())
+    marker.timer:SetText(seconds >= 60 and math.ceil(seconds / 60) .. "m" or seconds .. "s")
+    marker:Show()
+end
+
+local function ScanBag(frame)
+    if not frame or not frame:IsVisible() or not frame.EnumerateValidItems then return end
+    for _, button in frame:EnumerateValidItems() do
+        if button:IsVisible() then
+            local bag, slot = button:GetBagID(), button:GetID()
+            if bag and bag >= 0 and bag <= (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS)
+                and slot and slot > 0 then
+                Mark(button, C_Container.GetContainerItemID(bag, slot))
+            end
+        end
+    end
+end
+
+local function Refresh()
+    used = 0
+    if next(expires) or next(enchantExpires) then
+        for button, item in pairs(addon.wheelItems) do
+            if button:IsVisible() then Mark(button, item, button.art.SegmentIcon) end
+        end
+        for _, button in pairs(ActionBarButtonEventsFrame.frames) do
+            local slot = button.action
+            if not issecretvalue(slot) and type(slot) == "number" and slot > 0 and button:IsVisible() then
+                local kind, id = GetActionInfo(slot)
+                if not issecretvalue(kind) and kind == "item" then Mark(button, id) end
+            end
+        end
+        if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
+            ScanBag(ContainerFrameCombinedBags)
+        elseif ContainerFrameContainer and ContainerFrameContainer.ContainerFrames then
+            for _, frame in ipairs(ContainerFrameContainer.ContainerFrames) do ScanBag(frame) end
+        end
+    end
+    for i = used + 1, #markers do markers[i]:Hide() end
+end
+
+local driver = CreateFrame("Frame")
+driver:RegisterUnitEvent("UNIT_AURA", "player")
+driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+driver:RegisterEvent("PLAYER_REGEN_ENABLED")
+driver:RegisterEvent("PLAYER_REGEN_DISABLED")
+driver:RegisterEvent("WEAPON_ENCHANT_CHANGED")
+driver:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+local dirty, elapsed, updateElapsed = true, 0, 1
+driver:SetScript("OnEvent", function() dirty = true end)
+driver:SetScript("OnUpdate", function(_, delta)
+    updateElapsed = updateElapsed + delta
+    elapsed = elapsed + delta
+    if elapsed < 0.1 then return end
+    elapsed = 0
+    if dirty or updateElapsed >= 1 then
+        updateElapsed = 0
+        RefreshEnchants()
+        dirty = false
+        minorDefenseName = minorDefenseName or C_Spell.GetSpellName(673)
+        wipe(expires)
+        AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
+    end
+    Refresh()
+end)

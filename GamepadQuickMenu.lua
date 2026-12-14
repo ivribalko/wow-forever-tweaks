@@ -1,4 +1,5 @@
 -- Provides a character-specific item/spell wheel at the unused Share fallback.
+local _, addon = ...
 local driver = CreateFrame("Frame")
 local owner, wheel, opener, cancel, remover, mover
 local slots, selected, bindingPicker, initialized = {}, nil, false, false
@@ -431,6 +432,7 @@ local function RefreshSlotStatus()
                 end
             end
         end
+        addon.wheelItems[button] = item
         local count
         local countedItem = item or (entry and entry.reagentID)
         local freeCast = economyActive and spell and (entry.reagentID or economySpells[

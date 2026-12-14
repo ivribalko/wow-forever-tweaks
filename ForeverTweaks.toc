@@ -25,6 +25,7 @@ GamepadLeaveGroup.lua
 GamepadBagCleanup.lua
 GamepadDisenchant.lua
 GamepadComprehend.lua
+ConsumableBuffs.lua
 GamepadQuickMenu.lua
 QuestTracker.lua
 QuestRewardValue.lua
