@@ -183,14 +183,17 @@ local function DiscoverCombatBlockers()
         end
     end
     local function Watch(panel)
-        -- Bank focus opens the bags. Leave both panels' native close scripts
+        -- Bank and trade open bags on gamepad. Leave native close scripts
         -- untouched and observe the persistent bag count frame instead.
-        if panel and (panel == BankFrame or panel == ContainerFrameCombinedBags) then
+        if panel and (panel == BankFrame or panel == TradeFrame or panel == ContainerFrameCombinedBags) then
             panel = ContainerFrameCombinedBags and ContainerFrameCombinedBags.CountContainer
         end
         -- The manager's collapsed tab remains shown in a party/raid. Only
         -- its expanded controls should block the wheel during combat.
         if panel and panel == CompactRaidFrameManager then panel = panel.displayFrame end
+        -- Aura frames stay visible outside inspection. Only their footers
+        -- follow controller focus. Leave native aura scripts untouched.
+        if panel and (panel == BuffFrame or panel == DebuffFrame) then panel = panel.footer end
         local chat = panel and chatOwners[panel]
         if chat then panel = chat.footer end
         if not panel or panel == wheel or panel == owner or combatBlockers[panel]

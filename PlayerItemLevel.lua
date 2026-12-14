@@ -43,7 +43,9 @@ watcher:SetScript("OnEvent", function(_, _, guid)
 end)
 
 local function resolve(unit, guid)
-    if guid == UnitGUID("player") then return average(unit) end
+    local ownGUID = UnitGUID("player")
+    if not readable(ownGUID) then return end
+    if guid == ownGUID then return average(unit) end
     local now = GetTime()
     local entry = cache[guid]
     if entry and entry.expires > now then return entry.value end
@@ -73,53 +75,50 @@ local function resolve(unit, guid)
     NotifyInspect(unit)
 end
 
-local activeData, activeGUID, line
-local function refresh()
-    local unit, guid = player()
-    if not GameTooltip:IsShown() or GameTooltip:GetPrimaryTooltipData() ~= activeData
-        or guid ~= activeGUID or not line then
-        watcher:Hide()
-        return
-    end
-    local value = resolve(unit, guid)
-    if value then
-        watcher:Hide()
-        line:SetText(label .. value)
-        GameTooltip:Show()
-    end
-end
+-- Keep inspection and layout outside native tooltip processing. The shared
+-- tooltip also hosts controller aura controls and can change owners mid-read.
+local badge = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+badge:SetFrameStrata("TOOLTIP")
+badge:EnableMouse(false)
+badge:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
+badge:SetBackdropColor(0.04, 0.05, 0.08, 0.94)
+local line = badge:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+line:SetPoint("CENTER")
+line:SetTextColor(1, 1, 1)
+badge:Hide()
 
-watcher:Hide()
-local elapsed = 0
-watcher:SetScript("OnUpdate", function(_, delta)
-    elapsed = elapsed + delta
-    if elapsed >= 0.2 then
-        elapsed = 0
-        refresh()
-    end
-end)
-
-local unitType = Enum.TooltipDataType.Unit
-TooltipDataProcessor.AddTooltipPreCall(unitType, function(tooltip)
-    if tooltip == GameTooltip then
-        watcher:Hide()
-        activeData, activeGUID, line = nil, nil, nil
-    end
-end)
-
-local function addLevel(tooltip)
-    if tooltip ~= GameTooltip or activeGUID then return end
-    local data = tooltip:GetPrimaryTooltipData()
-    if not data or data.type ~= unitType then return end
+local activeGUID, nextRefresh
+local function update()
+    if GameTooltip:IsForbidden() or not GameTooltip:IsVisible() then return end
+    local data = GameTooltip:GetPrimaryTooltipData()
+    if not readable(data) or not data or not readable(data.type)
+        or data.type ~= Enum.TooltipDataType.Unit or not readable(data.guid) then return end
     local unit, guid = player()
     if not unit then return end
-    local value = resolve(unit, guid)
-    tooltip:AddLine(label .. (value or "?"), 1, 1, 1)
-    activeData, activeGUID = data, guid
-    line = _G["GameTooltipTextLeft" .. tooltip:NumLines()]
-    watcher:SetShown(not value)
+    local bottom, top, left = GameTooltip:GetBottom(), GameTooltip:GetTop(), GameTooltip:GetLeft()
+    if not readable(bottom) or not readable(top) or not readable(left)
+        or not bottom or not top or not left then return end
+
+    local now = GetTime()
+    if guid ~= activeGUID or now >= nextRefresh then
+        activeGUID, nextRefresh = guid, now + 0.2
+        line:SetText(label .. (resolve(unit, guid) or "?"))
+        badge:SetSize(line:GetStringWidth() + 16, line:GetStringHeight() + 8)
+    end
+    local scale = GameTooltip:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    badge:SetScale(scale)
+    local x = math.max(0, math.min(left, UIParent:GetWidth() / scale - badge:GetWidth()))
+    local y = bottom - badge:GetHeight() - 2
+    badge:ClearAllPoints()
+    badge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y >= 0 and y or top + 2)
+    badge:SetAlpha(GameTooltip:GetEffectiveAlpha())
+    badge:Show()
+    return true
 end
 
-TooltipDataProcessor.AddLinePostCall(Enum.TooltipDataLineType.UnitLevel, addLevel)
--- Some unit tooltips omit the level line.
-TooltipDataProcessor.AddTooltipPostCall(unitType, addLevel)
+watcher:SetScript("OnUpdate", function()
+    if not update() then
+        activeGUID = nil
+        badge:Hide()
+    end
+end)
