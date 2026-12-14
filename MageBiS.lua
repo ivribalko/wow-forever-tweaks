@@ -240,8 +240,9 @@ local function Mark(button, icon, tooltip)
 end
 
 local function ScanBag(frame)
-    if not frame or not frame:IsVisible() or not frame.EnumerateValidItems then return end
-    for _, button in frame:EnumerateValidItems() do
+    -- The native iterator can populate the protected bag frame's size cache.
+    if not frame or not frame:IsVisible() or not frame.Items then return end
+    for _, button in pairs(frame.Items) do
         local bag, slot = button and button:GetBagID(), button and button:GetID()
         if bag and bag >= 0 and bag <= (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS)
             and slot and slot > 0 and button:IsVisible() then

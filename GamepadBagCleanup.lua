@@ -1,6 +1,6 @@
 -- Adds an isolated R3 cleanup shortcut and visual hint to the inventory footer.
 local driver = CreateFrame("Frame")
-local owner, button, hint, hintLegend
+local owner, button, hint
 local KEY = "PADRSTICK"
 local CLICK = "CLICK ForeverTweaksBagCleanup:LeftButton"
 
@@ -26,11 +26,14 @@ local function CanCleanUp(footer)
 end
 
 local function RefreshHint(legend, visible, enabled)
-    local container = legend.promptContainerFrame
-    if not container then return end
+    local container = legend and legend.promptContainerFrame
+    if not visible or not container or not container:IsVisible() then
+        if hint then hint:Hide() end
+        return
+    end
     if not hint then
-        hint = CreateFrame("Frame", nil, container)
-        hint.ignoreInLayout = true
+        hint = CreateFrame("Frame", nil, UIParent)
+        hint:EnableMouse(false)
         hint:SetHeight(24)
         hint.Icon = hint:CreateTexture(nil, "ARTWORK")
         hint.Icon:SetSize(24, 24)
@@ -40,56 +43,35 @@ local function RefreshHint(legend, visible, enabled)
         label:SetText(BAG_CLEANUP_BAGS or "Clean Up Bags")
         hint:SetWidth(label:GetStringWidth() + 29)
     end
-    if hint:GetParent() ~= container then hint:SetParent(container) end
-    hintLegend = legend
-
-    -- Read native prompt bounds afresh; never register in native layout tables
-    -- or hook their methods, which run in protected controller focus paths.
-    local last, right, bottom = nil, 10, 34
+    -- Copy coordinates only. Parenting to the prompt container or resizing
+    -- its legend can run native layout callbacks from addon code.
+    local left, bottom, width, height = container:GetRect()
+    if not left or not bottom then hint:Hide(); return end
+    local x, y = 10, -10
     for _, key in ipairs(legend.promptFramesAddOrder) do
         local prompt = legend.promptFrames[key]
         if prompt:IsShown() then
-            local _, _, _, x, y = prompt:GetPoint(1)
-            right = math.max(right, x + prompt:GetWidth() + 10)
-            bottom = math.max(bottom, -y + 34)
-            last = prompt
+            local _, _, _, px, py = prompt:GetPoint(1)
+            x, y = px + prompt:GetWidth() + 15, py
         end
     end
-    local width = legend.wrapAroundRowWidth and container:GetWidth() or right
-    local height = bottom
-    if visible then
-        local x, y = 10, -10
-        if last then
-            local _, _, _, lastX, lastY = last:GetPoint(1)
-            x, y = lastX + last:GetWidth() + 15, lastY
-        end
-        if legend.wrapAroundRowWidth and x + hint:GetWidth() + 10 > width then
-            x, y = 10, y - 35
-        end
-        if not legend.wrapAroundRowWidth then width = x + hint:GetWidth() + 10 end
-        height = math.max(height, -y + 34)
-        local point, relative, relativePoint, oldX, oldY = hint:GetPoint(1)
-        if point ~= "TOPLEFT" or relative ~= container or relativePoint ~= "TOPLEFT"
-            or oldX ~= x or oldY ~= y then
-            hint:ClearAllPoints()
-            hint:SetPoint("TOPLEFT", container, "TOPLEFT", x, y)
-        end
-        local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_STICK_RIGHT_PRESS)
-        if atlas then hint.Icon:SetAtlas(atlas) end
-        hint:SetAlpha(enabled and 1 or 0.4)
+    if x + hint:GetWidth() + 10 > width then
+        x, y = 10, y - 35
     end
-    if container:GetWidth() ~= width or container:GetHeight() ~= height then
-        container:SetSize(width, height)
+    local top = bottom + height + y
+    if top - hint:GetHeight() < bottom then
+        top = bottom + height + hint:GetHeight() + 5
+        x = 10
     end
-    if legend:GetHeight() ~= height then legend:SetHeight(height) end
-    if not legend.wrapAroundRowWidth then
-        local legendWidth = width + (legend.modifierFrame and legend.modifierFrame:GetWidth() or 0)
-        if legend:GetWidth() ~= legendWidth then legend:SetWidth(legendWidth) end
-    end
-    if legend.modifierFrame and legend.modifierFrame:GetHeight() ~= height then
-        legend.modifierFrame:SetHeight(height)
-    end
-    hint:SetShown(visible)
+    hint:SetScale(container:GetEffectiveScale() / UIParent:GetEffectiveScale())
+    hint:SetFrameStrata(legend:GetFrameStrata())
+    hint:SetFrameLevel(container:GetFrameLevel() + 5)
+    hint:ClearAllPoints()
+    hint:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left + x, top)
+    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_STICK_RIGHT_PRESS)
+    if atlas then hint.Icon:SetAtlas(atlas) end
+    hint:SetAlpha(container:GetEffectiveAlpha() * (enabled and 1 or 0.4))
+    hint:Show()
 end
 
 local function Refresh()
@@ -110,8 +92,7 @@ local function Refresh()
     local focused = InventoryHasFocus(footer)
     local enabled = CanCleanUp(footer)
     local legend = footer and footer.inputLegend
-    if hintLegend and hintLegend ~= legend then RefreshHint(hintLegend, false, false) end
-    if legend then RefreshHint(legend, focused, enabled) end
+    RefreshHint(legend, focused, enabled)
     if not owner or InCombatLockdown() then return end
     if enabled then
         if GetBindingAction(KEY, true) ~= CLICK then

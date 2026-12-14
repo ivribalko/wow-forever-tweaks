@@ -412,6 +412,14 @@ local function CaptureNativeTaint()
         local secure, owner = issecurevariable(_G, key)
         if not secure then fields[#fields + 1] = "global." .. key .. ":" .. tostring(owner) end
     end
+    local bags = ContainerFrameCombinedBags
+    local footer = bags and bags.gamepadFooter
+    Inspect("bags", bags)
+    Inspect("bagFooter", footer)
+    Inspect("bagLegend", footer and footer.inputLegend)
+    Inspect("navigation", SmartNavigation)
+    Inspect("selectedButton", SmartNavigation and SmartNavigation.currentButton)
+    Inspect("itemSelection", ItemButtonUtil)
     Inspect("itemAPI", C_Item)
     Inspect("containerAPI", C_Container)
     Inspect("tooltip", GameTooltip)

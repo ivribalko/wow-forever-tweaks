@@ -48,7 +48,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Shows faction-appropriate and neutral world-map flight points supplied by the client even when the native flight-point layer is hidden, with undiscovered icons dimmed. An independent Flight Points checkbox appears above Dungeon Entrances at the top of the open map filter dropdown, enabled by default and saved account-wide; it toggles on left mouse-down without joining native controller navigation. All flight-point icons use addon-owned approximately 13.33-by-13.33 UI-unit visuals, 1.5 times smaller than the original 20-by-20 size, with 20-by-20 hover areas and mouse-hover tooltips. Native textures receive alpha-only suppression; markers follow the native flight-point layer above zone artwork. Does not unlock travel; locations withheld by the client cannot be displayed.
 
-- Adds R3 (right-stick click) to run native bag cleanup while the controller inventory has focus, with a Clean Up Bags hint inside its bottom panel that follows native layout every frame without a timed refresh delay. Cleanup is unavailable in combat or while holding a cursor item.
+- Adds R3 (right-stick click) to run native bag cleanup while the controller inventory has focus, with an independent Clean Up Bags hint that follows the footer every frame and sits above it when space is limited. Bag markers read existing buttons without populating the native bag size cache. In-game validation of controller item use is pending. Cleanup is unavailable in combat or while holding a cursor item.
 
 - Keeps addon operations silent in chat, including quick-wheel assignment, capacity warnings, slash-command responses, and quest-order rejection notices.
 
@@ -87,7 +87,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Attempts to remove the controller-to-mouse overlap delay; the client still retains `2000`, so this adjustment is not working.
 - Includes a controller mapping restore tool for touchpad input mappings and native Share/Create menu actions.
 - Hides the floating beta Issue Reporter and automatic quest-reward feedback surveys.
-- Captures protected-action failures with native field taint ownership and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
+- Captures protected-action failures with native field taint ownership including inventory navigation and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
 
 ## Usage
 
@@ -124,7 +124,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Group loot roll item tooltips show native equipped-item comparisons without a modifier key, both when selecting a roll with the controller and when hovering its item with the mouse. Comparisons close with the native tooltip; items without comparable equipped gear retain their normal tooltip. In-game validation is pending.
 
-- Press R3 (right-stick click) while the controller inventory has focus to invoke the native Clean Up Bags action. Its native controller icon and label appear inside the inventory bottom panel, with layout reconciled every frame instead of waiting for a timed refresh. Item menus, Bind mode, other focused interfaces, and chat input retain priority. The hint dims in combat or while holding a cursor item. Existing bag sort preferences and ignored-bag settings apply. In-game validation is pending.
+- Press R3 (right-stick click) while the controller inventory has focus to invoke the native Clean Up Bags action. The addon positions its icon and label in available footer space or above the prompts without resizing the native panel. Item menus, Bind mode, other focused interfaces, and chat input retain priority. The hint dims in combat or while holding a cursor item. Existing bag sort preferences and ignored-bag settings apply. In-game validation is pending.
 
 - Sets `cameraDistanceMaxZoomFactor` to `4` at login and UI reload to request the extended camera zoom limit. Scroll out to use it; the addon does not force the current zoom. The Forever client may cap the accepted value or distance; in-game validation is pending.
 
