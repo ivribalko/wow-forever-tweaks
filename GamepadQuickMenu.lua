@@ -7,11 +7,13 @@ local fallbackBound, listening = false, false
 local pendingEntry, bindPrompt, pickerKey, moveSource
 local ApplyWheelBindings, RefreshBindPrompt
 local SHARE = "PADBACK"
-local BOTTOM_SLOT = 7 -- Reserved on both editable wheels.
+local BOTTOM_SLOT = 7 -- Reserved on the left and center wheels.
 local leaveEntry = { kind = "leave-group" }
-local mageEntries
-local panel = 2 -- Quick Wheel 2, Quick Wheel, Mage Wheel.
-local panelNames = { "Quick Wheel 2", "Quick Wheel", "Mage Wheel" }
+local panel = 2
+local panelNames = { "Quick Wheel L", "Quick Wheel", "Quick Wheel R" }
+-- Preserve existing center and left assignments in the per-character table.
+local offsets = { 8, 0, 16 }
+local prefixes = { "left-", "quick-", "right-" }
 -- Matching cities share a row, ordered from the upper to the lower sectors.
 local mageTravel = {
     Alliance = { { 3561, 10059 }, { 3562, 11416 }, { 3565, 11419 } },
@@ -37,10 +39,9 @@ end
 -- same secure buttons used for mouse clicks and Share release.
 local SWITCH_PANEL = [[
     local direction = ...
-    local count = self:GetAttribute("has-mage-panel") and 3 or 2
-    local page = direction == 0 and 2 or ((self:GetAttribute("panel") - 1 + direction) % count + 1)
+    local page = direction == 0 and 2 or ((self:GetAttribute("panel") - 1 + direction) % 3 + 1)
     self:SetAttribute("panel", page)
-    local prefix = page == 1 and "custom-" or page == 3 and "mage-" or "quick-"
+    local prefix = page == 1 and "left-" or page == 3 and "right-" or "quick-"
     self:SetAttribute("selected-slot", nil)
     for i = 1, 8 do
         local slot = self:GetFrameRef("slot-" .. i)
@@ -345,16 +346,14 @@ local function GetNativeBindEntry()
 end
 
 local function GetQuickEntry(page, index)
-    if page == 1 then
-        if index == BOTTOM_SLOT then return leaveEntry end
-        return ForeverTweaksQuickMenu[index + 8]
+    if index == BOTTOM_SLOT then
+        if page == 1 then return leaveEntry end
+        if page == 2 then return questEntry end
     end
-    if index == BOTTOM_SLOT then return questEntry end
-    return ForeverTweaksQuickMenu[index]
+    return ForeverTweaksQuickMenu[offsets[page] + index]
 end
 
 local function GetSlotEntry(index)
-    if panel == 3 then return mageEntries[index] end
     return GetQuickEntry(panel, index)
 end
 
@@ -455,7 +454,7 @@ local function RefreshSlotStatus()
         end
         local depleted = not restricted and count == 0
         local unavailable = depleted or not entry or (entry.kind == "leave-group" and not IsInGroup())
-            or (panel == 3 and not button:GetAttribute("mage-saved-type"))
+            or (entry and entry.reagentID and not button:GetAttribute("saved-type"))
         button.unavailable = unavailable
         button.art.SegmentIcon:SetDesaturated(unavailable)
         button.art.SegmentIcon:SetAlpha(unavailable and 0.35 or 1)
@@ -503,7 +502,7 @@ local function SetAction(button, entry)
     elseif entry.kind == "spell" then
         -- Rankless spell names follow the highest learned rank.
         local name = GetEntryInfo(entry)
-        if name then
+        if name and (not entry.reagentID or C_SpellBook.IsSpellKnown(entry.id)) then
             button:SetAttribute("spell", name)
             button:SetAttribute("type1", "spell")
         end
@@ -526,14 +525,12 @@ local function SetFooter()
     wheel.Header:SetText(panelNames[panel])
     local active = "gamepad-radialgamemenu-cursorbg-neutral"
     local inactive = "gamepad-radialgamemenu-cursorbg-inactive"
-    local count = mageEntries and not bindingPicker and 3 or 2
+    local count = #panelNames
     wheel.PageHints:SetWidth(20 * count - 5)
     for i, dot in ipairs(wheel.PageHints.dots) do
         dot:SetShown(i <= count)
         dot:SetAtlas(i == panel and active or inactive)
     end
-    wheel.RemoveHint:SetShown(panel ~= 3)
-    wheel.MoveHint:SetShown(panel ~= 3)
     local assigning = pendingEntry and not moveSource
     wheel.RemoveHint:SetAlpha(pendingEntry and 0 or (combat and 0.4 or 1))
     wheel.MoveHint:SetAlpha(assigning and 0 or (combat and 0.4 or 1))
@@ -630,24 +627,13 @@ RefreshSlots = function()
     RefreshQuestEntry()
     for index, button in ipairs(slots) do
         button:SetAttribute("bindingPicker", bindingPicker)
-        local quick = GetQuickEntry(2, index)
-        local custom = GetQuickEntry(1, index)
-        for page = 1, 2 do
-            local entry, prefix = custom, "custom-"
-            if page == 2 then entry, prefix = quick, "quick-" end
-            SetAction(button, entry)
+        for page, prefix in ipairs(prefixes) do
+            SetAction(button, GetQuickEntry(page, index))
             for _, key in ipairs({ "spell", "item", "macro", "leave-group", "saved-type" }) do
                 button:SetAttribute(prefix .. key, button:GetAttribute(key))
             end
         end
-        if mageEntries then
-            local entry = mageEntries[index]
-            local spell = entry and C_SpellBook.IsSpellKnown(entry.id) and GetEntryInfo(entry) or nil
-            button:SetAttribute("mage-spell", spell)
-            button:SetAttribute("mage-saved-type", spell and "spell")
-            if panel == 3 then SetAction(button, spell and entry) end
-        end
-        if panel == 1 then SetAction(button, custom) end
+        if panel ~= #prefixes then SetAction(button, GetSlotEntry(index)) end
     end
     PaintSlots()
 end
@@ -713,9 +699,8 @@ ApplyWheelBindings = function()
 end
 
 local function EditableSlot(index)
-    if not index or index == BOTTOM_SLOT then return end
-    if panel == 1 then return index + 8 end
-    if panel == 2 then return index end
+    if not index or (index == BOTTOM_SLOT and panel ~= 3) then return end
+    return offsets[panel] + index
 end
 
 local function AssignPending(index)
@@ -873,7 +858,7 @@ local function Initialize()
     if initialized or owner or InCombatLockdown() or not GamepadRadialSegmentMixin
         or not NativeUIAvailable() then return end
     if type(ForeverTweaksQuickMenu) ~= "table" then ForeverTweaksQuickMenu = {} end
-    for index = 1, 16 do
+    for index = 1, 24 do
         local entry = ForeverTweaksQuickMenu[index]
         if type(entry) ~= "table" or (entry.kind ~= "item" and entry.kind ~= "spell" and entry.kind ~= "macro")
             or type(entry.id) ~= "number" or entry.id <= 0 or entry.id % 1 ~= 0 then
@@ -909,10 +894,16 @@ local function Initialize()
     wheel:SetFrameRef("state-driver", SecureStateDriverManager)
     owner:SetAttribute("blocker-count", 0)
     owner:SetAttribute("camera-stick", 2)
-    mageEntries = LoadMageEntries()
+    local defaults = LoadMageEntries()
     for _, id in ipairs(economy or {}) do AddEconomySpell(id) end
-    for _, entry in pairs(mageEntries or {}) do AddEconomySpell(entry.id) end
-    owner:SetAttribute("has-mage-panel", mageEntries ~= nil)
+    for index, entry in pairs(defaults or {}) do
+        AddEconomySpell(entry.id)
+        if not ForeverTweaksQuickMenu.rightInitialized then
+            local slot = offsets[3] + index
+            ForeverTweaksQuickMenu[slot] = ForeverTweaksQuickMenu[slot] or entry
+        end
+    end
+    if defaults then ForeverTweaksQuickMenu.rightInitialized = true end
     owner:SetAttribute("switch-panel", SWITCH_PANEL)
     owner:SetAttribute("panel", panel)
     owner.PaintPanel = function(_, page)
@@ -1130,7 +1121,7 @@ local function Initialize()
     remover = CreateFrame("Button", "ForeverTweaksQuickMenuRemove", wheel)
     remover:RegisterForClicks("AnyUp")
     remover:SetScript("OnClick", function()
-        if InCombatLockdown() or panel == 3 or pendingEntry or not wheel:IsShown() then return end
+        if InCombatLockdown() or pendingEntry or not wheel:IsShown() then return end
         local index = EditableSlot(owner:GetAttribute("selected-slot"))
         if not index then return end
         opener:SetAttribute("hold-armed", nil)
@@ -1140,7 +1131,7 @@ local function Initialize()
     mover = CreateFrame("Button", "ForeverTweaksQuickMenuMove", wheel)
     mover:RegisterForClicks("AnyUp")
     mover:SetScript("OnClick", function()
-        if InCombatLockdown() or panel == 3 or pendingEntry or not wheel:IsShown() then return end
+        if InCombatLockdown() or pendingEntry or not wheel:IsShown() then return end
         local index = EditableSlot(owner:GetAttribute("selected-slot"))
         if not index then return end
         local entry = ForeverTweaksQuickMenu[index]
@@ -1179,7 +1170,8 @@ local function Initialize()
         -- Finish on release so returning to native bindings cannot replay the
         -- release into a newly restored action or reopen the wheel.
         if key == "PADLSHOULDER" or key == "PADRSHOULDER" then
-            panel = panel == 1 and 2 or 1
+            local direction = key == "PADLSHOULDER" and -1 or 1
+            panel = (panel - 1 + direction) % #panelNames + 1
             owner:SetAttribute("panel", panel)
             SelectSlot(nil)
             RefreshSlots()
