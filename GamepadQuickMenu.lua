@@ -436,13 +436,16 @@ local function RefreshSlotStatus()
         local freeCast = economyActive and spell and (entry.reagentID or economySpells[
             type(spell) == "number" and C_Spell.GetSpellName(spell) or spell])
         if countedItem and not freeCast then
-            count = C_Item.GetItemCount(countedItem)
+            -- Include remaining charges across carried copies, even partially used oils.
+            count = C_Item.GetItemCount(countedItem, false, item ~= nil)
         elseif spell and not freeCast and C_Spell.IsConsumableSpell(spell) then
             count = C_Spell.GetSpellCastCount(spell)
         end
         -- Restricted cast counts can be displayed directly but not compared.
         local restricted = issecretvalue(count)
-        local showCount = not item or (C_Item.GetItemMaxStackSizeByID(item) or 0) > 1
+        local showCount = not item or C_Item.IsConsumableItem(item)
+            or (C_Item.GetItemMaxStackSizeByID(item) or 0) > 1
+            or (not restricted and count and count > 1)
         if showCount and (restricted or count ~= nil) then
             button.Count:SetText(count)
         else
