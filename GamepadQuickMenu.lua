@@ -6,8 +6,7 @@ local fallbackBound, listening = false, false
 local pendingEntry, bindPrompt, pickerKey, moveSource
 local ApplyWheelBindings, RefreshBindPrompt
 local SHARE = "PADBACK"
-local QUEST_SLOT = 3 -- The top sector in the native radial geometry.
-local LEAVE_SLOT = 7 -- The opposite bottom sector.
+local BOTTOM_SLOT = 7 -- Reserved on both editable wheels.
 local leaveEntry = { kind = "leave-group" }
 local mageEntries
 local panel = 2 -- Quick Wheel 2, Quick Wheel, Mage Wheel.
@@ -344,18 +343,18 @@ local function GetNativeBindEntry()
     if type(id) == "number" and id > 0 then return { kind = kind, id = id } end
 end
 
--- The active tracker quest owns the reserved top slot; combat keeps the
--- last configured item and its artwork together until protected edits resume.
-local function GetQuickEntry(index)
-    if index == QUEST_SLOT then return questEntry end
-    if index == LEAVE_SLOT then return leaveEntry end
+local function GetQuickEntry(page, index)
+    if page == 1 then
+        if index == BOTTOM_SLOT then return leaveEntry end
+        return ForeverTweaksQuickMenu[index + 8]
+    end
+    if index == BOTTOM_SLOT then return questEntry end
     return ForeverTweaksQuickMenu[index]
 end
 
 local function GetSlotEntry(index)
     if panel == 3 then return mageEntries[index] end
-    if panel == 1 then return ForeverTweaksQuickMenu[index + 8] end
-    return GetQuickEntry(index)
+    return GetQuickEntry(panel, index)
 end
 
 local function RefreshQuestEntry()
@@ -368,22 +367,6 @@ local function RefreshQuestEntry()
     if not link or not icon or (C_QuestLog.IsComplete(questID) and not showWhenComplete) then return end
     local itemID = tonumber(link:match("item:(%d+)"))
     if itemID then questEntry = { kind = "item", id = itemID, questID = questID, icon = icon } end
-end
-
--- Retain displaced reserved-slot bindings until a custom destination is free.
-local function PreserveReservedBindings()
-    for _, reserved in ipairs({ QUEST_SLOT, LEAVE_SLOT }) do
-        local entry = ForeverTweaksQuickMenu[reserved]
-        if entry then
-            for index = 1, 8 do
-                if index ~= QUEST_SLOT and index ~= LEAVE_SLOT and not ForeverTweaksQuickMenu[index] then
-                    ForeverTweaksQuickMenu[index] = entry
-                    ForeverTweaksQuickMenu[reserved] = nil
-                    break
-                end
-            end
-        end
-    end
 end
 
 local function GetEntryInfo(entry)
@@ -598,9 +581,9 @@ local function ShowTooltip(button)
             GameTooltip:SetText(name)
         end
     else
-        GameTooltip:SetText(panel == 2 and button:GetID() == QUEST_SLOT and "Quest item" or "Empty slot")
+        GameTooltip:SetText(panel == 2 and button:GetID() == BOTTOM_SLOT and "Quest item" or "Empty slot")
     end
-    if panel == 2 and button:GetID() == QUEST_SLOT then
+    if panel == 2 and button:GetID() == BOTTOM_SLOT then
         GameTooltip:AddLine("Reserved for the active tracked quest item. Updates outside combat.", 1, 1, 1, true)
     end
     GameTooltip:Show()
@@ -628,9 +611,9 @@ local function PaintSlots()
         local entry = GetSlotEntry(index)
         local name, icon = GetEntryInfo(entry)
         local art = button.art
-        local emptyIcon = panel == 2 and index == QUEST_SLOT and "Interface/GossipFrame/AvailableQuestIcon" or 134400
+        local emptyIcon = panel == 2 and index == BOTTOM_SLOT and "Interface/GossipFrame/AvailableQuestIcon" or 134400
         art.SegmentIcon:SetTexture(icon or emptyIcon)
-        art.IconLabel:SetText(name or (panel == 2 and index == QUEST_SLOT and "Quest item" or "Empty"))
+        art.IconLabel:SetText(name or (panel == 2 and index == BOTTOM_SLOT and "Quest item" or "Empty"))
     end
     RefreshSlotStatus()
     SelectSlot(selected)
@@ -639,12 +622,11 @@ end
 
 RefreshSlots = function()
     if not wheel or InCombatLockdown() then return end
-    PreserveReservedBindings()
     RefreshQuestEntry()
     for index, button in ipairs(slots) do
         button:SetAttribute("bindingPicker", bindingPicker)
-        local quick = GetQuickEntry(index)
-        local custom = ForeverTweaksQuickMenu[index + 8]
+        local quick = GetQuickEntry(2, index)
+        local custom = GetQuickEntry(1, index)
         for page = 1, 2 do
             local entry, prefix = custom, "custom-"
             if page == 2 then entry, prefix = quick, "quick-" end
@@ -726,9 +708,9 @@ ApplyWheelBindings = function()
 end
 
 local function EditableSlot(index)
-    if not index then return end
+    if not index or index == BOTTOM_SLOT then return end
     if panel == 1 then return index + 8 end
-    if panel == 2 and index ~= QUEST_SLOT and index ~= LEAVE_SLOT then return index end
+    if panel == 2 then return index end
 end
 
 local function AssignPending(index)
