@@ -1,4 +1,4 @@
--- Independent mage labels for native item icons and tooltips.
+-- Independent mage labels for native item icons.
 if select(2, UnitClass("player")) ~= "MAGE" then return end
 
 -- Cross-spec PvE shortlist. See AGENTS.md for the guides and inclusion criteria.
@@ -199,7 +199,7 @@ local function InViewport(button, icon, scale)
     return true
 end
 
-local function Mark(button, icon, tooltip)
+local function Mark(button, icon)
     local region = icon or button
     if not region:IsVisible() then return end
     local left, bottom = region:GetLeft(), region:GetBottom()
@@ -224,13 +224,7 @@ local function Mark(button, icon, tooltip)
     -- Copy geometry without attaching children or callbacks to pooled buttons.
     local bound = button.ItemBoundType
     local y = bound and bound:IsVisible() and 13 or 2
-    -- Place a tooltip's own badge outside its text, even at the screen edge.
-    if tooltip then
-        local top = region:GetTop()
-        y = top * scale + 14 * scale <= UIParent:GetTop() * UIParent:GetEffectiveScale()
-            and top - bottom + 1 or -13
-    end
-    marker:SetFrameStrata(tooltip and "TOOLTIP" or "FULLSCREEN_DIALOG")
+    marker:SetFrameStrata("FULLSCREEN_DIALOG")
     marker:SetFrameLevel(button:GetFrameLevel() + 10)
     marker:SetScale(scale)
     marker:ClearAllPoints()
@@ -346,24 +340,6 @@ local function ScanTransfers()
     end
 end
 
--- Catch item links, comparisons and other panels without editing tooltip lines.
-local tooltips = setmetatable({}, { __mode = "k" })
-TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
-    if tooltip:IsForbidden() or not tooltip.GetPrimaryTooltipData then return end
-    if tooltip:GetPrimaryTooltipData() ~= data or (issecretvalue and issecretvalue(data.id)) then return end
-    if picks[data.id] then tooltips[tooltip] = data end
-end)
-
-local function ScanTooltips()
-    for tooltip, data in pairs(tooltips) do
-        if tooltip:IsForbidden() or not Visible(tooltip) or tooltip:GetPrimaryTooltipData() ~= data then
-            tooltips[tooltip] = nil
-        else
-            Mark(tooltip, nil, true)
-        end
-    end
-end
-
 local observer = CreateFrame("Frame")
 local elapsed = 0
 observer:SetScript("OnUpdate", function(_, delta)
@@ -378,7 +354,6 @@ observer:SetScript("OnUpdate", function(_, delta)
         ScanBank()
         ScanMerchant()
         ScanTransfers()
-        ScanTooltips()
         if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
             ScanBag(ContainerFrameCombinedBags)
         elseif ContainerFrameContainer and ContainerFrameContainer.ContainerFrames then
