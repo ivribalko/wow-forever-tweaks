@@ -39,7 +39,6 @@ local function readSpec(group)
 end
 
 local function capture()
-    frame:SetScript("OnUpdate", nil)
     local count = GetNumSpecGroups()
     local active = C_SpecializationInfo.GetActiveSpecGroup()
     if not active or active < 1 or active > count then return end
@@ -60,16 +59,6 @@ local function capture()
 end
 
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-frame:SetScript("OnEvent", function(self, event)
-    if event == "PLAYER_ENTERING_WORLD" then
-        self:RegisterEvent("TRAIT_CONFIG_UPDATED")
-        self:RegisterEvent("TRAIT_CONFIG_LIST_UPDATED")
-        self:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
-        self:RegisterEvent("PLAYER_LOGOUT")
-        C_Timer.After(2, capture)
-    elseif event == "PLAYER_LOGOUT" then
-        capture()
-        return
-    end
-    self:SetScript("OnUpdate", capture)
+frame:SetScript("OnEvent", function()
+    C_Timer.After(2, capture)
 end)
