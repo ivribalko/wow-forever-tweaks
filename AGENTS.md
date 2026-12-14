@@ -6,13 +6,11 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - Consumables in bags, on action buttons, and in Quick Wheel slots show a green border and remaining buff time for readable timed player buffs, including directly mapped elixirs, triggered Well Fed effects and temporary weapon enchants. Elixir of Minor Defense also matches its localized buff name. Foods sharing a Well Fed effect share its timer. Weapon oils and imbues use separate enchant timers. Mappings use [Forever spell effects](https://wago.tools/db2/SpellEffect?build=1.60.1.71346). Quick Wheel includes resolved item macros. In-game validation is pending.
 
-- Stackable item tooltips show the maximum stack size reported by the client. In-game validation is pending.
-
 - A separate native tooltip below the player health bar (above the player tooltip when space is limited) matches the player tooltip’s width and shows the average item level as `Item Level` followed by the value or `?` while gear is loading or unavailable. The average counts equipped items once each, excluding shirts and tabards. Nearby players are inspected outside combat with the Inspect window closed. Results are cached for ten minutes. In-game validation is pending.
 
 - Saves the character’s active quests, objectives, turn-in status, special item links, and completion history for item reviews. Bags and character bank tabs record available quest flags and links. In-game validation is pending.
 
-- Gear tooltips show a checkmark to the left of the item name when another copy is equipped, carried, or recorded in the character or account bank. Recognized loot, reward, and merchant offers need one owned copy. Other sources need two matching inventory slots. In-game validation is pending.
+- Item tooltips show Have/Stack for every readable item ID, including gear. The first value totals copies in bags and both banks, excluding equipped items. The second shows the maximum stack size or `?` when unavailable. In-game validation is pending.
 
 - Item tooltips show a checkmark beside each set piece equipped, carried, or recorded in the character or account bank. The equipped count and set bonus colors remain unchanged. In-game validation is pending.
 
@@ -97,7 +95,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 - For a quest item review, let the quest log load, open the bank if its contents need refreshing, then reload the UI or log out. The snapshot includes unwatched quests and flags incomplete log reads. Account bank contents omit character-specific quest flags. Some items serve future or repeatable quests without a current quest link. The addon never destroys items.
 
-- Open the bank and let the tabs load to refresh ownership. Away from the bank, checkmarks use the last readable contents of each tab. Character bank data stays separate for each character. Account bank data is shared. Gear title checkmarks match item IDs across enchantments and random variants. Set list checkmarks match localized names, so identically named variants can share a checkmark. A missing checkmark may mean the bank has not been scanned.
+- Open the bank and let the tabs load to refresh ownership. Away from the bank, Have totals and set checkmarks use the last readable contents of each tab. Character bank data stays separate for each character. Account bank data is shared. Have totals match item IDs across enchantments and random variants. Set list checkmarks match localized names, so identically named variants can share a checkmark. A missing checkmark may mean the bank has not been scanned.
 
 - For mages, BiS means worth considering for PvE. [MageBiS.lua](MageBiS.lua) contains 163 item IDs reviewed December 12, 2026. The label includes Arcane, Fire, and Frost pre-raid and raid gear, alternatives, set pieces, and encounter-specific options. It does not evaluate talents, enchants, hit caps, or active set bonuses. An unmarked item may still be useful. On quest rewards the lower-left BiS label and upper-left vendor coin are independent. A reward can show both. The label requires a readable item ID. No other addon is required.
 - Gear sources include [Wowhead](https://www.wowhead.com/), [WoW Forever Progress](https://wowforeverprogress.com/), [Endgame Tools](https://endgametools.com/), [Timesaver](https://timesaver.gg/), and [The Forever Era](https://theforeverera.com/).

@@ -16,7 +16,6 @@ InstanceChat.lua
 InventorySnapshot.lua
 QuestSnapshot.lua
 SetOwnership.lua
-ItemStackTooltip.lua
 MageBiS.lua
 ChatHistory.lua
 GamepadChatChannels.lua

@@ -1,10 +1,12 @@
--- Match gear IDs and localized set rows against equipment, bags, and last-seen bank tabs.
+-- Count stored items by ID and match set rows by localized name.
 local inventory, accountBank
 local owned, copies = {}, {}
 
-local function indexItems(items)
+local function indexItems(items, equipped)
     for _, item in pairs(items or {}) do
-        if item.id then copies[item.id] = (copies[item.id] or 0) + 1 end
+        if item.id and not equipped then
+            copies[item.id] = (copies[item.id] or 0) + (item.count or 1)
+        end
         local name = item.link and item.link:match("|h%[(.-)%]|h")
         name = name or (item.tooltip and item.tooltip[1])
         if name then owned[name] = true end
@@ -21,7 +23,7 @@ local function refreshOwnership()
     wipe(owned)
     wipe(copies)
     if inventory then
-        indexItems(inventory.gear)
+        indexItems(inventory.gear, true)
         for _, bag in pairs(inventory.bags or {}) do indexItems(bag) end
         indexBank(inventory.bank)
     end
@@ -37,35 +39,21 @@ local function readableText(value)
     if type(value) == "string" then return strtrim(value) end
 end
 
--- Offers are outside the inventory. For ambiguous sources, avoid counting the item itself.
-local offers = {
-    GetLootItem = true, GetLootRollItem = true, GetWorldLootObject = true,
-    GetQuestItem = true, GetQuestLogItem = true, GetMerchantItem = true,
-    GetBuybackItem = true, GetInboxItem = true, GetTradeTargetItem = true,
-    GetItemKey = true, GetRecipeResultItem = true,
-}
-
-local function gearTitle(tooltip, prefix, data)
-    local id = data.id
-    if (issecretvalue and issecretvalue(id)) or type(id) ~= "number" then return end
-    local line = data.lines and data.lines[1]
-    if not line or not line.lineIndex or not readableText(line.leftText) then return end
-    local _, _, _, slot, _, class = C_Item.GetItemInfoInstant(id)
-    if not slot or slot == "" or (class ~= Enum.ItemClass.Armor and class ~= Enum.ItemClass.Weapon) then return end
-    local info = tooltip.GetPrimaryTooltipInfo and tooltip:GetPrimaryTooltipInfo()
-    local required = info and offers[info.getterName] and 1 or 2
-    return _G[prefix .. "TextLeft" .. line.lineIndex], id, required
-end
-
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
     if tooltip:IsForbidden() or not tooltip.GetPrimaryTooltipData then return end
-    local prefix = tooltip:GetName()
-    if not prefix or tooltip:GetPrimaryTooltipData() ~= data then return end
+    if tooltip:GetPrimaryTooltipData() ~= data then return end
     active[tooltip] = nil
-    local title, id, required = gearTitle(tooltip, prefix, data)
-    if title then
-        active[tooltip] = { data = data, rows = {}, title = title, id = id, required = required }
+    local id = data.id
+    if not issecretvalue(id) and type(id) == "number" and id > 0 then
+        refreshOwnership()
+        local limit = C_Item.GetItemMaxStackSizeByID(id)
+        if issecretvalue(limit) or not limit or limit < 1 then limit = "?" end
+        local value = (copies[id] or 0) .. "/" .. limit
+        tooltip:AddDoubleLine("Have/Stack", value, 1, 0.82, 0, 1, 1, 1)
     end
+
+    local prefix = tooltip:GetName()
+    if not prefix then return end
     -- Only match set names directly following an equipped/total heading.
     local remaining = 0
     for _, line in ipairs(data.lines or {}) do
@@ -85,7 +73,7 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tool
     if active[tooltip] then observer:Show() end
 end)
 
-local function showCheck(index, tooltip, region, isTitle)
+local function showCheck(index, tooltip, region)
     local mark = marks[index]
     if not mark then
         mark = CreateFrame("Frame")
@@ -96,15 +84,13 @@ local function showCheck(index, tooltip, region, isTitle)
         icon:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
         marks[index] = mark
     end
-    -- Titles lack the indentation available on set rows.
     local size = math.min(16, region:GetHeight() + 2)
     mark:SetSize(size, size)
     mark:SetScale(tooltip:GetEffectiveScale())
     mark:SetFrameLevel(tooltip:GetFrameLevel() + 5)
-    if mark.row ~= region or mark.isTitle ~= isTitle then
+    if mark.row ~= region then
         mark:ClearAllPoints()
-        mark:SetPoint(isTitle and "RIGHT" or "CENTER", region, "LEFT", 0, 0)
-        mark.isTitle = isTitle
+        mark:SetPoint("CENTER", region, "LEFT", 0, 0)
         mark.row = region
     end
     mark:SetAlpha(tooltip:GetEffectiveAlpha())
@@ -119,10 +105,6 @@ observer:SetScript("OnUpdate", function(self)
         if tooltip:IsForbidden() or not tooltip:IsVisible() or tooltip:GetPrimaryTooltipData() ~= entry.data then
             active[tooltip] = nil
         else
-            if entry.title and (copies[entry.id] or 0) >= entry.required and entry.title:IsVisible() then
-                count = count + 1
-                showCheck(count, tooltip, entry.title, true)
-            end
             for region, name in pairs(entry.rows) do
                 if owned[name] and region:IsVisible() and readableText(region:GetText()) == name then
                     count = count + 1
