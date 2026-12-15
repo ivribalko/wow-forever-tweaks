@@ -73,6 +73,7 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Shows equipped-item comparison tooltips automatically for controller group loot roll selection and mouse-hover roll items.
 - Automatically replaces harmful, non-helpful spell actions with spell-casting macros that explicitly check the selected target, clear it if dead, and select an enemy if it is missing, cast on a living hostile target, and start autoattack in combat, reuses identical generated commands across ranks, and removes duplicate generated macros while preserving action-bar assignments. Wand Shoot uses the same generated macro. All generated casts use `[@target,harm,nodead]`. Flamestrike still requires a second gamepad press for ground placement. Helpful spells are excluded, and their unedited generated macros are restored to spell buttons before removal.
 - Automatically upgrades action-bar spells and makes spell references in macros rankless to use the highest learned rank.
+- Click a bracketed web address in live or restored chat to select it for copying without the brackets. Supports HTTP, HTTPS, www and bare domains in readable messages. In-game validation is pending.
 - Removes chat backgrounds and borders and shows chat tabs only on hover outside gamepad chat focus.
 - Expands chat upward with matching top and bottom screen margins during gamepad chat focus and shows native artwork and all docked tabs until focus closes.
 - Shows chat input backgrounds and channel labels while focused, with input focus borders during gamepad chat expansion.

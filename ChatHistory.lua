@@ -4,6 +4,95 @@ local function IsPlain(value, expectedType)
     return not (issecretvalue and issecretvalue(value)) and type(value) == expectedType
 end
 
+-- Use the native link dispatcher so web addresses never reach the item tooltip.
+local linkType = "forevertweaksurl"
+local copyWindow
+local function ShowAddress(link)
+    if not IsPlain(link, "string") then return end
+    local address = link:sub(#linkType + 2)
+    if address == "" or address:find("[%s|%c]") then return end
+    if not copyWindow then
+        local window = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        window:SetSize(440, 86)
+        window:SetPoint("CENTER")
+        window:SetFrameStrata("DIALOG")
+        window:EnableMouse(true)
+        window:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+        window:SetBackdropColor(0.05, 0.05, 0.05, 0.97)
+        local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        title:SetPoint("TOP", 0, -14)
+        title:SetText("Copy web address")
+        local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT")
+        close:SetScript("OnClick", function() window:Hide() end)
+        local input = CreateFrame("EditBox", nil, window, "InputBoxTemplate")
+        input:SetPoint("LEFT", 24, -12)
+        input:SetPoint("RIGHT", -20, -12)
+        input:SetHeight(28)
+        input:SetAutoFocus(false)
+        input:SetScript("OnEscapePressed", function() window:Hide() end)
+        input:SetScript("OnEnterPressed", function() window:Hide() end)
+        window:SetScript("OnHide", function() input:ClearFocus() end)
+        window.input = input
+        copyWindow = window
+    end
+    copyWindow:Show()
+    copyWindow.input:SetText(address)
+    copyWindow.input:SetFocus()
+    copyWindow.input:HighlightText()
+end
+
+local function LinkWord(word)
+    local prefix, address, suffix = word:match("^([%(%[<\"']*)(.-)([.,!?;:%)%]>\"']*)$")
+    if not address:find(".", 1, true) then return word end
+    while suffix:sub(1, 1) == ")" and select(2, address:gsub("%(", "")) > select(2, address:gsub("%)", "")) do
+        address, suffix = address .. ")", suffix:sub(2)
+    end
+    local host = address:lower():gsub("^https?://", ""):match("^([^/:?#]+)")
+    if not host or not host:match("^%w[%w%.%-]*%.[a-z][a-z]+$") then return word end
+    if prefix:sub(-1) == "[" and suffix:sub(1, 1) == "]" then
+        prefix, suffix = prefix:sub(1, -2), suffix:sub(2)
+    end
+    return prefix .. "|cff66ccff|H" .. linkType .. ":" .. address .. "|h[" .. address .. "]|h|r" .. suffix
+end
+
+local function LinkAddresses(text)
+    -- Leave native link targets and labels intact, including links restored from history.
+    local parts, start = {}, 1
+    while true do
+        local first, last = text:find("|H[^|]*|h.-|h", start)
+        local plain = text:sub(start, first and first - 1 or -1)
+        parts[#parts + 1] = plain:gsub("%S+", function(word)
+            if word:find("|", 1, true) then return word end
+            return LinkWord(word)
+        end)
+        if not first then break end
+        local link = text:sub(first, last)
+        -- Update unbracketed web links saved by earlier versions.
+        local address = link:match("^|H" .. linkType .. ":([^|]+)|h[^|]*|h$")
+        if address then
+            link = "|H" .. linkType .. ":" .. address .. "|h[" .. address .. "]|h"
+        end
+        parts[#parts + 1] = link
+        start = last + 1
+    end
+    return table.concat(parts)
+end
+
+local function FilterAddresses(_, _, message, ...)
+    if not IsPlain(message, "string") or not message:find(".", 1, true) then return false end
+    return false, LinkAddresses(message), ...
+end
+
+LinkUtil.RegisterLinkHandler(linkType, ShowAddress)
+for _, channel in ipairs({
+    "SAY", "YELL", "CHANNEL", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER",
+    "RAID", "RAID_LEADER", "RAID_WARNING", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER",
+    "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "BN_WHISPER_INFORM", "COMMUNITIES_CHANNEL",
+}) do
+    ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_" .. channel, FilterAddresses)
+end
+
 local function IsPersistentChat(frame)
     return frame and frame ~= ChatFrame2 and not frame.isTemporary
         and frame.GetMessageInfo and frame.BackFillMessage
@@ -43,7 +132,7 @@ local function RestoreMessages(frame, messages, oldTarget, newTarget)
                 if token == oldTarget then return newTarget end
                 return "[Battle.net]"
             end)
-            frame:BackFillMessage(text, message[2], message[3], message[4])
+            frame:BackFillMessage(LinkAddresses(text), message[2], message[3], message[4])
         end
     end
 end
