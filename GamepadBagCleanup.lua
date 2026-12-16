@@ -1,4 +1,6 @@
--- Adds an isolated R3 cleanup shortcut and visual hint to the inventory footer.
+-- Independent cleanup and bank transfer controls for the inventory footer.
+local _, addon = ...
+local transferOwner, transferButton, transferBound
 local driver = CreateFrame("Frame")
 local owner, button, hint
 local KEY = "PADRSTICK"
@@ -25,14 +27,52 @@ local function CanCleanUp(footer)
     return not InCombatLockdown() and InventoryHasFocus(footer) and not GetCursorInfo()
 end
 
-local function RefreshHint(legend, visible, enabled)
+local function DepositTarget(footer)
+    if not CanCleanUp(footer) or SpellIsTargeting() or not BankFrame or not BankFrame:IsVisible() then return end
+    local bank = BankFrame:GetActiveBankType()
+    if not bank or not C_Bank.CanUseBank(bank) then return end
+    local item = SmartNavigation:GetCurrentButton()
+    if not addon.IsInventoryButton(item) or not item:IsVisible() then return end
+    local bag, slot = item:GetBagID(), item:GetID()
+    if not bag or bag < 0 or bag > (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS) or slot < 1 then return end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if not info or info.isLocked then return end
+    local location = ItemLocation:CreateFromBagAndSlot(bag, slot)
+    if C_Bank.IsItemAllowedInBankType(bank, location) then return bank, location end
+end
+
+local function Deposit()
+    local bank, location = DepositTarget(GetFooter())
+    if not bank then return end
+    if BankUtil_IsAccountBankDepositRefundable(location) then
+        StaticPopup_Show("ACCOUNT_BANK_DEPOSIT_NO_REFUND_CONFIRM", nil, nil, {
+            itemToDeposit = Item:CreateFromItemGUID(C_Item.GetItemGUID(location)),
+        })
+        return
+    end
+    local bag, slot = location:GetBagAndSlot()
+    C_Container.UseContainerItem(bag, slot, nil, bank, false)
+end
+
+local function RefreshHint(legend, visible, enabled, deposit)
     local container = legend and legend.promptContainerFrame
-    if not visible or not container or not container:IsVisible() then
+    if not UIParent:IsVisible() or not visible or not container or not container:IsVisible() then
         if hint then hint:Hide() end
         return
     end
     if not hint then
-        hint = CreateFrame("Frame", nil, UIParent)
+        -- Fullscreen menus fade unrelated UIParent children. Keep the visual
+        -- independent and follow the inventory footer's own scale and alpha.
+        hint = CreateFrame("Frame")
+        hint:SetFrameStrata("TOOLTIP")
+        hint:SetClampedToScreen(true)
+        hint.Background = hint:CreateTexture(nil, "BACKGROUND")
+        hint.Background:SetAtlas("gamepad-footer-slot-bg")
+        hint.Background:SetPoint("TOPLEFT", -10, 10)
+        hint.Background:SetPoint("BOTTOMRIGHT", 10, -10)
+        hint.Border = hint:CreateTexture(nil, "BORDER")
+        hint.Border:SetAtlas("gamepad-footer-slot-frameneutral")
+        hint.Border:SetAllPoints(hint.Background)
         hint:EnableMouse(false)
         hint:SetHeight(24)
         hint.Icon = hint:CreateTexture(nil, "ARTWORK")
@@ -41,7 +81,20 @@ local function RefreshHint(legend, visible, enabled)
         local label = hint:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("LEFT", hint.Icon, "RIGHT", 5, 0)
         label:SetText(BAG_CLEANUP_BAGS or "Clean Up Bags")
-        hint:SetWidth(label:GetStringWidth() + 29)
+        hint.cleanupWidth = label:GetStringWidth() + 29
+        hint.Square = hint:CreateTexture(nil, "ARTWORK")
+        hint.Square:SetSize(24, 24)
+        hint.Square:SetPoint("LEFT", label, "RIGHT", 15, 0)
+        hint.Move = hint:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        hint.Move:SetPoint("LEFT", hint.Square, "RIGHT", 5, 0)
+        hint.Move:SetText("Move to Bank")
+    end
+    hint.Move:SetShown(deposit)
+    hint.Square:SetShown(deposit)
+    hint:SetWidth(hint.cleanupWidth + (deposit and hint.Move:GetStringWidth() + 44 or 0))
+    if deposit then
+        local square = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
+        if square then hint.Square:SetAtlas(square) end
     end
     -- Copy coordinates only. Parenting to the prompt container or resizing
     -- its legend can run native layout callbacks from addon code.
@@ -59,13 +112,15 @@ local function RefreshHint(legend, visible, enabled)
         x, y = 10, y - 35
     end
     local top = bottom + height + y
-    if top - hint:GetHeight() < bottom then
-        top = bottom + height + hint:GetHeight() + 5
+    local overflow = top - hint:GetHeight() < bottom
+    hint.Background:SetShown(overflow)
+    hint.Border:SetShown(overflow)
+    if overflow then
+        top = bottom + height + hint:GetHeight() + 10
         x = 10
     end
-    hint:SetScale(container:GetEffectiveScale() / UIParent:GetEffectiveScale())
-    hint:SetFrameStrata(legend:GetFrameStrata())
-    hint:SetFrameLevel(container:GetFrameLevel() + 5)
+    hint:SetScale(container:GetEffectiveScale())
+    hint:SetFrameLevel(math.max(10000, container:GetFrameLevel() + 5))
     hint:ClearAllPoints()
     hint:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left + x, top)
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_STICK_RIGHT_PRESS)
@@ -81,6 +136,13 @@ local function Refresh()
             if newstate == "combat" then self:ClearBindings() end
         ]])
         RegisterStateDriver(owner, "combat", "[combat] combat; peace")
+        transferOwner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+        transferOwner:SetAttribute("_onstate-combat", owner:GetAttribute("_onstate-combat"))
+        RegisterStateDriver(transferOwner, "combat", "[combat] combat; peace")
+        transferButton = CreateFrame("Button", "ForeverTweaksMoveToBank", UIParent)
+        transferButton:EnableMouse(false)
+        transferButton:RegisterForClicks("AnyDown")
+        transferButton:SetScript("OnClick", Deposit)
         button = CreateFrame("Button", "ForeverTweaksBagCleanup", UIParent)
         button:EnableMouse(false)
         button:RegisterForClicks("AnyDown")
@@ -92,8 +154,18 @@ local function Refresh()
     local focused = InventoryHasFocus(footer)
     local enabled = CanCleanUp(footer)
     local legend = footer and footer.inputLegend
-    RefreshHint(legend, focused, enabled)
-    if not owner or InCombatLockdown() then return end
+    local deposit = DepositTarget(footer) ~= nil
+    RefreshHint(legend, focused, enabled, deposit)
+    if not owner or InCombatLockdown() then transferBound = nil; return end
+    if deposit then
+        if GetBindingAction("PAD3", true) ~= "CLICK ForeverTweaksMoveToBank:LeftButton" then
+            transferOwner:Execute([[self:SetBindingClick(true, "PAD3", "ForeverTweaksMoveToBank", "LeftButton")]])
+        end
+        transferBound = true
+    elseif transferBound then
+        transferOwner:Execute([[self:ClearBindings()]])
+        transferBound = nil
+    end
     if enabled then
         if GetBindingAction(KEY, true) ~= CLICK then
             owner:Execute([[self:SetBindingClick(true, "PADRSTICK", "ForeverTweaksBagCleanup", "LeftButton")]])
