@@ -14,6 +14,7 @@ panel:SetBackdropBorderColor(1, 0.82, 0)
 
 local rows = {}
 local rowHeight = 20
+local verticalPadding = 5
 local inset = MenuVariants.GetDefaultMenuMixin():GetInset()
 
 -- Supply the native checkbox renderer with addon-owned regions only.
@@ -35,7 +36,7 @@ function addon.RegisterMapFilter(index, text, enabled, toggle)
     -- The dropdown dismisses on outside mouse-down, before release.
     row:RegisterForClicks("LeftButtonDown")
     row:SetHeight(rowHeight)
-    local y = -inset.top - (index - 1) * rowHeight
+    local y = -verticalPadding - (index - 1) * rowHeight
     row:SetPoint("TOPLEFT", panel, "TOPLEFT", inset.left, y)
     row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inset.right, y)
     local checked = CreateState(row, text, true)
@@ -75,7 +76,7 @@ driver:SetScript("OnUpdate", function(_, delta)
         row.refresh()
     end
     local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local panelHeight = #rows * rowHeight + inset.top + inset.bottom
+    local panelHeight = #rows * rowHeight + 2 * verticalPadding
     local y = bottom + height + 4
     if (y + panelHeight) * scale > UIParent:GetHeight() then
         y = bottom - panelHeight - 4

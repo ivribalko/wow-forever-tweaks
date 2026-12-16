@@ -54,8 +54,8 @@ panel:SetAttribute("_onstate-combat", [[if newstate == "combat" then self:Hide()
 RegisterStateDriver(panel, "combat", "[combat] combat; peace")
 addon.InventoryActionPanel = panel
 
-local inset = MenuVariants.GetDefaultContextMenuMixin():GetInset()
 local rowHeight = 20
+local verticalPadding = 5
 
 function addon.LayoutInventoryActions(menu, spellRow, autoSell)
     if not menu or not (spellRow or autoSell) then
@@ -65,7 +65,7 @@ function addon.LayoutInventoryActions(menu, spellRow, autoSell)
     local left, bottom, width, height = menu:GetRect()
     if not height then panel:Hide(); return end
     local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local panelHeight = inset.top + inset.bottom + rowHeight * (spellRow and autoSell and 2 or 1)
+    local panelHeight = 2 * verticalPadding + rowHeight * (spellRow and autoSell and 2 or 1)
     local y = bottom + height + 4
     local below = (y + panelHeight) * scale > UIParent:GetHeight()
     if below then y = bottom - panelHeight - 4 end
@@ -78,7 +78,7 @@ function addon.LayoutInventoryActions(menu, spellRow, autoSell)
 
     local function Place(row, offset)
         row:SetHeight(rowHeight)
-        offset = inset.bottom + offset
+        offset = verticalPadding + offset
         row:ClearAllPoints()
         row:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 4, offset)
         row:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, offset)
