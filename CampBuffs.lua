@@ -1,27 +1,27 @@
 -- Upgraded stations retain the base camp effect.
 local effects = {}
-local function register(description, conflict, ...)
-    local effect = { description = description, conflict = conflict }
+local function register(profession, description, conflict, ...)
+    local effect = { profession = profession, description = description, conflict = conflict }
     for i = 1, select("#", ...) do
         effects[select(i, ...)] = effect
     end
 end
 
-register("+8% to all attributes", "Blessing of Kings", "Fish Bowl", "Fishing Rack", "Fishing Hut")
-register("+2% critical strike chance for attacks and spells", "Moonkin Aura",
+register("Fishing", "+8% to all attributes", "Blessing of Kings", "Fish Bowl", "Fishing Rack", "Fishing Hut")
+register("Skinning", "+2% critical strike chance for attacks and spells", "Moonkin Aura",
     "Camp Chair", "Field Guide", "Trapper's Workbench")
-register("Increases Stamina", "Power Word: Fortitude",
+register("First Aid", "Increases Stamina", "Power Word: Fortitude",
     "First Aid Kit", "Toxin Study", "Plague Doctor's Laboratory")
-register("Increases armor, all attributes and resistances", "Mark of the Wild",
+register("Enchanting", "Increases armor, all attributes and resistances", "Mark of the Wild",
     "Enchanted Lute", "Arcane Forge", "Arcane Salvager")
-register("Increases melee attack power", "Blessing of Might", "Lodestone", "Rock Garden", "Molten Foundry")
-register("Increases Strength", "Strength of Earth Totem", "Sharpening Wheel", "Anvil", "Master Forge")
-register("Restores mana every 5 seconds", "Blessing of Wisdom", "Mana Well", "Alchemy Laboratory", "Fermenter")
-register("Increases Intellect", "Arcane Intellect", "Incense Candle", "Greenhouse", "Seed Hybridizer")
-register("Increases Spirit for the banner's faction", "Divine Spirit",
+register("Mining", "Increases melee attack power", "Blessing of Might", "Lodestone", "Rock Garden", "Molten Foundry")
+register("Blacksmithing", "Increases Strength", "Strength of Earth Totem", "Sharpening Wheel", "Anvil", "Master Forge")
+register("Alchemy", "Restores mana every 5 seconds", "Blessing of Wisdom", "Mana Well", "Alchemy Laboratory", "Fermenter")
+register("Herbalism", "Increases Intellect", "Arcane Intellect", "Incense Candle", "Greenhouse", "Seed Hybridizer")
+register("Tailoring", "Increases Spirit for the banner's faction", "Divine Spirit",
     "Faction Banner", "Loom", "Spinning Wheel")
-register("Restores rested XP up to 5% of a level.", nil, "Camp Tent", "Sewing Machine", "Tanning Rack")
-register("Provides food that increases Stamina.", nil, "Cookie's Feast")
+register("Leatherworking", "Restores rested XP up to 5% of a level.", nil, "Camp Tent", "Sewing Machine", "Tanning Rack")
+register("Cooking", "Provides food that increases Stamina.", nil, "Cookie's Feast")
 
 local function readable(value)
     return not (issecretvalue and issecretvalue(value))
@@ -52,7 +52,7 @@ local function update(effect)
         active = effect
         tip:SetOwner(UIParent, "ANCHOR_NONE")
         tip:ClearLines()
-        tip:SetText("Camp Buff", 1, 0.82, 0)
+        tip:SetText("Camp Buff (" .. effect.profession .. ")", 1, 0.82, 0)
         if effect.conflict then
             tip:AddLine(effect.description .. " for 1 hour.", 1, 1, 1, true)
             tip:AddLine("Does not stack with " .. effect.conflict .. ".", 0.8, 0.8, 0.8, true)
