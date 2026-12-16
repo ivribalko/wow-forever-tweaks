@@ -66,30 +66,53 @@ end
 
 -- Use the native Smart Navigation artwork without registering pooled auction buttons.
 local cursor
+
+local function UpdateItemTooltip(item)
+    local link = item and item.itemInfo and item.itemInfo.itemLink
+    local owned = GameTooltip:IsOwned(cursor)
+    if not link then
+        if owned then GameTooltip:Hide() end
+        cursor.tooltipLink = nil
+        return
+    end
+
+    -- Leave mouse tooltips alone and resume when the shared tooltip is free.
+    if GameTooltip:IsShown() and (not owned or cursor.tooltipLink == link) then return end
+    GameTooltip:SetOwner(cursor, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink(link)
+    GameTooltip:Show()
+    cursor.tooltipLink = link
+end
+
 local function UpdateCursor(view)
     local item = view and FindItem(view, view.selected)
     local box = view and view.ScrollBox
     local y = item and item:IsVisible() and select(2, item:GetCenter())
     if not y or not box or not box:GetTop() or y > box:GetTop() or y < box:GetBottom() then
-        if cursor then cursor:Hide() end
+        if cursor then
+            UpdateItemTooltip(nil)
+            cursor:Hide()
+        end
         return
     end
     if not cursor then
         cursor = CreateFrame("Frame", nil, UIParent)
         cursor:SetFrameStrata("TOOLTIP")
-        cursor:SetSize(1, 1)
+        cursor:EnableMouse(false)
         local icon = cursor:CreateTexture(nil, "ARTWORK")
         icon:SetAtlas("gamepad-largecursor-white", true)
         icon:SetScale(0.8)
         icon:SetVertexColor(GAMEPAD_SMARTNAV_CURSOR_COLOR:GetRGBA())
-        icon:SetPoint("RIGHT")
+        icon:SetPoint("RIGHT", cursor, "LEFT", 3, 0)
     end
     if cursor.item ~= item then
         cursor:ClearAllPoints()
-        cursor:SetPoint("RIGHT", item, "LEFT", 3, 0)
+        cursor:SetAllPoints(item)
+        cursor.tooltipLink = nil
         cursor.item = item
     end
     cursor:Show()
+    UpdateItemTooltip(item)
 end
 
 local function MoveItem(key)
