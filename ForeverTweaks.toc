@@ -43,4 +43,4 @@ ProfessionTooltip.lua
 GroupLootTooltip.lua
 MacroRanks.lua
 AttackMacros.lua
-ConjuredRefreshments.lua
+MacroSetup.lua
