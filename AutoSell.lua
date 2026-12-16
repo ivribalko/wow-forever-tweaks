@@ -1,8 +1,19 @@
 -- Per-character item preferences shared by the More toggle and vendor visits.
-local _, addon = ...
+local addonName, addon = ...
 local driver = CreateFrame("Frame")
 local row, icon, label, context, bound
 local lastBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
+
+local function Undecided(id)
+    return not ForeverTweaksAutoSell or ForeverTweaksAutoSell[id] == nil
+end
+
+local function AuctionPrice(id)
+    local api = Auctionator and Auctionator.API and Auctionator.API.v1
+    if not api or not api.GetAuctionPriceByItemID then return end
+    local ok, price = pcall(api.GetAuctionPriceByItemID, addonName, id)
+    if ok and type(price) == "number" and price > 0 then return price end
+end
 
 local function Marked(id)
     return ForeverTweaksAutoSell and ForeverTweaksAutoSell[id] == true
@@ -36,7 +47,7 @@ local function Toggle(self, button)
     local info = C_Container.GetContainerItemInfo(c.bag, c.slot)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
     if Marked(c.id) then
-        ForeverTweaksAutoSell[c.id] = nil
+        ForeverTweaksAutoSell[c.id] = false
     elseif Sellable(c.bag, c.slot, info) then
         ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
         ForeverTweaksAutoSell[c.id] = true
@@ -159,3 +170,64 @@ driver:SetScript("OnEvent", function(_, event)
     end
     if #queue > 0 then C_Timer.After(0.1, function() SellNext(queue) end) end
 end)
+
+local function SavePriceDecision(id, link, vendor, auction)
+    local sell = (auction - vendor) * 5 <= vendor
+    ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
+    ForeverTweaksAutoSell[id] = sell
+    if sell then
+        local loot = ChatTypeInfo.LOOT
+        DEFAULT_CHAT_FRAME:AddMessage("Marked for auto-sell: " .. link .. ".", loot.r, loot.g, loot.b)
+    end
+end
+
+local function CheckPickup(bag, slot, id, attempt)
+    if not Undecided(id) then return end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if not info or info.itemID ~= id then return end
+    local name, link, _, _, _, _, _, _, _, _, vendor, class, _, _, _, _, reagent =
+        C_Item.GetItemInfo(info.hyperlink or id)
+    if not name or info.isLocked then
+        attempt = (attempt or 0) + 1
+        if attempt <= 5 then
+            C_Timer.After(0.4, function() CheckPickup(bag, slot, id, attempt) end)
+        end
+        return
+    end
+    if class ~= Enum.ItemClass.Consumable and class ~= Enum.ItemClass.Reagent and not reagent then return end
+    if not Sellable(bag, slot, info) then return end
+    local auction = AuctionPrice(id)
+    if not auction then return end
+    SavePriceDecision(id, link or name, vendor, auction)
+end
+
+-- Compare bag totals so sorting and splitting stacks do not count as pickups.
+local counts
+local function ScanPickups(_, event)
+    if event == "PLAYER_LEAVING_WORLD" then counts = nil; return end
+    if event == "BAG_UPDATE_DELAYED" and (not counts or GetCursorInfo() == "item") then return end
+    local previous = counts
+    counts = {}
+    local check = previous and event == "BAG_UPDATE_DELAYED" and not visit
+        and not (BankFrame and BankFrame:IsShown())
+    for bag = 0, lastBag do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local id = info and info.itemID
+            if id then
+                local before = counts[id] or 0
+                counts[id] = before + info.stackCount
+                if check and Undecided(id) and before <= (previous[id] or 0)
+                    and counts[id] > (previous[id] or 0) then
+                    CheckPickup(bag, slot, id)
+                end
+            end
+        end
+    end
+end
+
+local pickups = CreateFrame("Frame")
+pickups:RegisterEvent("PLAYER_ENTERING_WORLD")
+pickups:RegisterEvent("PLAYER_LEAVING_WORLD")
+pickups:RegisterEvent("BAG_UPDATE_DELAYED")
+pickups:SetScript("OnEvent", ScanPickups)
