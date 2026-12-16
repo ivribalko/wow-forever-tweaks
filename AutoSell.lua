@@ -39,6 +39,11 @@ local function Busy()
 end
 
 local function UpdateLabel(id)
+    if context.gear then
+        local atlas = addon.IsFavorite(context.guid) and "auctionhouse-icon-favorite" or "auctionhouse-icon-favorite-off"
+        label:SetText("|A:" .. atlas .. ":16:16|a Favorite")
+        return
+    end
     label:SetText(Marked(id) and "Always Auto-Sell: |cff40ff40On|r" or "Always Auto-Sell: Off")
 end
 
@@ -53,7 +58,10 @@ local function Toggle(self, button)
     if menu and menu:GetOwnerRegion() ~= c.owner then return end
     local info = C_Container.GetContainerItemInfo(c.bag, c.slot)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
-    if Marked(c.id) then
+    if c.gear then
+        if info.isLocked then return end
+        addon.ToggleFavorite(c.guid)
+    elseif Marked(c.id) then
         ForeverTweaksAutoSell[c.id] = false
     elseif AutoSellEligible(c.bag, c.slot, info) then
         ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
@@ -88,10 +96,12 @@ local function Display(menu)
     local bag, slot = owner:GetBagID(), owner:GetID()
     if bag < 0 or bag > lastBag then return end
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if not info or not info.itemID or not AutoSellEligible(bag, slot, info) then return end
+    if not info or not info.itemID or info.isLocked then return end
+    local gear = C_Item.IsEquippableItem(info.itemID)
+    if not gear and not AutoSellEligible(bag, slot, info) then return end
     local guid = addon.InventoryItemGUID(bag, slot)
     if not guid then return end
-    context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid }
+    context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
     UpdateLabel(info.itemID)
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
     if atlas then icon:SetAtlas(atlas) end
@@ -134,6 +144,7 @@ local function SellNext(queue)
         local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
         if info and info.itemID == item.id and Marked(item.id)
             and addon.InventoryItemGUID(item.bag, item.slot) == item.guid
+            and not addon.IsFavorite(item.guid)
             and Sellable(item.bag, item.slot, info) then
             C_Container.UseContainerItem(item.bag, item.slot)
             if #queue > 0 then C_Timer.After(0.2, function() SellNext(queue) end) end

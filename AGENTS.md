@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- Equipped gear becomes a Favorite per character. Inventory → More shows Favorite for equippable items. Triangle or a click toggles the individual copy. A small gold star sits inside the top-left corner of favorite bag and bank icons beneath context menus. Unequipping preserves the star and a manual Off survives re-equipping. Favorites are excluded from addon auto-selling and Disenchant. In-game validation is pending.
+
 - Click the eye beside the Quests header’s collapse button to search Group Browser under Quests & Zones for the current zone. If no activity matches, the category opens without a search. The eye fades with fullscreen menus and ignores clicks while hidden. The shortcut pauses during combat and active searches. In-game validation is pending.
 
 - L1 and R1 cycle through the built-in auction house and Auctionator tabs. L1 and R1 hints flank the visible tab row while switching is available. On Auctionator’s Selling tab, the D-pad moves the cursor and tooltip immediately through expanded groups. The search starts 0.25 seconds after the last move. Square is inactive during that delay. Square activates Post with the displayed settings and preserves Auctionator’s confirmations. The button shows a controller hint that dims when posting is unavailable. The selected grid item shows the native controller arrow on its left and the native item tooltip on its right. Mouse hover tooltips take priority. After a successful post, selection advances to the next item in an expanded group unless Auctionator or the player already changed the selection. Shortcuts pause during combat. Text entry pauses item selection and posting. In-game validation is pending.

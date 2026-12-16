@@ -12,7 +12,7 @@ local ItemGUID = addon.InventoryItemGUID
 local MenuHasFocus = addon.InventoryMenuHasFocus
 
 local function IsDisenchantableItem(current)
-    if not current or not current.guid then return false end
+    if not current or not current.guid or addon.IsFavorite(current.guid) then return false end
     local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
     if not info or ItemGUID(current.bag, current.slot) ~= current.guid then return false end
     -- The server decides exact item eligibility and required profession skill.

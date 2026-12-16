@@ -7,7 +7,7 @@
 ## SavedVariables: ForeverTweaksDiagnostics
 #@end-alpha@
 ## SavedVariables: ForeverTweaksFlightPointsEnabled, ForeverTweaksDungeonEntrancesEnabled, ForeverTweaksQuestCountsEnabled, ForeverTweaksRecipeThresholdsEnabled, ForeverTweaksAccountBank
-## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory, ForeverTweaksQuests, ForeverTweaksTalents, ForeverTweaksAutoSell
+## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory, ForeverTweaksQuests, ForeverTweaksTalents, ForeverTweaksAutoSell, ForeverTweaksFavorites
 
 ForeverTweaks.lua
 ActionCooldowns.lua
@@ -24,6 +24,7 @@ GamepadCamera.lua
 GamepadLeaveGroup.lua
 GamepadBagCleanup.lua
 InventoryMenu.lua
+GearFavorites.lua
 GamepadAuction.lua
 GamepadDisenchant.lua
 GamepadComprehend.lua
