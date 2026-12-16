@@ -32,6 +32,7 @@ ConsumableBuffs.lua
 GamepadQuickMenu.lua
 QuestTracker.lua
 QuestRewardValue.lua
+MapFilters.lua
 FlightPoints.lua
 DungeonEntrances.lua
 QuestStartData/Starts.lua

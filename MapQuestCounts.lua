@@ -1,6 +1,6 @@
 -- Combine catalogued quest starts and native quest records by map.
 local _, addon = ...
-local filterCheckbox, countLabel
+local countLabel
 local counts = {}
 local emptyList = {}
 
@@ -33,66 +33,7 @@ local function ToggleQuestCounts()
     counts = {}
 end
 
--- Observe the dropdown without adding descriptions, callbacks, or native children.
-local function RefreshCheckbox()
-    local map = WorldMapFrame
-    local dropdown = map and map.WorldMapTrackingOptionsButton
-    local menu = dropdown and dropdown.menu
-    if not map or not map:IsShown() or not menu or not menu:IsShown() then
-        if filterCheckbox then
-            filterCheckbox:Hide()
-        end
-        return
-    end
-
-    local left, bottom, width, height = menu:GetRect()
-    if not left or not bottom or not width or not height then
-        return
-    end
-    if not filterCheckbox then
-        local checkbox = CreateFrame("CheckButton", nil, UIParent, "BackdropTemplate")
-        -- The native menu dismisses on an outside mouse-down. Handle the press
-        -- before polling hides this independent row; mouse-up can arrive later.
-        checkbox:RegisterForClicks("LeftButtonDown")
-        checkbox:SetHeight(32)
-        checkbox:SetClampedToScreen(true)
-        checkbox:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 16,
-            insets = { left = 4, right = 4, top = 4, bottom = 4 },
-        })
-        checkbox:SetBackdropColor(0, 0, 0, 0.95)
-        checkbox:SetBackdropBorderColor(1, 0.82, 0)
-        local box = checkbox:CreateTexture(nil, "ARTWORK")
-        box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-        box:SetSize(26, 26)
-        box:SetPoint("LEFT", 6, 0)
-        local check = checkbox:CreateTexture(nil, "OVERLAY")
-        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        check:SetAllPoints(box)
-        checkbox:SetCheckedTexture(check)
-        local label = checkbox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        label:SetPoint("LEFT", box, "RIGHT", 2, 0)
-        label:SetText("Available Quests")
-        checkbox:SetScript("OnClick", function(self)
-            ToggleQuestCounts()
-            self:SetChecked(QuestCountsEnabled())
-        end)
-        filterCheckbox = checkbox
-    end
-
-    -- Copy geometry numerically; the control remains outside the native menu tree.
-    local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    filterCheckbox:SetScale(scale)
-    filterCheckbox:SetWidth(width)
-    filterCheckbox:SetFrameStrata(menu:GetFrameStrata())
-    filterCheckbox:SetFrameLevel(menu:GetFrameLevel() + 30)
-    filterCheckbox:ClearAllPoints()
-    filterCheckbox:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom + height + 68)
-    filterCheckbox:SetChecked(QuestCountsEnabled())
-    filterCheckbox:Show()
-end
+addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts)
 
 local function CanOffer(start, level, faction, race, class)
     if (start.minLevel and level < start.minLevel) or (start.faction and faction ~= start.faction)
@@ -362,6 +303,5 @@ events:SetScript("OnUpdate", function(_, delta)
         elapsed = 0
         RefreshCount()
         RefreshMarkers()
-        RefreshCheckbox()
     end
 end)

@@ -1,7 +1,7 @@
 -- Draw missing dungeon entrances using native artwork outside native pin/controller pools.
 local pinTemplate = "DungeonEntrancePinTemplate"
 local markers = {}
-local filterCheckbox
+local _, addon = ...
 local cachedMapID
 local cachedNodes
 local refreshPending = true
@@ -127,66 +127,7 @@ local function ToggleDungeonEntrances()
     refreshPending = true
 end
 
--- Observe the dropdown without adding descriptions, callbacks, or native children.
-local function RefreshDungeonEntranceCheckbox()
-    local map = WorldMapFrame
-    local dropdown = map and map.WorldMapTrackingOptionsButton
-    local menu = dropdown and dropdown.menu
-    if not map or not map:IsShown() or not menu or not menu:IsShown() then
-        if filterCheckbox then
-            filterCheckbox:Hide()
-        end
-        return
-    end
-
-    local left, bottom, width, height = menu:GetRect()
-    if not left or not bottom or not width or not height then
-        return
-    end
-    if not filterCheckbox then
-        local checkbox = CreateFrame("CheckButton", nil, UIParent, "BackdropTemplate")
-        -- The native menu dismisses on an outside mouse-down. Handle the press
-        -- before polling hides this independent row; mouse-up can arrive later.
-        checkbox:RegisterForClicks("LeftButtonDown")
-        checkbox:SetHeight(32)
-        checkbox:SetClampedToScreen(true)
-        checkbox:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 16,
-            insets = { left = 4, right = 4, top = 4, bottom = 4 },
-        })
-        checkbox:SetBackdropColor(0, 0, 0, 0.95)
-        checkbox:SetBackdropBorderColor(1, 0.82, 0)
-        local box = checkbox:CreateTexture(nil, "ARTWORK")
-        box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-        box:SetSize(26, 26)
-        box:SetPoint("LEFT", 6, 0)
-        local check = checkbox:CreateTexture(nil, "OVERLAY")
-        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        check:SetAllPoints(box)
-        checkbox:SetCheckedTexture(check)
-        local label = checkbox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        label:SetPoint("LEFT", box, "RIGHT", 2, 0)
-        label:SetText("Dungeon Entrances")
-        checkbox:SetScript("OnClick", function(self)
-            ToggleDungeonEntrances()
-            self:SetChecked(DungeonEntrancesEnabled())
-        end)
-        filterCheckbox = checkbox
-    end
-
-    -- Copy geometry numerically; the control remains outside the native menu tree.
-    local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    filterCheckbox:SetScale(scale)
-    filterCheckbox:SetWidth(width)
-    filterCheckbox:SetFrameStrata(menu:GetFrameStrata())
-    filterCheckbox:SetFrameLevel(menu:GetFrameLevel() + 30)
-    filterCheckbox:ClearAllPoints()
-    filterCheckbox:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom + height + 4)
-    filterCheckbox:SetChecked(DungeonEntrancesEnabled())
-    filterCheckbox:Show()
-end
+addon.RegisterMapFilter(3, "Dungeon Entrances", DungeonEntrancesEnabled, ToggleDungeonEntrances)
 
 local function HideTooltip(marker)
     if GameTooltip:IsOwned(marker) then
@@ -376,7 +317,6 @@ events:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
     if elapsed >= 0.1 then
         elapsed = 0
-        RefreshDungeonEntranceCheckbox()
         RefreshDungeonEntrances()
     end
 end)
