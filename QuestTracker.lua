@@ -8,10 +8,10 @@ local refreshGeneration = 0
 local restoreLocationWatches = true
 
 -- Copy location data without changing the map used by Blizzard's quest POIs.
-local function ReadLocation()
+local function ReadZone()
     local mapID = C_Map.GetBestMapForUnit("player")
     local inInstance = IsInInstance()
-    local names, maps, quests = {}, {}, {}
+    local names, maps = {}, {}
     local function AddName(name)
         if name and name ~= "" then names[name] = true end
     end
@@ -38,7 +38,13 @@ local function ReadLocation()
             end
         end
     end
+    return names, maps
+end
+
+local function ReadLocation()
+    local names, maps = ReadZone()
     if not next(names) and not next(maps) then return end
+    local quests = {}
     for id in pairs(maps) do
         for _, poi in ipairs(C_QuestLog.GetQuestsOnMap(id) or {}) do
             quests[poi.questID] = true
@@ -46,6 +52,73 @@ local function ReadLocation()
     end
     return names, quests
 end
+
+local questCategory = 116 -- Quests & Zones
+local function SearchZone()
+    if InCombatLockdown() or not C_LFGInfo.CanPlayerUsePremadeGroup() then return end
+    if not LFGBrowseFrame then GroupFinderVanillaStyle_LoadUI() end
+    if not LFGBrowseFrame or LFGBrowseFrame.searching then return end
+
+    LFGVanilla_ShowFrame(LFGPARENT_BROWSING_TAB_INDEX)
+    if not LFGBrowseFrame:IsVisible() then return end
+    local names = ReadZone()
+    -- Include lower-level zones without changing the player's level filter.
+    for _, id in ipairs(C_LFGList.GetAvailableActivities(questCategory)) do
+        local activity = C_LFGList.GetActivityInfoTable(id)
+        if activity and (names[activity.fullName] or names[activity.shortName]) then
+            LFGBrowseFrame:SetSelectedSearchActivities({ id })
+            return
+        end
+    end
+    -- An empty activity selection would search every zone.
+    LFGBrowseFrame.CategoryDropdown:SetValue(questCategory)
+    LFGBrowseFrame.ActivityDropdown:Reset()
+end
+
+local eye = CreateFrame("Button", nil, UIParent)
+eye:Hide()
+eye:SetSize(24, 24)
+eye:SetFrameStrata("MEDIUM")
+local icon = eye:CreateTexture(nil, "ARTWORK")
+icon:SetAllPoints()
+icon:SetAtlas("groupfinder-eye-single")
+eye:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+eye:SetScript("OnClick", SearchZone)
+eye:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText("Find groups in the current zone")
+    GameTooltip:Show()
+end)
+eye:SetScript("OnLeave", function(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end)
+
+-- Follow the header without adding controls to native tracker navigation.
+local anchor
+local elapsed = 0
+events:SetScript("OnUpdate", function(_, delta)
+    elapsed = elapsed + delta
+    if elapsed < 0.1 then return end
+    elapsed = 0
+    local header = QuestObjectiveTracker and QuestObjectiveTracker.Header
+    local button = header and header.MinimizeButton
+    if not button or not header:IsVisible()
+        or (header:GetEffectiveAlpha() == 0 and eye:GetAlpha() > 0) then
+        eye:Hide()
+        return
+    end
+    if anchor ~= button then
+        anchor = button
+        eye:ClearAllPoints()
+        eye:SetPoint("RIGHT", button, "LEFT", -4, 0)
+    end
+    local enabled = not InCombatLockdown() and not (LFGBrowseFrame and LFGBrowseFrame.searching)
+    eye:SetEnabled(enabled)
+    eye:EnableMouse(eye:GetEffectiveAlpha() > 0)
+    -- Leave button opacity to menu fades, including restoration after combat.
+    icon:SetAlpha(enabled and 1 or 0.4)
+    eye:Show()
+end)
 
 local function FilterQuestWatches()
     local names, localQuests = ReadLocation()

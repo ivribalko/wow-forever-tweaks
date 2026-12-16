@@ -27,6 +27,13 @@ local function Sellable(bag, slot, info)
     return price and price > 0 and class ~= Enum.ItemClass.Questitem
 end
 
+local function AutoSellEligible(bag, slot, info)
+    local name, link, _, _, _, _, _, _, _, _, vendor, class, _, _, _, _, reagent =
+        C_Item.GetItemInfo(info.hyperlink or info.itemID)
+    local eligible = class == Enum.ItemClass.Consumable or class == Enum.ItemClass.Reagent or reagent
+    return eligible and Sellable(bag, slot, info), name, link, vendor
+end
+
 local function Busy()
     return InCombatLockdown() or GetCursorInfo() or SpellIsTargeting()
 end
@@ -48,7 +55,7 @@ local function Toggle(self, button)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
     if Marked(c.id) then
         ForeverTweaksAutoSell[c.id] = false
-    elseif Sellable(c.bag, c.slot, info) then
+    elseif AutoSellEligible(c.bag, c.slot, info) then
         ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
         ForeverTweaksAutoSell[c.id] = true
     end
@@ -81,7 +88,7 @@ local function Display(menu)
     local bag, slot = owner:GetBagID(), owner:GetID()
     if bag < 0 or bag > lastBag then return end
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if not info or not info.itemID or not (Marked(info.itemID) or Sellable(bag, slot, info)) then return end
+    if not info or not info.itemID or not AutoSellEligible(bag, slot, info) then return end
     local guid = addon.InventoryItemGUID(bag, slot)
     if not guid then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid }
@@ -170,8 +177,7 @@ local function CheckPickup(bag, slot, id, attempt)
     if not Undecided(id) then return end
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or info.itemID ~= id then return end
-    local name, link, _, _, _, _, _, _, _, _, vendor, class, _, _, _, _, reagent =
-        C_Item.GetItemInfo(info.hyperlink or id)
+    local eligible, name, link, vendor = AutoSellEligible(bag, slot, info)
     if not name or info.isLocked then
         attempt = (attempt or 0) + 1
         if attempt <= 5 then
@@ -179,8 +185,7 @@ local function CheckPickup(bag, slot, id, attempt)
         end
         return
     end
-    if class ~= Enum.ItemClass.Consumable and class ~= Enum.ItemClass.Reagent and not reagent then return end
-    if not Sellable(bag, slot, info) then return end
+    if not eligible then return end
     local auction = AuctionPrice(id)
     if not auction then return end
     SavePriceDecision(id, link or name, vendor, auction)
