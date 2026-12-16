@@ -84,8 +84,11 @@ local function UpdateItemTooltip(item)
     cursor.tooltipLink = link
 end
 
+local searchDelay = 0.25
+local preview, pending
+
 local function UpdateCursor(view)
-    local item = view and FindItem(view, view.selected)
+    local item = view and FindItem(view, preview and preview.key or view.selected)
     local box = view and view.ScrollBox
     local y = item and item:IsVisible() and select(2, item:GetCenter())
     if not y or not box or not box:GetTop() or y > box:GetTop() or y < box:GetBottom() then
@@ -120,7 +123,9 @@ local function MoveItem(key)
     if not view or not view.groups then return end
 
     -- Rebuild rows on each press because Auctionator recycles buttons after a sale.
+    local current = FindItem(view, preview and preview.key or view.selected)
     local rows, row, column = {}
+    local offsets = {}
     for _, group in ipairs(view.groups) do
         if not group.collapsed then
             local lastOffset
@@ -129,10 +134,11 @@ local function MoveItem(key)
                     if not lastOffset or lastOffset ~= button.yOffset then
                         rows[#rows + 1] = {}
                         lastOffset = button.yOffset
+                        offsets[#rows] = math.abs(group.yOffset + lastOffset)
                     end
                     local items = rows[#rows]
                     items[#items + 1] = button
-                    if button.itemInfo.selected then row, column = #rows, #items end
+                    if button == current then row, column = #rows, #items end
                 end
             end
         end
@@ -155,7 +161,20 @@ local function MoveItem(key)
         if column > #rows[row] then row, column = row + 1, 1 end
     end
     local item = rows[row] and rows[row][column]
-    if item then item:Click("LeftButton") end
+    if not item then return end
+
+    -- Preview by stable key while the grid recycles buttons. Only a click starts a search.
+    pending = nil
+    preview = { key = item.key, due = GetTime() + searchDelay }
+    local box = view.ScrollBox
+    local top = box:GetDerivedScrollOffset()
+    local bottom = offsets[row] + item:GetHeight()
+    if offsets[row] < top then
+        box:ScrollToOffset(offsets[row], 0, 0)
+    elseif bottom > top + box:GetHeight() then
+        box:ScrollToOffset(bottom - box:GetHeight(), 0, 0)
+    end
+    UpdateCursor(view)
 end
 
 local function Activate(key)
@@ -165,7 +184,7 @@ local function Activate(key)
     elseif Selling() then
         if key == "PAD3" then
             local post = AuctionatorPostButton
-            if post and post:IsVisible() and post:IsEnabled() then post:Click("LeftButton") end
+            if not preview and post and post:IsVisible() and post:IsEnabled() then post:Click("LeftButton") end
         else
             MoveItem(key)
         end
@@ -232,9 +251,9 @@ end
 
 -- Auctionator announces submission before the server confirms creation. Save a
 -- grid key, since the sold item can disappear and its button can be reused.
-local listener, pending = {}, nil
+local listener = {}
 function listener:ReceiveEvent(event)
-    pending = nil
+    preview, pending = nil, nil
     if event ~= Auctionator.Selling.Events.AuctionCreated or not Selling()
         or not C_GamePad.IsEnabled() then return end
     local view = BagView()
@@ -261,6 +280,15 @@ local function UpdateSelection(selling)
         -- A manual selection or Auctionator's own auto-advance cancels our move.
         Auctionator.EventBus:Register(listener, { events.AuctionCreated, events.BagItemClicked })
         listener.registered = true
+    end
+    if preview then
+        local item = view and FindItem(view, preview.key)
+        if not item or not item:IsVisible() or not item.itemInfo then
+            preview = nil
+        elseif GetTime() >= preview.due then
+            preview = nil
+            if not item.itemInfo.selected then item:Click("LeftButton") end
+        end
     end
     if pending then
         if not view or GetTime() > pending.expires then
@@ -297,7 +325,7 @@ local function Refresh()
     UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2, 24)
     local post = selling and AuctionatorPostButton
     UpdateHint("PAD3", post and post:IsVisible() and post, "LEFT", "LEFT", 6, 18,
-        post and post:IsEnabled() and 1 or 0.4)
+        not preview and post and post:IsEnabled() and 1 or 0.4)
 end
 
 local driver = CreateFrame("Frame")
@@ -312,7 +340,7 @@ driver:SetScript("OnEvent", function(self, event)
     elseif event == "AUCTION_HOUSE_AUCTION_CREATED" then
         if pending then pending.confirmed = true end
     elseif event == "AUCTION_HOUSE_CLOSED" then
-        pending = nil
+        preview, pending = nil, nil
         UpdateCursor(nil)
         self:SetScript("OnUpdate", nil)
         for _, hint in pairs(hints) do hint:Hide() end
