@@ -57,10 +57,9 @@ end
 
 local function Initialize()
     row = CreateFrame("Button", "ForeverTweaksAutoSellToggle", addon.InventoryActionPanel, "SecureHandlerStateTemplate")
-    row:SetHeight(28)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     icon = row:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(24, 24)
+    icon:SetSize(20, 20)
     icon:SetPoint("LEFT", 2, 0)
     label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
@@ -103,11 +102,12 @@ driver:SetScript("OnUpdate", function()
         Initialize()
     end
     local disenchant = addon.RefreshDisenchant(menu)
+    local comprehend = addon.RefreshComprehend(menu)
     if not Display(menu) then
         context = nil
         row:Hide()
     end
-    addon.LayoutInventoryActions(menu, disenchant, context and row)
+    addon.LayoutInventoryActions(menu, disenchant or comprehend, context and row)
     local focused = context and addon.InventoryMenuHasFocus(menu)
     if focused and not bound then
         SecureHandlerExecute(row, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksAutoSellToggle", "Gamepad")]])

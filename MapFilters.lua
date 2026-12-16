@@ -13,31 +13,43 @@ panel:SetBackdropColor(0, 0, 0, 0.95)
 panel:SetBackdropBorderColor(1, 0.82, 0)
 
 local rows = {}
-local rowHeight = 28
+local rowHeight = 20
+local inset = MenuVariants.GetDefaultMenuMixin():GetInset()
+
+-- Supply the native checkbox renderer with addon-owned regions only.
+local function CreateState(row, text, checked)
+    local state = CreateFrame("Frame", nil, row)
+    state:SetAllPoints()
+    function state:AttachTexture()
+        return self:CreateTexture(nil, "ARTWORK")
+    end
+    function state:AttachFontString()
+        return self:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    end
+    MenuVariants.CreateCheckbox(text, state, function() return checked end)
+    return state
+end
+
 function addon.RegisterMapFilter(index, text, enabled, toggle)
-    local row = CreateFrame("CheckButton", nil, panel)
+    local row = CreateFrame("Button", nil, panel)
     -- The dropdown dismisses on outside mouse-down, before release.
     row:RegisterForClicks("LeftButtonDown")
     row:SetHeight(rowHeight)
-    local y = -4 - (index - 1) * rowHeight
-    row:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, y)
-    row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, y)
-    local box = row:CreateTexture(nil, "ARTWORK")
-    box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-    box:SetSize(26, 26)
-    box:SetPoint("LEFT", 2, 0)
-    local check = row:CreateTexture(nil, "OVERLAY")
-    check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-    check:SetAllPoints(box)
-    row:SetCheckedTexture(check)
-    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("LEFT", box, "RIGHT", 2, 0)
-    label:SetText(text)
-    row:SetScript("OnClick", function(self)
+    local y = -inset.top - (index - 1) * rowHeight
+    row:SetPoint("TOPLEFT", panel, "TOPLEFT", inset.left, y)
+    row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inset.right, y)
+    local checked = CreateState(row, text, true)
+    local unchecked = CreateState(row, text, false)
+    local function Refresh()
+        local selected = enabled()
+        checked:SetShown(selected)
+        unchecked:SetShown(not selected)
+    end
+    row:SetScript("OnClick", function()
         toggle()
-        self:SetChecked(enabled())
+        Refresh()
     end)
-    rows[index] = { button = row, label = label, enabled = enabled }
+    rows[index] = { label = checked.fontString, refresh = Refresh }
 end
 
 local driver = CreateFrame("Frame")
@@ -59,11 +71,11 @@ driver:SetScript("OnUpdate", function(_, delta)
         return
     end
     for _, row in ipairs(rows) do
-        width = math.max(width, row.label:GetStringWidth() + 44)
-        row.button:SetChecked(row.enabled())
+        width = math.max(width, row.label:GetStringWidth() + 30 + inset.left + inset.right)
+        row.refresh()
     end
     local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local panelHeight = #rows * rowHeight + 8
+    local panelHeight = #rows * rowHeight + inset.top + inset.bottom
     local y = bottom + height + 4
     if (y + panelHeight) * scale > UIParent:GetHeight() then
         y = bottom - panelHeight - 4

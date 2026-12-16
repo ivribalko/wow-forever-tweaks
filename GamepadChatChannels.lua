@@ -1,6 +1,6 @@
 -- Cycles chat destinations through isolated D-pad controls while editing chat.
 local driver = CreateFrame("Frame")
-local owner
+local owner, panel
 local controls = {}
 local channels = {}
 local dirty = true
@@ -96,18 +96,24 @@ local function Initialize()
         if newstate == "combat" then self:ClearBindings() end
     ]])
     RegisterStateDriver(owner, "combat", "[combat] combat; peace")
+    panel = CreateFrame("Frame", nil, UIParent)
+    panel:SetFrameStrata("TOOLTIP")
+    panel:SetHeight(20)
+    panel:Hide()
+    local background = panel:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints()
+    background:SetColorTexture(0, 0, 0, 0.8)
     for i, direction in ipairs({ -1, 1 }) do
-        local control = CreateFrame("Button", "ForeverTweaksChatChannel" .. i, UIParent)
+        local control = CreateFrame("Button", "ForeverTweaksChatChannel" .. i, panel)
         control.direction = direction
         control.key = direction < 0 and "PADDUP" or "PADDDOWN"
-        control:SetFrameStrata("TOOLTIP")
-        control:SetSize(260, 24)
-        local background = control:CreateTexture(nil, "BACKGROUND")
-        background:SetAllPoints()
-        background:SetColorTexture(0, 0, 0, 0.8)
+        local side = direction < 0 and "LEFT" or "RIGHT"
+        control:SetPoint("TOP" .. side)
+        control:SetPoint("BOTTOM" .. side)
+        control:SetPoint(direction < 0 and "RIGHT" or "LEFT", panel, "CENTER", direction * 2, 0)
         control:RegisterForClicks("AnyDown")
         control.Icon = control:CreateTexture(nil, "ARTWORK")
-        control.Icon:SetSize(24, 24)
+        control.Icon:SetSize(20, 20)
         control.Icon:SetPoint("LEFT")
         control.Label = control:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         control.Label:SetPoint("LEFT", control.Icon, "RIGHT", 5, 0)
@@ -117,7 +123,6 @@ local function Initialize()
         control:SetScript("OnEnter", ShowTooltip)
         control:SetScript("OnLeave", HideTooltip)
         control:SetScript("OnHide", HideTooltip)
-        control:Hide()
         controls[i] = control
     end
 end
@@ -132,21 +137,22 @@ local function Refresh()
     local left, top = edit and edit:GetLeft(), edit and edit:GetTop()
     local visible = edit and left and top
     local enabled = visible and not InCombatLockdown() and #channels > 1
-    for i, control in ipairs(controls) do
+    if visible then
+        local scale = edit:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        panel:SetWidth(math.max(6, edit:GetWidth() * scale))
+        panel:ClearAllPoints()
+        panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, top * scale + 2)
+        panel:SetAlpha(enabled and 1 or 0.4)
+    end
+    panel:SetShown(not not visible)
+    for _, control in ipairs(controls) do
         if visible then
             local destination = Destination(edit, control.direction)
             control.destination = destination and destination.label
             control.Label:SetText((control.direction < 0 and "Previous: " or "Next: ") .. (control.destination or "Say"))
             local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(control.key)
             if atlas then control.Icon:SetAtlas(atlas) end
-            local scale = edit:GetEffectiveScale() / UIParent:GetEffectiveScale()
-            local width = math.max(1, (edit:GetWidth() * scale - 4) / 2)
-            control:SetWidth(width)
-            control:ClearAllPoints()
-            control:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale + (i - 1) * (width + 4), top * scale + 2)
-            control:SetAlpha(enabled and 1 or 0.4)
         end
-        control:SetShown(not not visible)
         if GameTooltip:IsOwned(control) then ShowTooltip(control) end
     end
     if InCombatLockdown() then return end
