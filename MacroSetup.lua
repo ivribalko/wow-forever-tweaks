@@ -42,14 +42,22 @@ local function RemoveConjuredMacro()
     end
 end
 
--- Only create a missing General macro. Never rewrite the user's search text.
+-- Preserve the search command and text when upgrading the three-line template.
+local mute = "/run FTmute(0.1)\n"
 local function EnsureTarget()
     local count = GetNumMacros()
     for index = 1, count do
-        if GetMacroInfo(index) == "Target" then return end
+        local name, _, saved = GetMacroInfo(index)
+        if name == "Target" then
+            local command = saved and saved:match("^/cleartarget\r?\n/(%a+) [^\r\n]+\r?\n/tm !8%s*$")
+            if (command == "target" or command == "targetexact") and #mute + #saved <= 255 then
+                EditMacro(index, nil, nil, mute .. saved)
+            end
+            return
+        end
     end
     if count < Constants.MacroConsts.MAX_ACCOUNT_MACROS then
-        CreateMacro("Target", "Ability_Hunter_SniperShot", [[/cleartarget
+        CreateMacro("Target", "Ability_Hunter_SniperShot", mute .. [[/cleartarget
 /target Target Name
 /tm !8]], false)
     end
