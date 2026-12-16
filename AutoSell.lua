@@ -56,21 +56,12 @@ local function Toggle(self, button)
 end
 
 local function Initialize()
-    row = CreateFrame("Button", "ForeverTweaksAutoSellToggle", UIParent, "SecureHandlerStateTemplate,BackdropTemplate")
-    row:SetFrameStrata("TOOLTIP")
-    row:SetHeight(32)
-    row:SetClampedToScreen(true)
-    row:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    row:SetBackdropColor(0, 0, 0, 0.95)
-    row:SetBackdropBorderColor(1, 0.82, 0)
+    row = CreateFrame("Button", "ForeverTweaksAutoSellToggle", addon.InventoryActionPanel, "SecureHandlerStateTemplate")
+    row:SetHeight(28)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     icon = row:CreateTexture(nil, "ARTWORK")
     icon:SetSize(24, 24)
-    icon:SetPoint("LEFT", 6, 0)
+    icon:SetPoint("LEFT", 2, 0)
     label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
     row:RegisterForClicks("AnyDown")
@@ -93,21 +84,12 @@ local function Display(menu)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or not info.itemID or not (Marked(info.itemID) or Sellable(bag, slot, info)) then return end
     local guid = addon.InventoryItemGUID(bag, slot)
-    local left, bottom, width, height = menu:GetRect()
-    if not guid or not left or not bottom or not width or not height then return end
+    if not guid then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid }
     UpdateLabel(info.itemID)
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
     if atlas then icon:SetAtlas(atlas) end
-    local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local extra = (ForeverTweaksDisenchant and ForeverTweaksDisenchant:IsShown()
-        or ForeverTweaksComprehend and ForeverTweaksComprehend:IsShown()) and 36 or 0
-    local y = (bottom + height) * scale + 4 + extra
-    if y + 32 > UIParent:GetHeight() then y = bottom * scale - 36 end
-    row:SetWidth(math.max(width * scale, label:GetStringWidth() + 47))
-    row:ClearAllPoints()
-    row:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, y)
-    row:SetFrameLevel(math.max(10000, menu:GetFrameLevel() + 30))
+    row.minWidth = label:GetStringWidth() + 47
     row:Show()
     return true
 end
@@ -115,14 +97,17 @@ end
 driver:SetScript("OnUpdate", function()
     if not IsLoggedIn() or InCombatLockdown() then bound = nil; return end
     local menu = addon.GetInventoryMenu()
+    if menu and not menu:GetRect() then menu = nil end
     if not row then
         if not menu then return end
         Initialize()
     end
+    local disenchant = addon.RefreshDisenchant(menu)
     if not Display(menu) then
         context = nil
         row:Hide()
     end
+    addon.LayoutInventoryActions(menu, disenchant, context and row)
     local focused = context and addon.InventoryMenuHasFocus(menu)
     if focused and not bound then
         SecureHandlerExecute(row, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksAutoSellToggle", "Gamepad")]])

@@ -1,6 +1,5 @@
--- Observes inventory More and draws an independent secure Disenchant row above it.
+-- Observes inventory More and draws the secure Disenchant row in the shared panel.
 local DISENCHANT = 13262
-local driver = CreateFrame("Frame")
 local action, context, icon, label
 
 local function KnowsDisenchant()
@@ -31,8 +30,6 @@ local function CanDisenchant(current)
     return info and not info.isLocked
 end
 
--- BackdropTemplate owns OnLoad, so use the global secure-handler API rather
--- than methods normally installed by SecureHandler_OnLoad.
 local function ClearAction()
     SecureHandlerExecute(action, [[self:ClearBindings()]])
     action:SetAttribute("type", nil)
@@ -41,27 +38,18 @@ local function ClearAction()
 end
 
 local function Initialize()
-    action = CreateFrame("Button", "ForeverTweaksDisenchant", UIParent,
-        "SecureActionButtonTemplate,SecureHandlerStateTemplate,BackdropTemplate")
+    action = CreateFrame("Button", "ForeverTweaksDisenchant", addon.InventoryActionPanel,
+        "SecureActionButtonTemplate,SecureHandlerStateTemplate")
     -- An outside mouse-down dismisses native menus. Act on that press before
     -- the next visual refresh hides this row, rather than waiting for release.
     action:RegisterForClicks("AnyDown")
     action:SetAttribute("useOnKeyDown", true)
     action:SetAttribute("spell", DISENCHANT)
-    action:SetHeight(32)
-    action:SetClampedToScreen(true)
-    action:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 16,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    action:SetBackdropColor(0, 0, 0, 0.95)
-    action:SetBackdropBorderColor(1, 0.82, 0)
+    action:SetHeight(28)
     action:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     icon = action:CreateTexture(nil, "ARTWORK")
     icon:SetSize(24, 24)
-    icon:SetPoint("LEFT", 6, 0)
+    icon:SetPoint("LEFT", 2, 0)
     label = action:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
     label:SetText(C_Spell.GetSpellName(DISENCHANT))
@@ -109,10 +97,9 @@ local function Initialize()
     action:Hide()
 end
 
-local function Refresh()
-    if InCombatLockdown() then return end
+function addon.RefreshDisenchant(menu)
     if not action then Initialize() end
-    local menu = KnowsDisenchant() and GetInventoryMenu()
+    if menu and not KnowsDisenchant() then menu = nil end
     if not menu then
         context = nil
         if action:IsShown() or action:GetAttribute("type") then ClearAction(); action:Hide() end
@@ -128,18 +115,7 @@ local function Refresh()
         action:Hide()
         return
     end
-    local left, bottom, width, height = menu:GetRect()
-    if not left or not bottom or not width or not height then ClearAction(); action:Hide(); return end
-    local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    action:SetScale(1)
-    action:SetWidth(math.max(width * scale, label:GetStringWidth() + 47))
-    action:ClearAllPoints()
-    -- Numeric geometry only: no native parent, anchor, callback, or menu entry.
-    action:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, (bottom + height) * scale + 4)
-    -- Keep the standalone row above fullscreen inventory chrome as well as the
-    -- menu. Do not inherit the menu's potentially scaled presentation layer.
-    action:SetFrameStrata("TOOLTIP")
-    action:SetFrameLevel(math.max(10000, menu:GetFrameLevel() + 30))
+    action.minWidth = label:GetStringWidth() + 47
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
     if atlas then icon:SetAtlas(atlas) end
     local enabled = CanDisenchant(context)
@@ -157,6 +133,7 @@ local function Refresh()
     else
         ClearAction()
     end
+    return action
 end
 
 --@alpha@
@@ -197,15 +174,12 @@ local function CaptureVisibility()
     records[#records + 1] = { elapsed = GetTime(), state = state }
     while #records > 12 do table.remove(records, 1) end
 end
---@end-alpha@
-
+local driver = CreateFrame("Frame")
 driver:SetScript("OnUpdate", function(self, elapsed)
-    if IsLoggedIn() then Refresh() end
-    --@alpha@
     diagnosticElapsed = diagnosticElapsed + elapsed
     if IsLoggedIn() and diagnosticElapsed >= 0.2 then
         diagnosticElapsed = 0
         pcall(CaptureVisibility)
     end
-    --@end-alpha@
 end)
+--@end-alpha@
