@@ -24,6 +24,7 @@ GamepadCamera.lua
 GamepadLeaveGroup.lua
 GamepadBagCleanup.lua
 InventoryMenu.lua
+GamepadAuction.lua
 GamepadDisenchant.lua
 GamepadComprehend.lua
 AutoSell.lua

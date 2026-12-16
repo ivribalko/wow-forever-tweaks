@@ -1,0 +1,208 @@
+-- Route auction shortcuts only while the auction house owns input.
+local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+owner:SetAttribute("_onstate-combat", [[
+    if newstate == "combat" then self:ClearBindings() end
+]])
+RegisterStateDriver(owner, "combat", "[combat] combat; peace")
+
+local function AuctionActive()
+    if not AuctionHouseFrame or not AuctionHouseFrame:IsVisible()
+        or InCombatLockdown() or not C_GamePad.IsEnabled()
+        or GetCursorInfo() or (GamepadSharedUtility and GamepadSharedUtility.IsSuspendFooterShown())
+        or StaticPopup_IsAnyDialogShown() then return false end
+
+    -- Shopping can focus its search box automatically. Keep shoulders available there.
+    local focus = GetCurrentKeyBoardFocus()
+    while focus and focus ~= AuctionHouseFrame do
+        focus = focus:GetParent()
+        if not focus then return false end
+    end
+    local i = 1
+    while _G["AuctionatorDialog" .. i] do
+        if _G["AuctionatorDialog" .. i]:IsVisible() then return false end
+        i = i + 1
+    end
+    return true
+end
+
+local function ChangeTab(step)
+    local tabs, current = {}
+    local function Append(buttons, selected)
+        for index, tab in ipairs(buttons) do
+            if tab:IsVisible() then
+                tabs[#tabs + 1] = tab
+                if index == selected or (tab.frameRef and tab.frameRef:IsVisible()) then
+                    current = #tabs
+                end
+            end
+        end
+    end
+    -- Auctionator leaves the last Blizzard tab index in place when its own tab opens.
+    Append(AuctionHouseFrame.Tabs, PanelTemplates_GetSelectedTab(AuctionHouseFrame))
+    if AuctionatorAHTabsContainer then Append(AuctionatorAHTabsContainer.Tabs) end
+    if not current then return end
+    for offset = 1, #tabs - 1 do
+        local tab = tabs[(current - 1 + step * offset) % #tabs + 1]
+        if tab:IsEnabled() then
+            tab:Click()
+            return
+        end
+    end
+end
+
+local function Selling()
+    return not GetCurrentKeyBoardFocus() and AuctionatorSellingFrame and AuctionatorSellingFrame:IsVisible()
+end
+
+local function MoveItem(key)
+    local listing = AuctionatorSellingFrame.BagListing
+    local view = listing and listing.View
+    if not view or not view.groups then return end
+
+    -- Rebuild rows on each press because Auctionator recycles buttons after a sale.
+    local rows, row, column = {}
+    for _, group in ipairs(view.groups) do
+        if not group.collapsed then
+            local lastOffset
+            for _, button in ipairs(group.buttons) do
+                if button:IsShown() and button.itemInfo then
+                    if not lastOffset or lastOffset ~= button.yOffset then
+                        rows[#rows + 1] = {}
+                        lastOffset = button.yOffset
+                    end
+                    local items = rows[#rows]
+                    items[#items + 1] = button
+                    if button.itemInfo.selected then row, column = #rows, #items end
+                end
+            end
+        end
+    end
+    if #rows == 0 then return end
+    if not row then
+        row, column = 1, 1
+    elseif key == "PADDUP" or key == "PADDDOWN" then
+        row = row + (key == "PADDUP" and -1 or 1)
+        if not rows[row] then return end
+        column = math.min(column, #rows[row])
+    elseif key == "PADDLEFT" then
+        column = column - 1
+        if column == 0 and row > 1 then
+            row = row - 1
+            column = #rows[row]
+        end
+    else
+        column = column + 1
+        if column > #rows[row] then row, column = row + 1, 1 end
+    end
+    local item = rows[row] and rows[row][column]
+    if item then item:Click("LeftButton") end
+end
+
+local function Activate(key)
+    if not AuctionActive() then return end
+    if key == "PADLSHOULDER" or key == "PADRSHOULDER" then
+        ChangeTab(key == "PADLSHOULDER" and -1 or 1)
+    elseif Selling() then
+        if key == "PAD3" then
+            local post = AuctionatorPostButton
+            if post and post:IsVisible() and post:IsEnabled() then post:Click("LeftButton") end
+        else
+            MoveItem(key)
+        end
+    end
+end
+
+local keys = { "PADLSHOULDER", "PADRSHOULDER", "PADDLEFT", "PADDRIGHT", "PADDUP", "PADDDOWN", "PAD3" }
+for _, key in ipairs(keys) do
+    local button = CreateFrame("Button", "ForeverTweaksAuction" .. key, UIParent)
+    button:RegisterForClicks("AnyDown")
+    button:SetScript("OnClick", function() Activate(key) end)
+end
+
+local hints = {}
+local bound
+
+local function UpdateHint(key, target, point, relativePoint, x, size, alpha)
+    local hint = hints[key]
+    if not target then
+        if hint then hint:Hide() end
+        return
+    end
+    if not hint then
+        hint = CreateFrame("Frame", nil, UIParent)
+        hint:SetFrameStrata("TOOLTIP")
+        hint:SetSize(size, size)
+        hint.icon = hint:CreateTexture(nil, "ARTWORK")
+        hint.icon:SetAllPoints()
+        hints[key] = hint
+    end
+    if hint.target ~= target then
+        hint:ClearAllPoints()
+        hint:SetPoint(point, target, relativePoint, x, 0)
+        hint.target = target
+    end
+    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(key)
+    if atlas and atlas ~= hint.atlas then
+        hint.icon:SetAtlas(atlas)
+        hint.atlas = atlas
+    end
+    hint:SetAlpha(alpha or 1)
+    hint:SetShown(atlas ~= nil)
+end
+
+local function TabEdges(active)
+    if not active then return end
+    local first, last
+    for _, tab in ipairs(AuctionHouseFrame.Tabs) do
+        if tab:IsVisible() then
+            first = first or tab
+            last = tab
+        end
+    end
+    if AuctionatorAHTabsContainer then
+        for _, tab in ipairs(AuctionatorAHTabsContainer.Tabs) do
+            if tab:IsVisible() then
+                first = first or tab
+                last = tab
+            end
+        end
+    end
+    if first ~= last then return first, last end
+end
+
+local function Refresh()
+    local active = AuctionActive()
+    local selling = active and Selling()
+    local count = selling and #keys or active and 2 or 0
+    if InCombatLockdown() then
+        bound = nil
+    elseif bound ~= count then
+        owner:Execute("self:ClearBindings()")
+        for i = 1, count do
+            owner:Execute(string.format("self:SetBindingClick(true, %q, %q, 'LeftButton')",
+                keys[i], "ForeverTweaksAuction" .. keys[i]))
+        end
+        bound = count
+    end
+
+    local first, last = TabEdges(active)
+    UpdateHint("PADLSHOULDER", first, "RIGHT", "LEFT", 2, 24)
+    UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2, 24)
+    local post = selling and AuctionatorPostButton
+    UpdateHint("PAD3", post and post:IsVisible() and post, "LEFT", "LEFT", 6, 18,
+        post and post:IsEnabled() and 1 or 0.4)
+end
+
+local driver = CreateFrame("Frame")
+driver:RegisterEvent("AUCTION_HOUSE_SHOW")
+driver:RegisterEvent("AUCTION_HOUSE_CLOSED")
+driver:SetScript("OnEvent", function(self, event)
+    if event == "AUCTION_HOUSE_SHOW" then
+        self:SetScript("OnUpdate", Refresh)
+    else
+        self:SetScript("OnUpdate", nil)
+        for _, hint in pairs(hints) do hint:Hide() end
+        if not InCombatLockdown() then owner:Execute("self:ClearBindings()") end
+        bound = nil
+    end
+end)

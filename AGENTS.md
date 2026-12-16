@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- L1 and R1 cycle through the built-in auction house and Auctionator tabs. L1 and R1 hints flank the visible tab row while switching is available. On Auctionator’s Selling tab, the D-pad selects items in expanded groups. Square activates Post with the displayed settings and preserves Auctionator’s confirmations. The button shows a controller hint that dims when posting is unavailable. Shortcuts pause during combat. Text entry pauses item selection and posting. In-game validation is pending.
+
 - Inventory → More shows an Always Auto-Sell toggle for sellable items. Press Triangle or click to switch it on or off per character. Both On and Off are saved. For undecided consumables and reagents gained in bags outside bank and vendor visits, the first available Auctionator price at or below 120% of the vendor unit price sets On and posts “Marked for auto-sell” in the native loot chat color followed by the item link. Higher prices set Off. Missing prices leave the item undecided. Opening a vendor sells all matching bag stacks, including variants with the same item ID. Locked, quest-linked and valueless items are skipped. In-game validation is pending.
 
 - A separate Camp Buff tooltip names the [source profession](https://wowfwiki.com/wiki/Camping) and explains recognized camp objects, items and spells, including upgraded stations, combat buff duration and conflicting class buffs. Matches English tooltip titles, so unrelated objects with identical names can match. Effects follow the [camp object table](https://elitegrindlab.com/warcraft-forever/camping/objects/) and [camping guide](https://foreverwow.com/professions/camping/). In-game validation is pending.
