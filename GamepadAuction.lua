@@ -54,9 +54,46 @@ local function Selling()
     return not GetCurrentKeyBoardFocus() and AuctionatorSellingFrame and AuctionatorSellingFrame:IsVisible()
 end
 
+local function BagView()
+    local listing = AuctionatorSellingFrame and AuctionatorSellingFrame.BagListing
+    return listing and listing.View
+end
+
+local function FindItem(view, key)
+    local group = key and view.itemMap and view.itemMap[key.keyName]
+    return group and group[key.sortKey]
+end
+
+-- Use the native Smart Navigation artwork without registering pooled auction buttons.
+local cursor
+local function UpdateCursor(view)
+    local item = view and FindItem(view, view.selected)
+    local box = view and view.ScrollBox
+    local y = item and item:IsVisible() and select(2, item:GetCenter())
+    if not y or not box or not box:GetTop() or y > box:GetTop() or y < box:GetBottom() then
+        if cursor then cursor:Hide() end
+        return
+    end
+    if not cursor then
+        cursor = CreateFrame("Frame", nil, UIParent)
+        cursor:SetFrameStrata("TOOLTIP")
+        cursor:SetSize(1, 1)
+        local icon = cursor:CreateTexture(nil, "ARTWORK")
+        icon:SetAtlas("gamepad-largecursor-white", true)
+        icon:SetScale(0.8)
+        icon:SetVertexColor(GAMEPAD_SMARTNAV_CURSOR_COLOR:GetRGBA())
+        icon:SetPoint("RIGHT")
+    end
+    if cursor.item ~= item then
+        cursor:ClearAllPoints()
+        cursor:SetPoint("RIGHT", item, "LEFT", 3, 0)
+        cursor.item = item
+    end
+    cursor:Show()
+end
+
 local function MoveItem(key)
-    local listing = AuctionatorSellingFrame.BagListing
-    local view = listing and listing.View
+    local view = BagView()
     if not view or not view.groups then return end
 
     -- Rebuild rows on each press because Auctionator recycles buttons after a sale.
@@ -170,6 +207,52 @@ local function TabEdges(active)
     if first ~= last then return first, last end
 end
 
+-- Auctionator announces submission before the server confirms creation. Save a
+-- grid key, since the sold item can disappear and its button can be reused.
+local listener, pending = {}, nil
+function listener:ReceiveEvent(event)
+    pending = nil
+    if event ~= Auctionator.Selling.Events.AuctionCreated or not Selling()
+        or not C_GamePad.IsEnabled() then return end
+    local view = BagView()
+    local selected = view and FindItem(view, view.selected)
+    if not selected then return end
+    local found
+    for _, group in ipairs(view.groups) do
+        if not group.collapsed then
+            for _, button in ipairs(group.buttons) do
+                if found and button:IsShown() and button.itemInfo then
+                    pending = { key = button.key, expires = GetTime() + 15 }
+                    return
+                end
+                if button == selected then found = true end
+            end
+        end
+    end
+end
+
+local function UpdateSelection(selling)
+    local view = selling and BagView()
+    if view and not listener.registered and Auctionator and Auctionator.EventBus then
+        local events = Auctionator.Selling.Events
+        -- A manual selection or Auctionator's own auto-advance cancels our move.
+        Auctionator.EventBus:Register(listener, { events.AuctionCreated, events.BagItemClicked })
+        listener.registered = true
+    end
+    if pending then
+        if not view or GetTime() > pending.expires then
+            pending = nil
+        elseif pending.confirmed and not AuctionatorSellingFrame.BagListing.awaitingCompletion then
+            local item = FindItem(view, pending.key)
+            if item and item:IsVisible() and item.itemInfo then
+                pending = nil
+                item:Click("LeftButton")
+            end
+        end
+    end
+    UpdateCursor(view)
+end
+
 local function Refresh()
     local active = AuctionActive()
     local selling = active and Selling()
@@ -185,6 +268,7 @@ local function Refresh()
         bound = count
     end
 
+    UpdateSelection(selling)
     local first, last = TabEdges(active)
     UpdateHint("PADLSHOULDER", first, "RIGHT", "LEFT", 2, 24)
     UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2, 24)
@@ -196,13 +280,22 @@ end
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("AUCTION_HOUSE_SHOW")
 driver:RegisterEvent("AUCTION_HOUSE_CLOSED")
+driver:RegisterEvent("AUCTION_HOUSE_AUCTION_CREATED")
+driver:RegisterEvent("AUCTION_HOUSE_POST_ERROR")
+driver:RegisterEvent("AUCTION_MULTISELL_FAILURE")
 driver:SetScript("OnEvent", function(self, event)
     if event == "AUCTION_HOUSE_SHOW" then
         self:SetScript("OnUpdate", Refresh)
-    else
+    elseif event == "AUCTION_HOUSE_AUCTION_CREATED" then
+        if pending then pending.confirmed = true end
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        pending = nil
+        UpdateCursor(nil)
         self:SetScript("OnUpdate", nil)
         for _, hint in pairs(hints) do hint:Hide() end
         if not InCombatLockdown() then owner:Execute("self:ClearBindings()") end
         bound = nil
+    else
+        pending = nil
     end
 end)
