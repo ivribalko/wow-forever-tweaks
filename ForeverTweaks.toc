@@ -36,6 +36,7 @@ MapQuestCounts.lua
 MapQuestTurnIns.lua
 PlayerFrameXP.lua
 PlayerItemLevel.lua
+CampBuffs.lua
 TargetFrameThreat.lua
 TargetPortraitFeedback.lua
 RecipeSkillRanks.lua

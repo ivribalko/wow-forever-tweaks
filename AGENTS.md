@@ -4,6 +4,8 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 
 ## Features
 
+- A separate Camp Buff tooltip explains recognized camp objects, items and spells, including upgraded stations, combat buff duration and conflicting class buffs. Matches English tooltip titles, so unrelated objects with identical names can match. Effects follow the [camp object table](https://elitegrindlab.com/warcraft-forever/camping/objects/) and [camping guide](https://foreverwow.com/professions/camping/). In-game validation is pending.
+
 - Saves learned talent names, spell IDs, ranks, and maximum ranks for each unlocked spec per character. Records which spec is active and captures once two seconds after each world entry. Pending edits or unavailable data leave the previous snapshot marked stale. In-game validation is pending.
 
 - Consumables in bags, on action buttons, and in Quick Wheel slots show a green border and remaining buff time for readable timed player buffs, including directly mapped elixirs, triggered Well Fed effects and temporary weapon enchants. Elixir of Minor Defense also matches its localized buff name. Foods sharing a Well Fed effect share its timer. Buff markers hide while aura scans are restricted. Weapon oils and imbues use separate enchant timers. Mappings use [Forever spell effects](https://wago.tools/db2/SpellEffect?build=1.60.1.71346). Quick Wheel includes resolved item macros. In-game validation is pending.
