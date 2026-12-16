@@ -20,28 +20,10 @@ local function KnowsComprehend()
     return false
 end
 
-local function IsInventoryButton(button)
-    if not button or not button.GetBagID or not button.GetID then return false end
-    local parent = button:GetParent()
-    while parent do
-        if parent == ContainerFrameCombinedBags then return true end
-        parent = parent:GetParent()
-    end
-    return false
-end
-
-local function GetInventoryMenu()
-    if not Menu or not ContainerFrameCombinedBags or not ContainerFrameCombinedBags:IsShown() then return end
-    local menu = Menu.GetManager():GetOpenMenu()
-    if not menu or not menu:IsShown() or not IsInventoryButton(menu:GetOwnerRegion()) then return end
-    for _, tag in ipairs(Menu.GetOpenMenuTags()) do
-        if tag == "MORE_CONTEXT_ACTIONS" then return menu end
-    end
-end
-
-local function ItemGUID(bag, slot)
-    return C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(bag, slot))
-end
+local _, addon = ...
+local GetInventoryMenu = addon.GetInventoryMenu
+local ItemGUID = addon.InventoryItemGUID
+local MenuHasFocus = addon.InventoryMenuHasFocus
 
 local function IsComprehendableItem(current)
     if not current or not current.guid then return false end
@@ -57,15 +39,6 @@ local function CanComprehend(current)
         or not IsComprehendableItem(current) then return false end
     local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
     return info and not info.isLocked
-end
-
-local function MenuHasFocus(menu)
-    if not menu or GetCurrentKeyBoardFocus() then return false end
-    -- Menu footer bindings are not guaranteed to be the top binding set.
-    -- The native focus manager identifies which panel actually owns input.
-    local manager = GamepadMode and GamepadMode.FrameControlsManager
-    return manager and manager.isUIFocused and manager.focusedFrame == menu
-        and GetInventoryMenu() == menu
 end
 
 -- BackdropTemplate owns OnLoad, so use the global secure-handler API rather
@@ -212,7 +185,7 @@ local function CaptureVisibility()
         "menu=" .. tostring(menu and menu:IsShown() or false),
         "tags=" .. table.concat(tags, ","),
         "ownerBagAPI=" .. tostring(owner and type(owner.GetBagID) == "function" or false),
-        "inventoryOwner=" .. tostring(IsInventoryButton(owner)),
+        "inventoryOwner=" .. tostring(addon.IsInventoryButton(owner)),
         "detected=" .. tostring(GetInventoryMenu() ~= nil),
         "focused=" .. tostring(MenuHasFocus(menu) or false),
         "row=" .. tostring(action and action:IsShown() or false),

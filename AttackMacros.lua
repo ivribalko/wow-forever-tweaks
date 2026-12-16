@@ -99,6 +99,8 @@ local function MacroContents(spellID, template)
     local spell = info.name
     local targeting = ""
     if not template then
+        targeting = "\n/cleartarget [@target,dead]\n/cleartarget [@target,help]\n/targetenemy [@target,noexists]"
+    elseif template == "deadOnly" then
         targeting = "\n/cleartarget [@target,dead]\n/targetenemy [@target,noexists]"
     elseif template == "implicitTarget" then
         targeting = "\n/cleartarget [dead]\n/targetenemy [noexists]"
@@ -106,7 +108,8 @@ local function MacroContents(spellID, template)
         targeting = "\n/targetenemy [noexists]"
     end
     local cast = spell
-    if not template or template == "implicitTarget" or template == "selectedTarget" or template == "targetCast" then
+    if not template or template == "deadOnly" or template == "implicitTarget"
+        or template == "selectedTarget" or template == "targetCast" then
         cast = "[@target,harm,nodead] " .. spell
     end
     local body = "#showtooltip " .. spell .. targeting .. "\n/startattack [@target,combat,harm,nodead]\n/cast " .. cast
@@ -126,7 +129,8 @@ local function RecoverOwnedMacros()
             local spell = body and body:match("^#showtooltip ([^\n]+)\n")
             local info = spell and C_Spell.GetSpellInfo(spell)
             -- Retain recovery of the previous template so synchronization upgrades it in place.
-            if info and (MacroContents(info.spellID) == body or MacroContents(info.spellID, "autoTarget") == body
+            if info and (MacroContents(info.spellID) == body or MacroContents(info.spellID, "deadOnly") == body
+                or MacroContents(info.spellID, "autoTarget") == body
                 or MacroContents(info.spellID, "implicitTarget") == body or MacroContents(info.spellID, "targetCast") == body
                 or MacroContents(info.spellID, "selectedTarget") == body or MacroContents(info.spellID, "original") == body) then
                 local key = name ~= "+" and name or "recovered:" .. body
