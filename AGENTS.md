@@ -98,6 +98,10 @@ A lightweight quality-of-life addon for World of Warcraft Forever.
 - Hides the floating beta Issue Reporter and automatic quest-reward feedback surveys.
 - Captures protected-action failures with native field taint ownership including inventory navigation and up to 20 quick-wheel routing and mapped-button state changes in source and alpha packages for troubleshooting, without controller-panel method hooks.
 
+## Recommended Addons
+
+- [Auctionator](https://www.curseforge.com/wow/addons/auctionator) supplies saved auction prices for automatic sell decisions on consumables and reagents. Manual auto-sell toggles work without it.
+
 ## Usage
 
 - Reload the UI or log out to write `ForeverTweaksTalents` to the character’s SavedVariables. Both specs are read without switching. Changes after capture appear at the next world entry. Each successful snapshot has its own timestamp.
