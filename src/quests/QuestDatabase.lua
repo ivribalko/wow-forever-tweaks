@@ -103,6 +103,8 @@ local function Started(id)
     return C_QuestLog.IsOnQuest(id) or C_QuestLog.IsQuestFlaggedCompleted(id)
 end
 
+local chainParents = {}
+
 function catalog.CanStart(id, level)
     local max = quest.requiredMaxLevel(id)
     if level < quest.requiredLevel(id) or (max > 0 and level > max) then return false end
@@ -111,17 +113,24 @@ function catalog.CanStart(id, level)
     local first = quest.availableStartingWith(id)
     local last = quest.availableUntilCompleted(id)
     local target = quest.breadcrumbForQuestId(id)
+    local followUp = quest.nextQuestInChain(id)
     if (parent > 0 and not C_QuestLog.IsOnQuest(parent))
+        or (followUp > 0 and Started(followUp))
         or (disabled > 0 and C_QuestLog.IsOnQuest(disabled))
         or (first > 0 and not Started(first)) or (last > 0 and Started(last))
         or (target > 0 and Started(target)) then return false end
     for _, other in ipairs(quest.exclusiveTo(id) or empty) do
         if Started(other) then return false end
     end
-    for _, required in ipairs(quest.preQuestGroup(id) or empty) do
+    local group = quest.preQuestGroup(id)
+    for _, required in ipairs(group or empty) do
         if not C_QuestLog.IsQuestFlaggedCompleted(required) then return false end
     end
     local alternatives = quest.preQuestSingle(id)
+    -- Explicit unlock rules take precedence over inferred chain links.
+    if not alternatives and not group and parent == 0 and first == 0 then
+        alternatives = chainParents[id]
+    end
     if not alternatives then return true end
     for _, required in ipairs(alternatives) do
         if C_QuestLog.IsQuestFlaggedCompleted(required) then return true end
@@ -144,6 +153,7 @@ function catalog.RequestStarts()
     if not race or not class then return end
     local raceFlag, classFlag = db.Enum.raceMaskById[race], 2 ^ (class - 1)
     local ids, index, starts = quest.GetAllIds(), 1, {}
+    local parents = {}
     building = starts
     local function Step()
         if building ~= starts then return end
@@ -152,6 +162,12 @@ function catalog.RequestStarts()
             local id = ids[index]
             index = index + 1
             if Allows(quest.requiredRaces(id), raceFlag) and Allows(quest.requiredClasses(id), classFlag) then
+                -- Optional breadcrumbs can be skipped even when marked as chain links.
+                local nextID = quest.nextQuestInChain(id)
+                if nextID > 0 and nextID ~= id and quest.breadcrumbForQuestId(id) ~= nextID then
+                    parents[nextID] = parents[nextID] or {}
+                    table.insert(parents[nextID], id)
+                end
                 for map, points in pairs(Locations(id, "start")) do
                     starts[map] = starts[map] or {}
                     starts[map][id] = points
@@ -159,7 +175,7 @@ function catalog.RequestStarts()
             end
             if debugprofilestop() >= deadline then return C_Timer.After(0, Step) end
         end
-        catalog.starts, building = starts, nil
+        chainParents, catalog.starts, building = parents, starts, nil
     end
     C_Timer.After(0, Step)
 end
