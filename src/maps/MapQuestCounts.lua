@@ -344,7 +344,7 @@ local function RefreshCount(map, zone, data)
 end
 
 local markers = {}
-local lastData, lastWidth, lastHeight, lastScale
+local lastData, lastWidth, lastHeight, lastScale, lastMarkerLevel
 local function RefreshMarkers()
     local map = WorldMapFrame
     local canvas = map and map.ScrollContainer and map.ScrollContainer.Child
@@ -360,8 +360,11 @@ local function RefreshMarkers()
     if data then
         local width, height = canvas:GetSize()
         local scale = map:GetEffectiveScale() / canvas:GetEffectiveScale()
-        if data == lastData and width == lastWidth and height == lastHeight and scale == lastScale then return end
-        lastWidth, lastHeight, lastScale = width, height, scale
+        -- Follow the native quest layer above town artwork and flight points.
+        local markerLevel = map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_QUEST_OFFER")
+        if data == lastData and width == lastWidth and height == lastHeight
+            and scale == lastScale and markerLevel == lastMarkerLevel then return end
+        lastWidth, lastHeight, lastScale, lastMarkerLevel = width, height, scale, markerLevel
         local groups = data.groups or GroupPoints(data.points, width, height, scale)
         for index, group in ipairs(groups) do
             shown = index
@@ -378,11 +381,11 @@ local function RefreshMarkers()
                 -- Keep the larger hover target for the small map icon.
                 icon:SetSize(9, 9)
                 icon:SetPoint("CENTER")
-                icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+                icon:SetAtlas("QuestNormal", false)
                 markers[index] = marker
             end
             marker.zone, marker.entries = group.zone, group.entries
-            marker:SetFrameLevel(canvas:GetFrameLevel() + 40)
+            marker:SetFrameLevel(markerLevel)
             marker:SetScale(scale)
             marker:ClearAllPoints()
             marker:SetPoint("CENTER", canvas, "TOPLEFT", group.x * width / scale, -group.y * height / scale)
