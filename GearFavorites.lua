@@ -3,7 +3,7 @@ local _, addon = ...
 local driver = CreateFrame("Frame")
 addon.FavoriteAtlas = C_Texture.GetAtlasInfo("PetJournal-FavoritesIcon")
     and "PetJournal-FavoritesIcon" or "friendslist-favorite"
-local stars = {}
+local markers = {}
 local visible = {}
 
 function addon.IsFavorite(guid)
@@ -35,22 +35,27 @@ driver:SetScript("OnEvent", function(_, event, slot)
     end
 end)
 
-local function Mark(button, location)
-    if not location or not C_Item.DoesItemExist(location)
-        or not addon.IsFavorite(C_Item.GetItemGUID(location)) then return end
+local function Mark(button, location, id)
+    if not location or not C_Item.DoesItemExist(location) then return end
+    local favorite = addon.IsFavorite(C_Item.GetItemGUID(location))
+    if not favorite and not addon.IsAutoSellMarked(id) then return end
     local icon = button.icon or button.Icon or button
-    -- Use the slot's own draw order, clipping and opacity, including under menus.
-    local star = stars[button]
-    if not star then
-        star = button:CreateTexture(nil, "OVERLAY")
-        stars[button] = star
-        star:SetAtlas(addon.FavoriteAtlas)
-        star:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+    -- Share one slot overlay so a protected favorite always takes priority.
+    local marker = markers[button]
+    if not marker then
+        marker = button:CreateTexture(nil, "OVERLAY", nil, 7)
+        markers[button] = marker
+        marker:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+    end
+    local atlas = favorite and addon.FavoriteAtlas or "bags-junkcoin"
+    if marker:GetAtlas() ~= atlas then
+        marker:SetAtlas(atlas)
+        marker:SetDesaturated(not favorite)
     end
     local size = math.min(18, icon:GetWidth() * 0.45)
-    star:SetSize(size, size)
-    visible[star] = true
-    star:Show()
+    marker:SetSize(size, size)
+    visible[marker] = true
+    marker:Show()
 end
 
 local function ScanBag(frame)
@@ -59,8 +64,9 @@ local function ScanBag(frame)
         if button:IsVisible() then
             local bag, slot = button:GetBagID(), button:GetID()
             if bag and bag >= 0 and bag <= (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS)
-                and slot and slot > 0 and C_Container.GetContainerItemID(bag, slot) then
-                Mark(button, ItemLocation:CreateFromBagAndSlot(bag, slot))
+                and slot and slot > 0 then
+                local id = C_Container.GetContainerItemID(bag, slot)
+                if id then Mark(button, ItemLocation:CreateFromBagAndSlot(bag, slot), id) end
             end
         end
     end
@@ -81,11 +87,11 @@ driver:SetScript("OnUpdate", function(_, delta)
         local panel = BankFrame and BankFrame.BankPanel
         if panel and panel:IsVisible() and panel.EnumerateValidItems then
             for button in panel:EnumerateValidItems() do
-                if button:IsVisible() and button.itemInfo then Mark(button, button:GetItemLocation()) end
+                if button:IsVisible() and button.itemInfo then Mark(button, button:GetItemLocation(), button.itemInfo.itemID) end
             end
         end
     end
-    for _, star in pairs(stars) do
-        if not visible[star] then star:Hide() end
+    for _, marker in pairs(markers) do
+        if not visible[marker] then marker:Hide() end
     end
 end)

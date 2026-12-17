@@ -4,6 +4,7 @@ enable-nolib-creation: no
 ignore:
   - AGENTS.md
   - README.md
+  - Reference.md
   - Reload.png
   - tools
   - dist

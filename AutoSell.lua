@@ -19,6 +19,8 @@ local function Marked(id)
     return ForeverTweaksAutoSell and ForeverTweaksAutoSell[id] == true
 end
 
+addon.IsAutoSellMarked = Marked
+
 local function Sellable(bag, slot, info)
     if info.isLocked or info.hasNoValue then return false end
     local quest = C_Container.GetContainerItemQuestInfo(bag, slot)
