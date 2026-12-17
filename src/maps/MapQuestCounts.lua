@@ -47,7 +47,7 @@ local function GetQuestData(mapID)
     end
     if counts[mapID] then return counts[mapID] end
 
-    local data = { count = 0, points = {}, titles = {} }
+    local data = { count = 0, points = {}, entries = {} }
     local level = UnitLevel("player")
     local function Add(id, points, active)
         if not points or C_QuestLog.IsQuestFlaggedCompleted(id) then return end
@@ -57,12 +57,11 @@ local function GetQuestData(mapID)
             or (not showLowLevel and difficulty < level - 4) then return end
         local title = catalog.quest.name(id)
         if not title or title == "" then return end
-        title = ("[%d] %s"):format(difficulty, title)
-        if active then title = title .. " (in progress)" end
+        local entry = { id = id, level = difficulty, name = title, active = active }
         data.count = data.count + 1
-        table.insert(data.titles, title)
+        table.insert(data.entries, entry)
         for _, point in ipairs(points) do
-            data.points[#data.points + 1] = { x = point.x, y = point.y, id = id, title = title }
+            data.points[#data.points + 1] = { x = point.x, y = point.y, id = id, entry = entry }
         end
     end
     for id, points in pairs(indexedStarts[mapID] or emptyList) do
@@ -133,7 +132,7 @@ local function GetRegionData(mapID)
         local anchor = quests.count > 0 and RegionAnchor(mapID, zone.mapID, quests.points)
         if anchor then
             table.insert(data.groups, {
-                x = anchor.x, y = anchor.y, titles = quests.titles,
+                x = anchor.x, y = anchor.y, entries = quests.entries,
                 zone = zone,
             })
         end
@@ -143,7 +142,8 @@ local function GetRegionData(mapID)
 end
 
 local function HideTooltip(marker)
-    if GameTooltip:IsOwned(marker) then GameTooltip:Hide() end
+    if marker.tooltip and marker.tooltip:IsOwned(marker) then marker.tooltip:Hide() end
+    marker.tooltip = nil
 end
 
 local function ZoneHeading(zone)
@@ -160,13 +160,94 @@ local function ZoneHeading(zone)
     return heading
 end
 
+local quest, enums = catalog.quest, catalog.enums
+local sortTypes = {}
+local function RegisterSorts(label, keys)
+    for key in keys:gmatch("%S+") do
+        local sort = enums.sortKeys[key]
+        if sort then sortTypes[sort] = label end
+    end
+end
+
+RegisterSorts("Class", "DRUID PRIEST HUNTER ROGUE MAGE PALADIN SHAMAN WARRIOR WARLOCK")
+RegisterSorts("Profession", "FIRST_AID COOKING TAILORING ENGINEERING LEATHERWORKING ALCHEMY BLACKSMITHING FISHING HERBALISM")
+RegisterSorts("Seasonal", "SEASONAL WINTER_VEIL HARVEST_FESTIVAL CHILDRENS_WEEK LOVE_IS_IN_THE_AIR PILGRIMS_BOUNTY NOBLEGARDEN BREWFEST MIDSUMMER LUNAR_FESTIVAL DARKMOON_FAIRE DAY_OF_THE_DEAD HALLOWS_END")
+RegisterSorts("PvP", "BATTLEGROUNDS")
+RegisterSorts("Legendary", "LEGENDARY")
+RegisterSorts("Reputation", "REPUTATION")
+RegisterSorts("Treasure Map", "TREASURE_MAP")
+
+-- Resolve native tags only for hovered quests. A load result refreshes the
+-- visible tooltip without requesting every quest on the continent.
+local requested = {}
+local function DescribeQuest(entry)
+    local id = entry.id
+    local labels, seen = {}, {}
+    local function Add(label)
+        if label and label ~= "" and not seen[label] then
+            seen[label] = true
+            labels[#labels + 1] = label
+        end
+    end
+    local loaded = not HaveQuestData or HaveQuestData(id)
+    if not loaded and not requested[id] then
+        requested[id] = true
+        C_QuestLog.RequestLoadQuestByID(id)
+    end
+    local tag = C_QuestLog.GetQuestTagInfo(id)
+    if tag then Add(tag.tagName) end
+    local flags = quest.questFlags(id) or 0
+    if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
+    if (tag and tag.isElite) or C_QuestLog.IsEliteQuest(id) then Add("Elite") end
+    local size = C_QuestLog.GetSuggestedGroupSize(id)
+    if size and size > 1 then Add("Group") end
+    -- Forever has no dedicated escort flag. Only infer it from an explicit objective.
+    for _, line in ipairs(quest.objectivesText(id) or emptyList) do
+        if line:match("^Escort%s") then Add("Escort") end
+    end
+    Add(sortTypes[quest.zoneOrSort(id)])
+    if (quest.requiredClasses(id) or 0) > 0 then Add("Class") end
+    if quest.requiredSkill(id) or quest.requiredRanks(id) or (quest.requiredSpecialization(id) or 0) > 0 then
+        Add("Profession")
+    end
+    if (quest.breadcrumbForQuestId(id) or 0) > 0 then Add("Breadcrumb") end
+    if (C_QuestLog.GetTimeAllowed(id) or 0) > 0 then Add("Timed") end
+    if bit.band(flags, enums.questFlags.DAILY) ~= 0 then Add("Daily") end
+    if bit.band(flags, enums.questFlags.WEEKLY) ~= 0 then Add("Weekly") end
+    if bit.band(flags, enums.questFlags.MONTHLY) ~= 0 then Add("Monthly") end
+    if bit.band(quest.specialFlags(id) or 0, enums.specialFlags.REPEATABLE) ~= 0
+        or C_QuestLog.IsRepeatableQuest(id) then Add("Repeatable") end
+    if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
+    entry.primary = labels[1]
+    entry.text = ("[%d] %s — %s"):format(entry.level, entry.name, table.concat(labels, ", "))
+    if entry.active then entry.text = entry.text .. " (in progress)" end
+end
+
+local function ByType(a, b)
+    if a.primary ~= b.primary then
+        if a.primary == "Normal" or b.primary == "Unknown" then return true end
+        if b.primary == "Normal" or a.primary == "Unknown" then return false end
+        return a.primary < b.primary
+    end
+    if a.level ~= b.level then return a.level < b.level end
+    if a.name ~= b.name then return a.name < b.name end
+    return a.id < b.id
+end
+
 local function ShowTooltip(marker)
-    GameTooltip:SetOwner(marker, "ANCHOR_RIGHT")
-    local heading = ZoneHeading(marker.zone)
-    local count = #marker.titles
-    GameTooltip:SetText(("%s — %d %s"):format(heading, count, count == 1 and "quest" or "quests"))
-    for _, title in ipairs(marker.titles) do GameTooltip:AddLine(title, 1, 1, 1, true) end
-    GameTooltip:Show()
+    local tooltip = marker.zone and GameTooltip or GameNoHeaderTooltip
+    if marker.tooltip ~= tooltip then HideTooltip(marker) end
+    marker.tooltip = tooltip
+    tooltip:SetOwner(marker, "ANCHOR_RIGHT")
+    tooltip:ClearLines()
+    if marker.zone then
+        local count = #marker.entries
+        tooltip:SetText(("%s — %d %s"):format(ZoneHeading(marker.zone), count, count == 1 and "quest" or "quests"))
+    end
+    for _, entry in ipairs(marker.entries) do DescribeQuest(entry) end
+    table.sort(marker.entries, ByType)
+    for _, entry in ipairs(marker.entries) do tooltip:AddLine(entry.text, 1, 1, 1, false) end
+    tooltip:Show()
 end
 
 local function GroupPoints(points, width, height, scale)
@@ -184,12 +265,12 @@ local function GroupPoints(points, width, height, scale)
             end
         end
         if not group then
-            group = { x = point.x, y = point.y, seen = {}, titles = {} }
+            group = { x = point.x, y = point.y, seen = {}, entries = {} }
             groups[#groups + 1] = group
         end
         if not group.seen[point.id] then
             group.seen[point.id] = true
-            table.insert(group.titles, point.title)
+            table.insert(group.entries, point.entry)
         end
     end
     return groups
@@ -300,14 +381,13 @@ local function RefreshMarkers()
                 icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
                 markers[index] = marker
             end
-            table.sort(group.titles)
-            marker.zone, marker.titles = group.zone or info, group.titles
+            marker.zone, marker.entries = group.zone, group.entries
             marker:SetFrameLevel(canvas:GetFrameLevel() + 40)
             marker:SetScale(scale)
             marker:ClearAllPoints()
             marker:SetPoint("CENTER", canvas, "TOPLEFT", group.x * width / scale, -group.y * height / scale)
             marker:Show()
-            if GameTooltip:IsOwned(marker) then ShowTooltip(marker) end
+            if marker.tooltip and marker.tooltip:IsOwned(marker) then ShowTooltip(marker) end
         end
     end
     lastData = data

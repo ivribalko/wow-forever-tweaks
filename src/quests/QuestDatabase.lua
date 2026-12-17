@@ -13,7 +13,7 @@ for _, source in ipairs({ zones.areaIdToUiMapId, zones.areaIdToUiMapIdOverride }
     end
 end
 
-local catalog = { quest = quest }
+local catalog = { quest = quest, enums = db.Enum }
 addon.questCatalog = catalog
 local empty = {}
 local destinations = {}
