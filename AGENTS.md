@@ -65,7 +65,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 ## Getting started
 
-Place the `ForeverTweaks` folder in `Interface/AddOns` and enable it in the character selection screen. Install and enable [QuestieDB for Forever](https://github.com/Questie/QuestieDB/releases/latest) for the quest tracker, map icons, and counts. Other features work without it. Auctionator is optional.
+CurseForge packages list [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) as a required dependency. For manual installation, place both the `ForeverTweaks` and `QuestieDB` folders in `Interface/AddOns` and enable them at character selection. Only the quest tracker, map quest icons, and quest counts need QuestieDB. Auctionator is optional.
 
 **Before playing**, note that the addon edits action bars and macros, disables touchpad cursor control, and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
 

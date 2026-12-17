@@ -1,6 +1,9 @@
 package-as: ForeverTweaks
 enable-nolib-creation: no
 
+required-dependencies:
+  - questiedb
+
 ignore:
   - AGENTS.md
   - README.md

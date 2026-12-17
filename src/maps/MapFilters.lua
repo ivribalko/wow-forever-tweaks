@@ -37,9 +37,6 @@ function addon.RegisterMapFilter(index, text, enabled, toggle)
     -- The dropdown dismisses on outside mouse-down, before release.
     row:RegisterForClicks("LeftButtonDown")
     row:SetHeight(rowHeight)
-    local y = -verticalPadding - (index - 1) * rowHeight
-    row:SetPoint("TOPLEFT", panel, "TOPLEFT", inset.left, y)
-    row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inset.right, y)
     local checked = CreateState(row, text, true)
     local unchecked = CreateState(row, text, false)
     local function Refresh()
@@ -51,7 +48,15 @@ function addon.RegisterMapFilter(index, text, enabled, toggle)
         toggle()
         Refresh()
     end)
-    rows[index] = { label = checked.fontString, refresh = Refresh }
+    -- The quest filter is absent without QuestieDB. Keep visible rows contiguous.
+    table.insert(rows, { order = index, button = row, label = checked.fontString, refresh = Refresh })
+    table.sort(rows, function(a, b) return a.order < b.order end)
+    for position, entry in ipairs(rows) do
+        local y = -verticalPadding - (position - 1) * rowHeight
+        entry.button:ClearAllPoints()
+        entry.button:SetPoint("TOPLEFT", panel, "TOPLEFT", inset.left, y)
+        entry.button:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inset.right, y)
+    end
 end
 
 local driver = CreateFrame("Frame")
@@ -72,21 +77,26 @@ driver:SetScript("OnUpdate", function(_, delta)
         panel:Hide()
         return
     end
+    local menuWidth = width
     for _, row in ipairs(rows) do
         width = math.max(width, row.label:GetStringWidth() + 30 + inset.left + inset.right)
         row.refresh()
     end
     local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local panelHeight = #rows * rowHeight + 2 * verticalPadding
-    local y = bottom + height + 4
+    local x, y = left, bottom + height + 4
     if (y + panelHeight) * scale > UIParent:GetHeight() then
-        y = bottom - panelHeight - 4
+        -- Grow upward beside the menu when its top is against the screen edge.
+        x, y = left + menuWidth + 4, bottom
+        if (x + width) * scale > UIParent:GetWidth() then
+            x = left - width - 4
+        end
     end
     panel:SetScale(scale)
     panel:SetSize(width, panelHeight)
     panel:SetFrameStrata(menu:GetFrameStrata())
     panel:SetFrameLevel(menu:GetFrameLevel() + 30)
     panel:ClearAllPoints()
-    panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, y)
+    panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
     panel:Show()
 end)
