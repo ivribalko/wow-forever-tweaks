@@ -31,12 +31,20 @@ For missing Share or touchpad clicks, see [controller mapping recovery](tools/CO
 - **Immunity** — A question mark means someone triggered an immune response. It doesn’t identify the attacker, the affected spell school, or the duration.
 - **Camp buffs** — Matching relies on English tooltip titles. Unrelated objects with the same name can show the same advice.
 
+## Gear and quest reviews
+
+Compare the latest inventory and quest snapshots. Give each item a specific action, such as selling it, turning it in, or moving it to a named destination. Skip items the player should keep. Before recommending disposal, check for future quests, repeatable quests, and uses outside questing.
+
+For mage advice and BiS updates, search Wowhead Forever, WoW Forever Progress, Endgame Tools, Timesaver, and The Forever Era for Arcane, Fire, and Frost. Review pre-raid and raid picks, alternatives, set bonuses, and encounter notes. Include strong picks supported by any one credible guide.
+
+Look up missing items by exact name and Forever item ID. Check variants against in-game tooltips when available. Never recommend disenchanting an item solely because it lacks a BiS label.
+
 ## Native WoW UI integration and taint
 
 A protected call can fail long after an addon changes shared UI state. For example, a map error on close can originate while building the filter menu. Start with the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) and trace the interaction from panel creation through focus changes and dismissal.
 
-- Prefer independent controls that read visibility and position. Keep addon state out of native menus, pin pools, and controller navigation. Wrapping a call cannot repair state that is already tainted.
-- Inspect saved diagnostics from a source or alpha build. Isolate one integration at a time and reload between checks. Keep captures bounded and avoid client taint logging, which can freeze the game.
+- Prefer independent controls that read visibility and position. Keep addon state out of native menus, pin pools, and controller navigation. Preserve existing separation from native controls. Public APIs and secure hooks can still affect shared state. Trace and remove the source of taint. A `securecallfunction` wrapper cannot repair tainted state.
+- Inspect saved diagnostics from a source or alpha build. Isolate one integration at a time and reload between checks. Use bounded SavedVariables captures. Client taint logging can freeze or crash the game.
 - Check the first open, selection, cancellation, close, and return to gameplay. For maps, try closing directly and again after using the filter. For rewards, check visibility with fullscreen menus disabled.
 - Verify clicks separately from protected calls. A menu can dismiss before a control receives mouse-up. Record which paths passed in game before calling a fix complete.
 
@@ -61,6 +69,8 @@ Cross-check each gate in game or against a second source. Distinguish the outdoo
 - Approximate approaches — [Krol'dok Stronghold](https://consolepcgaming.com/wow-forever-kroldok-stronghold-entrance-guide/), [The Shaper's Terrace](https://mmonster.co/wow-forever/guides/dungeons/shapers-terrace).
 
 ## Releases
+
+Keep debug logs, diagnostic code, related event registrations, and diagnostic SavedVariables declarations inside CurseForge alpha markers. Useful diagnostics can stay there after troubleshooting. Keep ordinary command responses and actionable player notices available in all builds.
 
 Use [tag-only packaging](https://support.curseforge.com/support/solutions/articles/9000197281) with `MAJOR.MINOR.PATCH` for releases, `MAJOR.MINOR.PATCH-beta.NUMBER` for betas, and tags containing `alpha` for diagnostic builds.
 

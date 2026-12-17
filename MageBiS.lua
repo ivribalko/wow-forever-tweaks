@@ -1,7 +1,7 @@
 -- Independent mage labels for native item icons.
 if select(2, UnitClass("player")) ~= "MAGE" then return end
 
--- Cross-spec PvE shortlist. See AGENTS.md for the guides and inclusion criteria.
+-- Cross-spec PvE shortlist. See Reference.md for the guides and inclusion criteria.
 -- Match base item IDs so enchants and localized names don't affect the label.
 local picks = {
     [22267] = true, -- Spellweaver's Turban

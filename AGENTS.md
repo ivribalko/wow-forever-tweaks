@@ -67,7 +67,7 @@ Place the `ForeverTweaks` folder in `Interface/AddOns` and enable it in the char
 
 **Before playing**, note that the addon edits action bars and macros, disables touchpad cursor control, and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
 
-See the [reference](Reference.md) for controls, settings, restoration instructions, known limitations, and troubleshooting. Some features still need in-game verification.
+See the [reference](Reference.md) for controls, settings, restoration instructions, known limitations, and troubleshooting.
 
 ## Architecture
 
@@ -83,18 +83,10 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
-- Review gear and quest items by default. Skip keep recommendations. Report only actionable changes, such as moving an item from its current location, selling it, or turning it in. Specify the destination for moves. Compare the latest inventory and quest snapshots and check future, repeatable, and non-quest uses before recommending disposal. Missing quest links alone do not establish that an item is safe to destroy.
-
-- For mage gear advice and BiS updates, search Wowhead Forever, WoW Forever Progress, Endgame Tools, Timesaver, and The Forever Era across Arcane, Fire, and Frost. Check raid and pre-raid tables, alternatives, set bonuses, and encounter notes. Search missing items by exact name and Forever ID, verify variants against client tooltips when available, and include strong picks supported by any one credible guide. Never recommend disenchanting solely because a label is absent.
-
-- Keep all debug logs and diagnostic-only code, event registrations, and SavedVariables declarations inside CurseForge alpha markers (`--@alpha@` / `--@end-alpha@` in Lua, `#@alpha@` / `#@end-alpha@` in TOC). Useful diagnostics may remain after troubleshooting; verify they are inactive in beta and release packages. Ordinary command responses and actionable user notices are not debug logs.
-- Treat “my other addon” as a reference to [UITweaks](https://github.com/ivribalko/UITweaks).
+- [Review gear and quest items](Reference.md#gear-and-quest-reviews) by default. Report only actionable changes.
+- Follow the [mage gear criteria](Reference.md#gear-and-quest-reviews) for advice and BiS updates.
 - Keep the minimap button small and icon-only.
-- Check the WoW UI source on GitHub in the `forever` branch before implementing or debugging game UI changes.
-- If a fix fails on the first attempt, consult the relevant WoW UI source in the `forever` branch again before attempting another fix.
-- Do not read secret aura IDs or mutate Blizzard aura queues from addon hooks; use the native automatic-tooltip setting.
-- Never enable client taint logging (`taintLog`) for troubleshooting; it freezes or crashes the game. Use bounded SavedVariables diagnostics instead.
-
-- Do not treat `securecallfunction` wrappers as a taint fix; identify and remove the taint source, and require in-game evidence before claiming resolution.
-
-- Treat native WoW UI integration as a taint boundary: prefer addon-owned visuals and controls outside native state, pools, menus, and controller navigation; do not assume public APIs or secure hooks make an integration safe. Consult the [native UI taint guidance](Reference.md#native-wow-ui-integration-and-taint), preserve established isolation boundaries, and require in-game evidence before claiming a fix.
+- Check the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) before UI work and again if the first fix fails.
+- Follow the [native UI guidance](Reference.md#native-wow-ui-integration-and-taint). Verify taint fixes in game before claiming success.
+- Use the native tooltip setting. Never read secret aura IDs or modify Blizzard aura queues from hooks.
+- Never enable `taintLog`. Keep [diagnostics](Reference.md#releases) bounded and limited to source and alpha builds.
