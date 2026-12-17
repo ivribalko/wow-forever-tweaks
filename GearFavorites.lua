@@ -1,6 +1,8 @@
 -- Gear preferences follow individual copies across equipment, bags and bank tabs.
 local _, addon = ...
 local driver = CreateFrame("Frame")
+addon.FavoriteAtlas = C_Texture.GetAtlasInfo("PetJournal-FavoritesIcon")
+    and "PetJournal-FavoritesIcon" or "friendslist-favorite"
 local stars = {}
 local visible = {}
 
@@ -42,10 +44,10 @@ local function Mark(button, location)
     if not star then
         star = button:CreateTexture(nil, "OVERLAY")
         stars[button] = star
-        star:SetAtlas("auctionhouse-icon-favorite")
-        star:SetPoint("TOPLEFT", icon, "TOPLEFT", 3, -3)
+        star:SetAtlas(addon.FavoriteAtlas)
+        star:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
     end
-    local size = math.min(12, icon:GetWidth() * 0.3)
+    local size = math.min(18, icon:GetWidth() * 0.45)
     star:SetSize(size, size)
     visible[star] = true
     star:Show()

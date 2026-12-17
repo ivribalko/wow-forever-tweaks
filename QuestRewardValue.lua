@@ -1,47 +1,26 @@
--- Mark the most valuable selectable quest rewards with independent coin visuals.
+-- Mark the most valuable selectable quest rewards with coin textures on the reward buttons.
 local observer = CreateFrame("Frame")
 local markers = {}
 
 local function HideMarkers()
-    for _, marker in ipairs(markers) do
+    for _, marker in pairs(markers) do
         marker:Hide()
     end
 end
 
-local function ShowMarker(button, index)
+local function ShowMarker(button)
     local icon = button.Icon
-    local scroll = QuestRewardScrollFrame
-    if not icon or not icon:IsVisible() or not scroll then return end
+    if not icon or not icon:IsVisible() then return end
 
-    local scale = icon:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local left, top = icon:GetLeft(), icon:GetTop()
-    local bottom = icon:GetBottom()
-    local scrollScale = scroll:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local scrollTop, scrollBottom = scroll:GetTop(), scroll:GetBottom()
-    if not left or not top or not bottom or not scrollTop or not scrollBottom then return end
-    -- Independent frames do not inherit the native scroll viewport's clipping.
-    if top * scale > scrollTop * scrollScale or bottom * scale < scrollBottom * scrollScale then return end
-
-    local marker = markers[index]
+    -- Inherit the reward's clipping and draw order beneath item tooltips.
+    local marker = markers[button]
     if not marker then
-        -- Fullscreen menu isolation fades UIParent children unrelated to its panel.
-        -- Keep this visual outside that tree and copy the native visibility below.
-        marker = CreateFrame("Frame")
-        marker:EnableMouse(false)
-        marker.texture = marker:CreateTexture(nil, "OVERLAY")
-        marker.texture:SetAllPoints()
-        marker.texture:SetAtlas("coin-gold")
-        markers[index] = marker
+        marker = button:CreateTexture(nil, "OVERLAY", nil, 7)
+        marker:SetAtlas("coin-gold")
+        marker:SetSize(14, 14)
+        marker:SetPoint("TOPLEFT", icon, "TOPLEFT", 3, -3)
+        markers[button] = marker
     end
-    -- The reward buttons belong to a scroll child; their frame levels are not
-    -- a reliable stacking reference for an independent overlay outside it.
-    marker:SetFrameStrata("TOOLTIP")
-    marker:SetFrameLevel(button:GetFrameLevel() + 10)
-    marker:SetScale(UIParent:GetEffectiveScale())
-    marker:SetSize(14 * scale, 14 * scale)
-    marker:ClearAllPoints()
-    marker:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (left + 3) * scale, (top - 3) * scale)
-    marker:SetAlpha(button:GetEffectiveAlpha())
     marker:Show()
 end
 
@@ -67,11 +46,9 @@ local function Refresh()
 
     local rewards = QuestInfoFrame.rewardsFrame
     if not rewards or not rewards.RewardButtons then return end
-    local markerIndex = 0
     for _, button in ipairs(rewards.RewardButtons) do
         if button:IsVisible() and button.type == "choice" and values[button:GetID()] == highest then
-            markerIndex = markerIndex + 1
-            ShowMarker(button, markerIndex)
+            ShowMarker(button)
         end
     end
 end

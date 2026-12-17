@@ -38,10 +38,17 @@ local function Busy()
     return InCombatLockdown() or GetCursorInfo() or SpellIsTargeting()
 end
 
+local favoriteStar
 local function UpdateLabel(id)
+    favoriteStar:SetShown(context.gear)
+    label:ClearAllPoints()
+    label:SetPoint("LEFT", context.gear and favoriteStar or icon, "RIGHT", context.gear and 1 or 5, 0)
     if context.gear then
-        local atlas = addon.IsFavorite(context.guid) and "auctionhouse-icon-favorite" or "auctionhouse-icon-favorite-off"
-        label:SetText("|A:" .. atlas .. ":16:16|a Favorite")
+        local active = addon.IsFavorite(context.guid)
+        favoriteStar:SetDesaturated(not active)
+        local shade = active and 1 or 0.7
+        favoriteStar:SetVertexColor(shade, shade, shade)
+        label:SetText("Favorite")
         return
     end
     label:SetText(Marked(id) and "Always Auto-Sell: |cff40ff40On|r" or "Always Auto-Sell: Off")
@@ -77,7 +84,10 @@ local function Initialize()
     icon:SetSize(20, 20)
     icon:SetPoint("LEFT", 2, 0)
     label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
+    favoriteStar = row:CreateTexture(nil, "ARTWORK")
+    favoriteStar:SetAtlas(addon.FavoriteAtlas)
+    favoriteStar:SetSize(20, 20)
+    favoriteStar:SetPoint("LEFT", icon, "RIGHT", 1, 0)
     row:RegisterForClicks("AnyDown")
     row:SetScript("OnClick", Toggle)
     row:SetAttribute("_onstate-combat", [[
@@ -105,7 +115,7 @@ local function Display(menu)
     UpdateLabel(info.itemID)
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
     if atlas then icon:SetAtlas(atlas) end
-    row.minWidth = label:GetStringWidth() + 47
+    row.minWidth = label:GetStringWidth() + 47 + (gear and 17 or 0)
     row:Show()
     return true
 end
