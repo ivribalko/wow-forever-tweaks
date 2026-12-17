@@ -48,7 +48,7 @@ local function GetQuestData(mapID)
     end
     if counts[mapID] then return counts[mapID] end
 
-    local data = { count = 0, points = {} }
+    local data = { count = 0, points = {}, recommended = {} }
     local level = UnitLevel("player")
     local showLowLevel = not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
     local function Add(id, points, active)
@@ -60,6 +60,10 @@ local function GetQuestData(mapID)
         if difficulty > 0 then title = ("[%d] %s"):format(difficulty, title) end
         if active then title = title .. " (in progress)" end
         data.count = data.count + 1
+        -- Match Forever's yellow difficulty band, once per quest regardless of spawn count.
+        if difficulty > 0 and difficulty >= level - 4 and difficulty <= level + 2 then
+            table.insert(data.recommended, title)
+        end
         for _, point in ipairs(points) do
             data.points[#data.points + 1] = { x = point.x, y = point.y, id = id, title = title }
         end
@@ -83,15 +87,71 @@ local function GetQuestData(mapID)
     return data
 end
 
+local function GetRegionData(mapID)
+    if not catalog.starts then
+        catalog.RequestStarts()
+        return
+    end
+    local cached = counts.region
+    if cached and cached.mapID == mapID and indexedStarts == catalog.starts then return cached end
+
+    local zones = C_Map.GetMapChildrenInfo(mapID, Enum.UIMapType.Zone, true)
+    if not zones or #zones == 0 then return end
+    local data = { mapID = mapID, groups = {} }
+    for _, zone in ipairs(zones) do
+        local left, right, top, bottom = C_Map.GetMapRectOnMap(zone.mapID, mapID)
+        if left and right and top and bottom and left < right and top < bottom then
+            local x, y = (left + right) / 2, (top + bottom) / 2
+            if x > 0 and x < 1 and y > 0 and y < 1 then
+                local titles = GetQuestData(zone.mapID).recommended
+                if #titles > 0 then
+                    table.insert(data.groups, {
+                        x = x, y = y, titles = titles,
+                        heading = ("%s (%d)"):format(zone.name, #titles),
+                    })
+                end
+            end
+        end
+    end
+    counts.region = data
+    return data
+end
+
 local function HideTooltip(marker)
     if GameTooltip:IsOwned(marker) then GameTooltip:Hide() end
 end
 
 local function ShowTooltip(marker)
     GameTooltip:SetOwner(marker, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Unfinished quests")
+    GameTooltip:SetText(marker.heading or "Unfinished quests")
     for _, title in ipairs(marker.titles) do GameTooltip:AddLine(title, 1, 1, 1, true) end
     GameTooltip:Show()
+end
+
+local function GroupPoints(points, width, height, scale)
+    local groups = {}
+    for _, point in ipairs(points) do
+        local group
+        for i = #groups, 1, -1 do
+            local anchor = groups[i]
+            local dx = (point.x - anchor.x) * width / scale
+            if dx > 24 then break end
+            local dy = (point.y - anchor.y) * height / scale
+            if dx * dx + dy * dy <= 24 * 24 then
+                group = anchor
+                break
+            end
+        end
+        if not group then
+            group = { x = point.x, y = point.y, seen = {}, titles = {} }
+            groups[#groups + 1] = group
+        end
+        if not group.seen[point.id] then
+            group.seen[point.id] = true
+            table.insert(group.titles, point.title)
+        end
+    end
+    return groups
 end
 
 local markers = {}
@@ -100,35 +160,19 @@ local function RefreshMarkers()
     local map = WorldMapFrame
     local canvas = map and map.ScrollContainer and map.ScrollContainer.Child
     local info = QuestCountsEnabled() and canvas and map:IsShown() and map.mapID and C_Map.GetMapInfo(map.mapID)
-    local data = info and info.mapType >= Enum.UIMapType.Zone and GetQuestData(map.mapID)
+    local data
+    if info and info.mapType == Enum.UIMapType.Continent then
+        data = GetRegionData(map.mapID)
+    elseif info and info.mapType >= Enum.UIMapType.Zone then
+        data = GetQuestData(map.mapID)
+    end
     local shown = 0
     if data then
         local width, height = canvas:GetSize()
         local scale = map:GetEffectiveScale() / canvas:GetEffectiveScale()
         if data == lastData and width == lastWidth and height == lastHeight and scale == lastScale then return end
         lastWidth, lastHeight, lastScale = width, height, scale
-        local groups = {}
-        for _, point in ipairs(data.points) do
-            local group
-            for i = #groups, 1, -1 do
-                local anchor = groups[i]
-                local dx = (point.x - anchor.x) * width / scale
-                if dx > 24 then break end
-                local dy = (point.y - anchor.y) * height / scale
-                if dx * dx + dy * dy <= 24 * 24 then
-                    group = anchor
-                    break
-                end
-            end
-            if not group then
-                group = { x = point.x, y = point.y, seen = {}, titles = {} }
-                groups[#groups + 1] = group
-            end
-            if not group.seen[point.id] then
-                group.seen[point.id] = true
-                table.insert(group.titles, point.title)
-            end
-        end
+        local groups = data.groups or GroupPoints(data.points, width, height, scale)
         for index, group in ipairs(groups) do
             shown = index
             local marker = markers[index]
@@ -141,12 +185,14 @@ local function RefreshMarkers()
                 marker:SetScript("OnLeave", HideTooltip)
                 marker:SetScript("OnHide", HideTooltip)
                 local icon = marker:CreateTexture(nil, "ARTWORK")
-                icon:SetAllPoints()
+                -- Keep the larger hover target for the small map icon.
+                icon:SetSize(9, 9)
+                icon:SetPoint("CENTER")
                 icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
                 markers[index] = marker
             end
             table.sort(group.titles)
-            marker.titles = group.titles
+            marker.heading, marker.titles = group.heading, group.titles
             marker:SetFrameLevel(canvas:GetFrameLevel() + 40)
             marker:SetScale(scale)
             marker:ClearAllPoints()
