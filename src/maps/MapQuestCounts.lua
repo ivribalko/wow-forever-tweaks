@@ -136,7 +136,6 @@ local function DescribeQuest(entry)
     end
     entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
     if showTypes then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
-    if entry.active then entry.text = entry.text .. " (in progress)" end
     return true
 end
 
@@ -153,7 +152,7 @@ local function GetQuestData(mapID)
 
     local data = { count = 0, points = {}, entries = {} }
     local level = UnitLevel("player")
-    local function Add(id, points, active)
+    local function Add(id, points)
         if not points or C_QuestLog.IsQuestFlaggedCompleted(id) then return end
         -- Low-level tracking widens only the lower end of the yellow range.
         local difficulty = catalog.quest.questLevel(id)
@@ -161,7 +160,7 @@ local function GetQuestData(mapID)
             or (not showLowLevel and difficulty < level - 4) then return end
         local title = catalog.quest.name(id)
         if not title or title == "" then return end
-        local entry = { id = id, level = difficulty, name = title, active = active }
+        local entry = { id = id, level = difficulty, name = title }
         if not DescribeQuest(entry) then return end
         data.count = data.count + 1
         table.insert(data.entries, entry)
@@ -171,13 +170,6 @@ local function GetQuestData(mapID)
     end
     for id, points in pairs(indexedStarts[mapID] or emptyList) do
         if not C_QuestLog.IsOnQuest(id) and catalog.CanStart(id, level) then Add(id, points) end
-    end
-    for index = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(index)
-        if info and not info.isHeader and not info.isHidden and info.questID
-            and not C_QuestLog.IsComplete(info.questID) then
-            Add(info.questID, catalog.Destinations(info.questID)[mapID], true)
-        end
     end
     table.sort(data.points, function(a, b)
         if a.x ~= b.x then return a.x < b.x end

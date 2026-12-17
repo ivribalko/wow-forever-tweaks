@@ -25,7 +25,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 - Enable **Available Quests** to see the level range and quest count in the upper left of zone maps. Hover over a **!** to see quests sorted by type, then level and name.
 - Maps show Normal, Dungeon, Raid, and Class quests by default. Check **Show Other Quest Types** to include “A Donation of” quests and other types, and to display type labels.
 - Level brackets show dungeon and raid entrance icons, your class icon for class quests, and a blue **?** for repeatable quests.
-- Map lists and counts exclude locked follow-ups until you unlock them.
+- Map markers, lists, and counts exclude accepted quests and locked follow-ups.
 - Continent and zone maps show quests from four levels below you to two above. Enable low-level quests to include easier quests. Hover over a continent **!** to see the zone’s list.
 - Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
 - Click the eye beside **Quests** to search for groups in your zone.
