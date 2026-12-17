@@ -92,17 +92,18 @@ local _, playerClass = UnitClass("player")
 local classIcon = CreateAtlasMarkup(GetClassAtlas(playerClass), 10, 10)
 local repeatIcon = CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
 
-addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts, table.concat({
+addon.RegisterMapFilter(1, "Show Available Quests", QuestCountsEnabled, ToggleQuestCounts, table.concat({
     "Show quest starts and zone counts for quests up to four levels below you and two above. Enable low-level quests to include easier ones. Hover over a ! to see the list.",
     "",
     "Shown by default",
     "Normal quests have no icon.",
     typeIcons.Elite .. " Elite    " .. classIcon .. " Class    " .. typeIcons.Group .. " Group",
     CreateAtlasMarkup("Dungeon", 13, 13) .. " Dungeon    " .. CreateAtlasMarkup("Raid", 13, 13) .. " Raid    " .. typeIcons.Timed .. " Timed",
+    typeIcons.Legendary .. " Legendary    " .. typeIcons["Treasure Map"] .. " Treasure map",
     "(Escort) Protect a character on the way to a destination.",
 }, "\n"))
 
-addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function()
+addon.RegisterMapFilter(1.5, "Include Other Quests", ShowOtherTypes, function()
     ForeverTweaksOtherQuestTypesEnabled = not ShowOtherTypes()
     counts = {}
 end, table.concat({
@@ -111,7 +112,6 @@ end, table.concat({
     typeIcons.PvP .. " PvP",
     typeIcons.Profession .. " Profession    " .. typeIcons.Reputation .. " Reputation",
     typeIcons.Seasonal .. " Seasonal    " .. typeIcons.Invasion .. " Invasion",
-    typeIcons.Legendary .. " Legendary    " .. typeIcons["Treasure Map"] .. " Treasure map",
     typeIcons.Breadcrumb .. " Breadcrumb",
     repeatIcon .. " Repeatable, daily, weekly or monthly",
 }, "\n"))
@@ -169,7 +169,7 @@ local function DescribeQuest(entry)
     -- Match any default type, even when it is a secondary tag.
     local atlas = EntranceAtlas(tag, seen.Raid)
     if not (showTypes or seen.Normal or seen.Escort or seen.Group or seen.Timed
-        or seen.Elite or seen.Class or atlas) then
+        or seen.Elite or seen.Class or seen.Legendary or seen["Treasure Map"] or atlas) then
         return false
     end
     entry.primary = labels[1]
