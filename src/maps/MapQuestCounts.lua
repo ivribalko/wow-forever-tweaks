@@ -127,11 +127,13 @@ local nativeTypes = {
 -- Forever files these quests under their zones. Identify the starting maps
 -- by item ID so localized titles work too.
 local treasureMaps = { [1357] = true, [9254] = true }
+-- QuestieDB lists the Darkmoon Faire introductions under their starting cities.
+local faireIntros = { [7905] = true, [7926] = true }
 
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
     local id = entry.id
-    local category = sortTypes[quest.zoneOrSort(id)]
+    local category = faireIntros[id] and "Seasonal" or sortTypes[quest.zoneOrSort(id)]
     if not showTypes and (category == "Invasion" or category == "Seasonal" or category == "War Effort"
         or entry.name:lower():match("^a donation of%s")) then return false end
     -- Treat treasure-map starts as ordinary quests even when repeatable.
