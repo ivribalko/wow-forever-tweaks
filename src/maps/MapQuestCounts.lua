@@ -47,6 +47,7 @@ RegisterSorts("Class", "DRUID PRIEST HUNTER ROGUE MAGE PALADIN SHAMAN WARRIOR WA
 RegisterSorts("Profession", "FIRST_AID COOKING TAILORING ENGINEERING LEATHERWORKING ALCHEMY BLACKSMITHING FISHING HERBALISM")
 RegisterSorts("Seasonal", "SEASONAL WINTER_VEIL HARVEST_FESTIVAL CHILDRENS_WEEK LOVE_IS_IN_THE_AIR PILGRIMS_BOUNTY NOBLEGARDEN BREWFEST MIDSUMMER LUNAR_FESTIVAL DARKMOON_FAIRE DAY_OF_THE_DEAD HALLOWS_END")
 RegisterSorts("Invasion", "INVASION")
+RegisterSorts("War Effort", "AHN_QIRAJ_WAR")
 RegisterSorts("PvP", "BATTLEGROUNDS")
 RegisterSorts("Legendary", "LEGENDARY")
 RegisterSorts("Reputation", "REPUTATION")
@@ -81,6 +82,7 @@ local typeIcons = {
     Profession = "|TInterface\\Icons\\INV_Hammer_04:11:11|t",
     Seasonal = CreateAtlasMarkup("ui-hud-calendar-1-up", 13, 13),
     Invasion = CreateAtlasMarkup("VignetteKill", 13, 13),
+    ["War Effort"] = "|TInterface\\Icons\\INV_Crate_01:11:11|t",
     Legendary = CreateAtlasMarkup("legendaryavailablequesticon", 13, 13),
     Reputation = CreateAtlasMarkup("Flag-1", 13, 13),
     Breadcrumb = CreateAtlasMarkup("NPE_ArrowRight", 13, 13),
@@ -111,6 +113,7 @@ end, table.concat({
     typeIcons.PvP .. " PvP, including dungeon and raid quests with PvP objectives",
     typeIcons.Profession .. " Profession    " .. typeIcons.Reputation .. " Reputation",
     typeIcons.Seasonal .. " Seasonal    " .. typeIcons.Invasion .. " Invasion",
+    typeIcons["War Effort"] .. " War Effort supplies and signets",
     typeIcons.Breadcrumb .. " Breadcrumb",
     repeatIcon .. " Repeatable, daily, weekly or monthly",
 }, "\n"))
@@ -129,7 +132,7 @@ local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
     local id = entry.id
     local category = sortTypes[quest.zoneOrSort(id)]
-    if not showTypes and (category == "Invasion" or category == "Seasonal"
+    if not showTypes and (category == "Invasion" or category == "Seasonal" or category == "War Effort"
         or entry.name:lower():match("^a donation of%s")) then return false end
     -- Treat treasure-map starts as ordinary quests even when repeatable.
     local starters = quest.startedBy(id)
