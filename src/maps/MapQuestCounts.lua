@@ -142,7 +142,11 @@ local function DescribeQuest(entry)
         icons = icons .. CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
     end
     entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
-    if showTypes then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
+    if seen.Escort then
+        entry.text = entry.text .. " (Escort)"
+        tDeleteItem(labels, "Escort")
+    end
+    if showTypes and #labels > 0 then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
     return true
 end
 
