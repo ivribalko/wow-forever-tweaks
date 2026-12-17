@@ -67,12 +67,20 @@ function addon.LayoutInventoryActions(menu, spellRow, autoSell)
     if not height then panel:Hide(); return end
     local scale = menu:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local panelHeight = 2 * verticalPadding + rowHeight * (spellRow and autoSell and 2 or 1)
+    local panelWidth = math.max(width, spellRow and spellRow.minWidth or 0,
+        autoSell and autoSell.minWidth or 0)
+    local right = left + width + 4
     local y = bottom + height + 4
-    local below = (y + panelHeight) * scale > UIParent:GetHeight()
-    if below then y = bottom - panelHeight - 4 end
+    local below = false
+    if (right + panelWidth) * scale <= UIParent:GetWidth() then
+        left = right
+        y = bottom + height - panelHeight
+    elseif (y + panelHeight) * scale > UIParent:GetHeight() then
+        below = true
+        y = bottom - panelHeight - 4
+    end
     panel:SetScale(scale)
-    panel:SetSize(math.max(width, spellRow and spellRow.minWidth or 0,
-        autoSell and autoSell.minWidth or 0), panelHeight)
+    panel:SetSize(panelWidth, panelHeight)
     panel:ClearAllPoints()
     panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, y)
     panel:SetFrameLevel(math.max(10000, menu:GetFrameLevel() + 30))

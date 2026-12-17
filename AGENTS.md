@@ -30,7 +30,8 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 ### Bags, banks, and selling
 
 - Equipped gear gets a favorite star. Change it for each copy under **Inventory → More**.
-- Use **More** to mark items for automatic sale, disenchant gear, or decipher mage scrolls.
+- Use **More** to mark sellable non-gear items for auto-sale. A yellow quest border or quest marker blocks the sale.
+- Use **More** to disenchant gear or decipher mage scrolls.
 - A grey coin marks items that sell when you visit a vendor. Favorite stars take priority.
 - With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), eligible consumables and reagents can be marked automatically when auction prices are at most 120% of vendor value.
 - Press **R3** to tidy bags or **Square** to deposit a stack in the open bank.

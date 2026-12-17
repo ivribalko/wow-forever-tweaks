@@ -116,8 +116,15 @@ local function RefreshHint(legend, visible, enabled, deposit)
     hint.Background:SetShown(overflow)
     hint.Border:SetShown(overflow)
     if overflow then
-        top = bottom + height + hint:GetHeight() + 10
-        x = 10
+        local scale = container:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        -- Include both 10-unit backdrop insets and a gap beside the legend.
+        if (left + width + 4 + hint:GetWidth() + 20) * scale <= UIParent:GetWidth() then
+            x = width + 4 + 10
+            top = bottom + height - 10
+        else
+            top = bottom + height + hint:GetHeight() + 10
+            x = 10
+        end
     end
     hint:SetScale(container:GetEffectiveScale())
     hint:SetFrameLevel(math.max(10000, container:GetFrameLevel() + 5))

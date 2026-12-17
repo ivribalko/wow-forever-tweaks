@@ -24,16 +24,17 @@ addon.IsAutoSellMarked = Marked
 local function Sellable(bag, slot, info)
     if info.isLocked or info.hasNoValue then return false end
     local quest = C_Container.GetContainerItemQuestInfo(bag, slot)
-    if quest and (quest.isQuestItem or quest.questID or quest.isActive) then return false end
-    local price, class = select(11, C_Item.GetItemInfo(info.hyperlink or info.itemID))
-    return price and price > 0 and class ~= Enum.ItemClass.Questitem
+    -- Match the native bag quest border and quest-start exclamation mark.
+    if quest and (quest.isQuestItem or quest.questID) then return false end
+    local price = select(11, C_Item.GetItemInfo(info.hyperlink or info.itemID))
+    return price and price > 0
 end
 
-local function AutoSellEligible(bag, slot, info)
+local function PickupEligible(bag, slot, info)
     local name, link, _, _, _, _, _, _, _, _, vendor, class, _, _, _, _, reagent =
         C_Item.GetItemInfo(info.hyperlink or info.itemID)
     local eligible = class == Enum.ItemClass.Consumable or class == Enum.ItemClass.Reagent or reagent
-    return eligible and Sellable(bag, slot, info), name, link, vendor
+    return eligible and class ~= Enum.ItemClass.Questitem and Sellable(bag, slot, info), name, link, vendor
 end
 
 local function Busy()
@@ -72,7 +73,7 @@ local function Toggle(self, button)
         addon.ToggleFavorite(c.guid)
     elseif Marked(c.id) then
         ForeverTweaksAutoSell[c.id] = false
-    elseif AutoSellEligible(c.bag, c.slot, info) then
+    elseif Sellable(c.bag, c.slot, info) then
         ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
         ForeverTweaksAutoSell[c.id] = true
     end
@@ -110,7 +111,7 @@ local function Display(menu)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or not info.itemID or info.isLocked then return end
     local gear = C_Item.IsEquippableItem(info.itemID)
-    if not gear and not AutoSellEligible(bag, slot, info) then return end
+    if not gear and not Marked(info.itemID) and not Sellable(bag, slot, info) then return end
     local guid = addon.InventoryItemGUID(bag, slot)
     if not guid then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
@@ -200,7 +201,7 @@ local function CheckPickup(bag, slot, id, attempt)
     if not Undecided(id) then return end
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or info.itemID ~= id then return end
-    local eligible, name, link, vendor = AutoSellEligible(bag, slot, info)
+    local eligible, name, link, vendor = PickupEligible(bag, slot, info)
     if not name or info.isLocked then
         attempt = (attempt or 0) + 1
         if attempt <= 5 then
