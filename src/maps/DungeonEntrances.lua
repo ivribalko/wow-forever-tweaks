@@ -128,7 +128,8 @@ local function ToggleDungeonEntrances()
     refreshPending = true
 end
 
-addon.RegisterMapFilter(3, "Dungeon Entrances", DungeonEntrancesEnabled, ToggleDungeonEntrances)
+addon.RegisterMapFilter(3, "Dungeon Entrances", DungeonEntrancesEnabled, ToggleDungeonEntrances,
+    "Show dungeon and raid entrances. Hover over an entrance to see its name and any available directions.")
 
 local function HideTooltip(marker)
     if GameTooltip:IsOwned(marker) then

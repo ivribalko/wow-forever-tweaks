@@ -32,7 +32,7 @@ local function CreateState(row, text, checked)
     return state
 end
 
-function addon.RegisterMapFilter(index, text, enabled, toggle)
+function addon.RegisterMapFilter(index, text, enabled, toggle, tooltipText)
     local row = CreateFrame("Button", nil, panel)
     -- The dropdown dismisses on outside mouse-down, before release.
     row:RegisterForClicks("LeftButtonDown")
@@ -48,6 +48,21 @@ function addon.RegisterMapFilter(index, text, enabled, toggle)
         toggle()
         Refresh()
     end)
+    if tooltipText then
+        row:SetScript("OnEnter", function(self)
+            GameTooltip:ClearAllPoints()
+            GameTooltip:SetPoint("RIGHT", self, "LEFT", -3, 0)
+            GameTooltip:SetOwner(self, "ANCHOR_PRESERVE")
+            GameTooltip_SetTitle(GameTooltip, text)
+            GameTooltip_AddNormalLine(GameTooltip, tooltipText)
+            GameTooltip:Show()
+        end)
+        local function HideTooltip(self)
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end
+        row:SetScript("OnLeave", HideTooltip)
+        row:SetScript("OnHide", HideTooltip)
+    end
     -- The quest filter is absent without QuestieDB. Keep visible rows contiguous.
     table.insert(rows, { order = index, button = row, label = checked.fontString, refresh = Refresh })
     table.sort(rows, function(a, b) return a.order < b.order end)

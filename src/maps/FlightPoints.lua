@@ -15,7 +15,8 @@ local function ToggleFlightPoints()
     refreshPending = true
 end
 
-addon.RegisterMapFilter(2, "Flight Points", FlightPointsEnabled, ToggleFlightPoints)
+addon.RegisterMapFilter(2, "Flight Points", FlightPointsEnabled, ToggleFlightPoints,
+    "Show flight points available to your faction. Dim icons mark flight points you haven't discovered yet.")
 
 local function IsFriendlyNode(node)
     local faction = UnitFactionGroup("player")

@@ -34,7 +34,8 @@ local function ToggleQuestCounts()
     counts = {}
 end
 
-addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts)
+addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts,
+    "Show quest starts and zone counts for quests up to four levels below you and two above. Enable low-level quests to include easier ones. Hover over a ! to see the list.")
 
 local quest, enums = catalog.quest, catalog.enums
 local sortTypes = {}
@@ -48,6 +49,7 @@ end
 RegisterSorts("Class", "DRUID PRIEST HUNTER ROGUE MAGE PALADIN SHAMAN WARRIOR WARLOCK")
 RegisterSorts("Profession", "FIRST_AID COOKING TAILORING ENGINEERING LEATHERWORKING ALCHEMY BLACKSMITHING FISHING HERBALISM")
 RegisterSorts("Seasonal", "SEASONAL WINTER_VEIL HARVEST_FESTIVAL CHILDRENS_WEEK LOVE_IS_IN_THE_AIR PILGRIMS_BOUNTY NOBLEGARDEN BREWFEST MIDSUMMER LUNAR_FESTIVAL DARKMOON_FAIRE DAY_OF_THE_DEAD HALLOWS_END")
+RegisterSorts("Invasion", "INVASION")
 RegisterSorts("PvP", "BATTLEGROUNDS")
 RegisterSorts("Legendary", "LEGENDARY")
 RegisterSorts("Reputation", "REPUTATION")
@@ -71,7 +73,7 @@ end
 addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function()
     ForeverTweaksOtherQuestTypesEnabled = not ShowOtherTypes()
     counts = {}
-end)
+end, "Include additional quests such as PvP, profession, donation, seasonal, and invasion quests in map markers and counts. Show type labels before quest names. Level filters still apply.")
 
 local function EntranceAtlas(tag, raid)
     local types = Enum.QuestTag
@@ -82,8 +84,10 @@ end
 
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
-    if not showTypes and entry.name:lower():match("^a donation of%s") then return false end
     local id = entry.id
+    local category = sortTypes[quest.zoneOrSort(id)]
+    if not showTypes and (category == "Invasion" or category == "Seasonal"
+        or entry.name:lower():match("^a donation of%s")) then return false end
     local labels, seen = {}, {}
     local function Add(label)
         if label and label ~= "" and not seen[label] then
@@ -107,7 +111,7 @@ local function DescribeQuest(entry)
     for _, line in ipairs(quest.objectivesText(id) or emptyList) do
         if line:match("^Escort%s") then Add("Escort") end
     end
-    Add(sortTypes[quest.zoneOrSort(id)])
+    Add(category)
     if (quest.requiredClasses(id) or 0) > 0 then Add("Class") end
     if quest.requiredSkill(id) or quest.requiredRanks(id) or (quest.requiredSpecialization(id) or 0) > 0 then
         Add("Profession")
@@ -120,9 +124,9 @@ local function DescribeQuest(entry)
     if bit.band(quest.specialFlags(id) or 0, enums.specialFlags.REPEATABLE) ~= 0
         or C_QuestLog.IsRepeatableQuest(id) then Add("Repeatable") end
     if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
-    -- A secondary tag such as Elite must not hide a dungeon or class quest.
+    -- Match any default type, even when it is a secondary tag.
     local atlas = EntranceAtlas(tag, seen.Raid)
-    if not (showTypes or seen.Normal or seen.Class or atlas) then
+    if not (showTypes or seen.Normal or seen.Elite or seen.Class or atlas) then
         return false
     end
     entry.primary = labels[1]
