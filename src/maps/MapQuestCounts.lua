@@ -283,10 +283,7 @@ local function ShowTooltip(marker)
     tooltip:SetOwner(marker, "ANCHOR_RIGHT")
     tooltip:ClearLines()
     if marker.zone then
-        local count = #marker.entries
-        local heading = ZoneHeading(marker.zone)
-        if count > 1 then heading = ("%s — %d quests"):format(heading, count) end
-        tooltip:SetText(heading)
+        tooltip:SetText(ZoneHeading(marker.zone))
     end
     table.sort(marker.entries, ByType)
     for _, entry in ipairs(marker.entries) do tooltip:AddLine(entry.text, 1, 1, 1, false) end
