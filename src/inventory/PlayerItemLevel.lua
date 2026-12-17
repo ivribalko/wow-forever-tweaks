@@ -33,6 +33,9 @@ local function player()
     if not readable(unit) or not unit then return end
     local isPlayer = UnitIsPlayer(unit)
     if not readable(isPlayer) or not isPlayer then return end
+    local faction = UnitFactionGroup(unit)
+    local ownFaction = UnitFactionGroup("player")
+    if not readable(faction) or not readable(ownFaction) or not faction or faction ~= ownFaction then return end
     local guid = UnitGUID(unit)
     if readable(guid) and guid then return unit, guid end
 end

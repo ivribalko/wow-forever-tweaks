@@ -46,7 +46,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 ### Gear and professions
 
 - Item tooltips show stack limits, totals across bags and banks, and which set pieces you own.
-- Compare loot rolls and crafted items with equipped gear. Hover over nearby players to see their average item level.
+- Compare loot rolls and crafted items with equipped gear. Hover over nearby players in your faction to see their average item level.
 - **BiS** marks gear worth considering for mages, including alternatives for all three specs.
 - Check when Tailoring and Enchanting recipes change difficulty. Camp tooltips explain buff duration and conflicts.
 - The addon saves gear, inventory, talents, and quest progress for later review.
