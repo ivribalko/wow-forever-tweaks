@@ -23,7 +23,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 - With QuestieDB, the tracker follows local objectives and turn-ins by level and restores quests when you return.
 - Enable **Show Available Quests** to see the level range and quest count in the upper left of zone maps. Hover over a **!** to see quests sorted by type, then level and name.
-- Maps show Normal, Escort, Timed, Elite, Dungeon, Raid, Class, and Legendary quests by default. Check **Include Other Quests** to include invasion, seasonal, “A Donation of” and other quests.
+- Maps show Normal, Escort, Timed, Elite, Dungeon, Raid, Class, and Legendary quests by default. **Include Other Quests** adds invasion, seasonal, donation, and other quests. All PvP quests require this option, including dungeon and raid quests tagged PvP.
 - The Elite icon recommends bringing a group. Group quests remain visible without a separate Group icon.
 - Level brackets show quest type icons, including boots for escort quests and a blue **?** for repeatable quests. Hover over **Show Available Quests** or **Include Other Quests** for each icon key. Normal quests have no icon.
 - Map markers, lists, and counts exclude accepted quests and locked follow-ups.

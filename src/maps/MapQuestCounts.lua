@@ -108,7 +108,7 @@ addon.RegisterMapFilter(1.5, "Include Other Quests", ShowOtherTypes, function()
 end, table.concat({
     "Include other quest types and donations in map markers and counts. Level filters still apply. A quest can have more than one icon.",
     "",
-    typeIcons.PvP .. " PvP",
+    typeIcons.PvP .. " PvP, including dungeon and raid quests with PvP objectives",
     typeIcons.Profession .. " Profession    " .. typeIcons.Reputation .. " Reputation",
     typeIcons.Seasonal .. " Seasonal    " .. typeIcons.Invasion .. " Invasion",
     typeIcons.Breadcrumb .. " Breadcrumb",
@@ -136,11 +136,6 @@ local function DescribeQuest(entry)
     for _, item in ipairs(starters and starters[3] or emptyList) do
         if treasureMaps[item] then category = "Normal" end
     end
-    if category == "Normal" then
-        entry.primary = "Normal"
-        entry.text = ("[%d] %s"):format(entry.level, entry.name)
-        return true
-    end
     local labels, seen = {}, {}
     local function Add(label)
         if label and label ~= "" and not seen[label] then
@@ -159,6 +154,15 @@ local function DescribeQuest(entry)
     local groupQuest = groupTag or (C_QuestLog.GetSuggestedGroupSize(id) or 0) > 1
     if groupTag then tag = nil end
     local nativeType = tag and (nativeTypes[tag.tagID] or tag.tagName)
+    -- PvP takes precedence over every default type, including instance tags.
+    if category == "PvP" or nativeType == "PvP" then
+        if not showTypes then return false end
+        Add("PvP")
+    elseif category == "Normal" then
+        entry.primary = "Normal"
+        entry.text = ("[%d] %s"):format(entry.level, entry.name)
+        return true
+    end
     Add(nativeType)
     local flags = quest.questFlags(id) or 0
     if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
