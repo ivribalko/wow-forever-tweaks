@@ -21,7 +21,7 @@ After disabling the addon, use the following commands to restore the usual clien
 | Touchpad cursor | `/console GamePadTouchCursorEnable 1` |
 | Automatic buff popups | `/console GamepadShowAutoAuraTooltip 1` |
 
-For missing Share or touchpad clicks, see [controller mapping recovery](tools/CONTROLLERS.md). Switching from controller to mouse can still take about two seconds.
+For missing Share or touchpad clicks, see [controller mapping recovery](tools/CONTROLLERS.md).
 
 ## Reading the indicators
 
