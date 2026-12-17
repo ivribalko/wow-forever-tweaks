@@ -77,7 +77,6 @@ end
 local typeIcons = {
     Escort = "|TInterface\\Icons\\INV_Boots_03:11:11|t",
     Elite = CreateAtlasMarkup("VignetteKillElite", 13, 13),
-    Group = CreateAtlasMarkup("questlog-questtypeicon-group", 13, 13),
     PvP = CreateAtlasMarkup("questlog-questtypeicon-pvp", 13, 13),
     Profession = "|TInterface\\Icons\\INV_Hammer_04:11:11|t",
     Seasonal = CreateAtlasMarkup("ui-hud-calendar-1-up", 13, 13),
@@ -97,7 +96,7 @@ addon.RegisterMapFilter(1, "Show Available Quests", QuestCountsEnabled, ToggleQu
     "",
     "Shown by default",
     "Normal quests have no icon.",
-    typeIcons.Elite .. " Elite    " .. classIcon .. " Class    " .. typeIcons.Group .. " Group",
+    typeIcons.Elite .. " Elite (group recommended)    " .. classIcon .. " Class",
     CreateAtlasMarkup("Dungeon", 13, 13) .. " Dungeon    " .. CreateAtlasMarkup("Raid", 13, 13) .. " Raid    " .. typeIcons.Timed .. " Timed",
     typeIcons.Legendary .. " Legendary",
     typeIcons.Escort .. " Escort — Protect a character on the way to a destination.",
@@ -118,7 +117,6 @@ end, table.concat({
 
 -- Match the filter and icon keys even when the client localizes tag names.
 local nativeTypes = {
-    [Enum.QuestTag.Group] = "Group",
     [Enum.QuestTag.PvP] = "PvP",
     [Enum.QuestTag.Legendary] = "Legendary",
 }
@@ -156,13 +154,15 @@ local function DescribeQuest(entry)
         pending[#pending + 1] = id
     end
     local tag = C_QuestLog.GetQuestTagInfo(id)
+    -- Keep group quests visible without adding a second icon to elite quests.
+    local groupTag = tag and tag.tagID == Enum.QuestTag.Group
+    local groupQuest = groupTag or (C_QuestLog.GetSuggestedGroupSize(id) or 0) > 1
+    if groupTag then tag = nil end
     local nativeType = tag and (nativeTypes[tag.tagID] or tag.tagName)
     Add(nativeType)
     local flags = quest.questFlags(id) or 0
     if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
     if (tag and tag.isElite) or C_QuestLog.IsEliteQuest(id) then Add("Elite") end
-    local size = C_QuestLog.GetSuggestedGroupSize(id)
-    if size and size > 1 then Add("Group") end
     -- Forever has no dedicated escort flag. Only infer it from an explicit objective.
     for _, line in ipairs(quest.objectivesText(id) or emptyList) do
         if line:match("^Escort%s") then Add("Escort") end
@@ -182,7 +182,7 @@ local function DescribeQuest(entry)
     if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
     -- Match any default type, even when it is a secondary tag.
     local atlas = EntranceAtlas(tag, seen.Raid)
-    if not (showTypes or seen.Normal or seen.Escort or seen.Group or seen.Timed
+    if not (showTypes or seen.Normal or seen.Escort or groupQuest or seen.Timed
         or seen.Elite or seen.Class or seen.Legendary or atlas) then
         return false
     end
