@@ -73,14 +73,16 @@ addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function(
     counts = {}
 end)
 
-local function IsInstanceQuest(tag)
-    if not tag then return false end
+local function EntranceAtlas(tag, raid)
     local types = Enum.QuestTag
-    return tag.tagID == types.Dungeon or tag.tagID == types.Raid
-        or tag.tagID == types.Raid10 or tag.tagID == types.Raid25
+    local id = tag and tag.tagID
+    if id == types.Dungeon then return "Dungeon" end
+    if raid or id == types.Raid or id == types.Raid10 or id == types.Raid25 then return "Raid" end
 end
 
 local function DescribeQuest(entry)
+    local showTypes = ShowOtherTypes()
+    if not showTypes and entry.name:lower():match("^a donation of%s") then return false end
     local id = entry.id
     local labels, seen = {}, {}
     local function Add(label)
@@ -119,12 +121,20 @@ local function DescribeQuest(entry)
         or C_QuestLog.IsRepeatableQuest(id) then Add("Repeatable") end
     if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
     -- A secondary tag such as Elite must not hide a dungeon or class quest.
-    local showTypes = ShowOtherTypes()
-    if not (showTypes or seen.Normal or seen.Class or seen.Raid or IsInstanceQuest(tag)) then
+    local atlas = EntranceAtlas(tag, seen.Raid)
+    if not (showTypes or seen.Normal or seen.Class or atlas) then
         return false
     end
     entry.primary = labels[1]
-    entry.text = ("[%d] %s"):format(entry.level, entry.name)
+    local icons = atlas and CreateAtlasMarkup(atlas, 13, 13) or ""
+    if seen.Class then
+        local _, class = UnitClass("player")
+        icons = icons .. CreateAtlasMarkup(GetClassAtlas(class), 10, 10)
+    end
+    if seen.Repeatable or seen.Daily or seen.Weekly or seen.Monthly then
+        icons = icons .. CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
+    end
+    entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
     if showTypes then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
     if entry.active then entry.text = entry.text .. " (in progress)" end
     return true
@@ -274,7 +284,9 @@ local function ShowTooltip(marker)
     tooltip:ClearLines()
     if marker.zone then
         local count = #marker.entries
-        tooltip:SetText(("%s — %d %s"):format(ZoneHeading(marker.zone), count, count == 1 and "quest" or "quests"))
+        local heading = ZoneHeading(marker.zone)
+        if count > 1 then heading = ("%s — %d quests"):format(heading, count) end
+        tooltip:SetText(heading)
     end
     table.sort(marker.entries, ByType)
     for _, entry in ipairs(marker.entries) do tooltip:AddLine(entry.text, 1, 1, 1, false) end
