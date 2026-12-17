@@ -87,16 +87,8 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 - For mage gear advice and BiS updates, search Wowhead Forever, WoW Forever Progress, Endgame Tools, Timesaver, and The Forever Era across Arcane, Fire, and Frost. Check raid and pre-raid tables, alternatives, set bonuses, and encounter notes. Search missing items by exact name and Forever ID, verify variants against client tooltips when available, and include strong picks supported by any one credible guide. Never recommend disenchanting solely because a label is absent.
 
-- Do not add tests.
-
-- Keep every feature in the grouped Features section in `AGENTS.md`, and update that section whenever features are added, changed, or removed so it always reflects the current state.
 - Keep all debug logs and diagnostic-only code, event registrations, and SavedVariables declarations inside CurseForge alpha markers (`--@alpha@` / `--@end-alpha@` in Lua, `#@alpha@` / `#@end-alpha@` in TOC). Useful diagnostics may remain after troubleshooting; verify they are inactive in beta and release packages. Ordinary command responses and actionable user notices are not debug logs.
 - Treat “my other addon” as a reference to [UITweaks](https://github.com/ivribalko/UITweaks).
-- Require explicit manual confirmation before creating or amending commits and before pushing.
-- Start commit messages with a lowercase past-tense verb.
-- Keep secrets and personal configuration out of tracked files.
-- Do not build, install, or launch applications for verification unless explicitly requested.
-- Do not take screenshots without explicit approval.
 - Keep the minimap button small and icon-only.
 - Check the WoW UI source on GitHub in the `forever` branch before implementing or debugging game UI changes.
 - If a fix fails on the first attempt, consult the relevant WoW UI source in the `forever` branch again before attempting another fix.
