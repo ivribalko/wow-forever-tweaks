@@ -36,6 +36,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 - With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), eligible consumables and reagents can be marked automatically when auction prices are at most 120% of vendor value.
 - Press **R3** to tidy bags or **Square** to deposit a stack in the open bank.
 - Switch auction tabs with **L1/R1**. In Auctionator, select items with the D-pad and post with **Square**.
+- On 8-hour Auctionator listings, a hint suggests 24 hours and a higher unit price when the 24-hour deposit is at most 1 silver per stack and 1% of the buyout.
 
 ### Gear and professions
 

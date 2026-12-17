@@ -304,7 +304,41 @@ local function UpdateSelection(selling)
     UpdateCursor(view)
 end
 
+local saleHint, nextSaleCheck
+
+local function UpdateSaleHint()
+    local sale = AuctionatorSellingFrame and AuctionatorSellingFrame.SaleItemFrame
+    if not sale or not sale:IsVisible() or not sale.itemInfo or not sale.GetDuration
+        or not GetAuctionDeposit or preview or pending or InCombatLockdown() then
+        if saleHint then saleHint:Hide() end
+        nextSaleCheck = nil
+        return
+    end
+
+    local now = GetTime()
+    if nextSaleCheck and now < nextSaleCheck then return end
+    nextSaleCheck = now + 0.2
+    if saleHint then saleHint:Hide() end
+
+    -- Forever labels duration slots 2 and 3 as 8 and 24 hours.
+    if sale:GetDuration() ~= 2 then return end
+    local price = sale.StackPrice:GetAmount()
+    local size, stacks = sale:GetStackSize(), sale:GetNumStacks()
+    if price <= 0 or price > MAXIMUM_BID_PRICE or size < 1 or stacks < 1 then return end
+    local deposit = GetAuctionDeposit(3, math.min(sale:GetBidAmount(), MAXIMUM_BID_PRICE),
+        price, size, stacks)
+    if not deposit or deposit > stacks * math.min(100, price / 100) then return end
+
+    if not saleHint then
+        saleHint = sale:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        saleHint:SetPoint("BOTTOM", sale, "TOP", 0, 4)
+        saleHint:SetText("Low deposit - try 24 hours and a higher unit price")
+    end
+    saleHint:Show()
+end
+
 local function Refresh()
+    UpdateSaleHint()
     local active = AuctionActive()
     local selling = active and Selling()
     local count = selling and #keys or active and 2 or 0
@@ -341,6 +375,8 @@ driver:SetScript("OnEvent", function(self, event)
         if pending then pending.confirmed = true end
     elseif event == "AUCTION_HOUSE_CLOSED" then
         preview, pending = nil, nil
+        if saleHint then saleHint:Hide() end
+        nextSaleCheck = nil
         UpdateCursor(nil)
         self:SetScript("OnUpdate", nil)
         for _, hint in pairs(hints) do hint:Hide() end
