@@ -23,7 +23,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 - With QuestieDB, the tracker follows local objectives and turn-ins by level and restores quests when you return.
 - Enable **Available Quests** to see zone levels and estimated unfinished quest counts. Hover over a **!** to list nearby quests and see which are in progress.
-- On continent maps, a **!** marks each zone with unfinished quests from four levels below you to two above. Hover to see the matching quests.
+- Continent and zone maps show quests from four levels below you to two above. Enable low-level quests to include easier quests. Hover over a continent **!** to see the zone’s list.
 - Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
 - Click the eye beside **Quests** to search for groups in your zone.
 - A gold coin marks the reward choices worth the most at a vendor.

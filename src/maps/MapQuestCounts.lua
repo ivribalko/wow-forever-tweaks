@@ -37,7 +37,7 @@ end
 
 addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts)
 
-local indexedStarts
+local indexedStarts, showLowLevel
 local function GetQuestData(mapID)
     if indexedStarts ~= catalog.starts then
         indexedStarts, counts = catalog.starts, {}
@@ -48,22 +48,20 @@ local function GetQuestData(mapID)
     end
     if counts[mapID] then return counts[mapID] end
 
-    local data = { count = 0, points = {}, recommended = {} }
+    local data = { count = 0, points = {}, titles = {} }
     local level = UnitLevel("player")
-    local showLowLevel = not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
     local function Add(id, points, active)
         if not points or C_QuestLog.IsQuestFlaggedCompleted(id) then return end
-        if not showLowLevel and C_QuestLog.IsQuestTrivial(id) then return end
+        -- Low-level tracking widens only the lower end of the yellow range.
+        local difficulty = catalog.quest.questLevel(id)
+        if not difficulty or difficulty <= 0 or difficulty > level + 2
+            or (not showLowLevel and difficulty < level - 4) then return end
         local title = catalog.quest.name(id)
         if not title or title == "" then return end
-        local difficulty = catalog.quest.questLevel(id)
-        if difficulty > 0 then title = ("[%d] %s"):format(difficulty, title) end
+        title = ("[%d] %s"):format(difficulty, title)
         if active then title = title .. " (in progress)" end
         data.count = data.count + 1
-        -- Match Forever's yellow difficulty band, once per quest regardless of spawn count.
-        if difficulty > 0 and difficulty >= level - 4 and difficulty <= level + 2 then
-            table.insert(data.recommended, title)
-        end
+        table.insert(data.titles, title)
         for _, point in ipairs(points) do
             data.points[#data.points + 1] = { x = point.x, y = point.y, id = id, title = title }
         end
@@ -87,6 +85,39 @@ local function GetQuestData(mapID)
     return data
 end
 
+-- Zone rectangles can overlap. Use the same hit test as native map navigation
+-- so zooming at the marker opens the map that supplied its quest list.
+local regionAnchors = {}
+local function RegionAnchor(mapID, zoneID, points)
+    local cached = regionAnchors[zoneID]
+    if cached and cached.mapID == mapID then return cached end
+    local left, right, top, bottom = C_Map.GetMapRectOnMap(zoneID, mapID)
+    if not left or not right or not top or not bottom or left >= right or top >= bottom then return end
+    local function Probe(u, v)
+        local x, y = left + u * (right - left), top + v * (bottom - top)
+        if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return end
+        local hit = C_Map.GetMapInfoAtPosition(mapID, x, y)
+        if hit and hit.mapID == zoneID then
+            local anchor = { mapID = mapID, x = x, y = y }
+            regionAnchors[zoneID] = anchor
+            return anchor
+        end
+    end
+    local anchor = Probe(0.5, 0.5)
+    if anchor then return anchor end
+    for _, point in ipairs(points) do
+        anchor = Probe(point.x, point.y)
+        if anchor then return anchor end
+    end
+    -- Coastal quests can all lie outside the clickable part of a zone.
+    for row = 1, 5 do
+        for column = 1, 5 do
+            anchor = Probe(column / 6, row / 6)
+            if anchor then return anchor end
+        end
+    end
+end
+
 local function GetRegionData(mapID)
     if not catalog.starts then
         catalog.RequestStarts()
@@ -99,18 +130,13 @@ local function GetRegionData(mapID)
     if not zones or #zones == 0 then return end
     local data = { mapID = mapID, groups = {} }
     for _, zone in ipairs(zones) do
-        local left, right, top, bottom = C_Map.GetMapRectOnMap(zone.mapID, mapID)
-        if left and right and top and bottom and left < right and top < bottom then
-            local x, y = (left + right) / 2, (top + bottom) / 2
-            if x > 0 and x < 1 and y > 0 and y < 1 then
-                local titles = GetQuestData(zone.mapID).recommended
-                if #titles > 0 then
-                    table.insert(data.groups, {
-                        x = x, y = y, titles = titles,
-                        heading = ("%s (%d)"):format(zone.name, #titles),
-                    })
-                end
-            end
+        local quests = GetQuestData(zone.mapID)
+        local anchor = quests.count > 0 and RegionAnchor(mapID, zone.mapID, quests.points)
+        if anchor then
+            table.insert(data.groups, {
+                x = anchor.x, y = anchor.y, titles = quests.titles,
+                heading = ("%s (%d)"):format(zone.name, quests.count),
+            })
         end
     end
     counts.region = data
@@ -326,6 +352,12 @@ events:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
     if elapsed >= 0.1 then
         elapsed = 0
+        if QuestCountsEnabled() and WorldMapFrame and WorldMapFrame:IsShown() then
+            local enabled = not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
+            if enabled ~= showLowLevel then
+                showLowLevel, counts = enabled, {}
+            end
+        end
         RefreshCount()
         RefreshMarkers()
     end
