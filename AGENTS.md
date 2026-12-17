@@ -21,9 +21,9 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 ### Quests and travel
 
-- The tracker shows local quests by level and brings back hidden quests when you return.
-- Enable **Available Quests** on the map to see zone levels, estimated quest counts, and nearby objectives.
-- Find turn-ins, flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
+- With QuestieDB, the tracker follows local objectives and turn-ins by level and restores quests when you return.
+- Enable **Available Quests** to see zone levels and estimated unfinished quest counts. Hover over a **!** to list nearby quests and see which are in progress.
+- Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
 - Click the eye beside **Quests** to search for groups in your zone.
 - A gold coin marks the reward choices worth the most at a vendor.
 
@@ -65,7 +65,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 ## Getting started
 
-Place the `ForeverTweaks` folder in `Interface/AddOns` and enable it in the character selection screen. Auctionator is optional.
+Place the `ForeverTweaks` folder in `Interface/AddOns` and enable it in the character selection screen. Install and enable [QuestieDB for Forever](https://github.com/Questie/QuestieDB/releases/latest) for the quest tracker, map icons, and counts. Other features work without it. Auctionator is optional.
 
 **Before playing**, note that the addon edits action bars and macros, disables touchpad cursor control, and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
 

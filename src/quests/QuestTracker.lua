@@ -1,3 +1,7 @@
+local _, addon = ...
+local catalog = addon.questCatalog
+if not catalog then return end
+
 -- Filter and sort native quest watches without replacing tracker Lua methods.
 local events = CreateFrame("Frame")
 local queued = false
@@ -39,18 +43,6 @@ local function ReadZone()
         end
     end
     return names, maps
-end
-
-local function ReadLocation()
-    local names, maps = ReadZone()
-    if not next(names) and not next(maps) then return end
-    local quests = {}
-    for id in pairs(maps) do
-        for _, poi in ipairs(C_QuestLog.GetQuestsOnMap(id) or {}) do
-            quests[poi.questID] = true
-        end
-    end
-    return names, quests
 end
 
 local questCategory = 116 -- Quests & Zones
@@ -121,8 +113,8 @@ events:SetScript("OnUpdate", function(_, delta)
 end)
 
 local function FilterQuestWatches()
-    local names, localQuests = ReadLocation()
-    if not names then return end
+    local names, maps = ReadZone()
+    if not next(names) and not next(maps) then return end
     if type(ForeverTweaksHiddenQuestWatches) ~= "table" then
         ForeverTweaksHiddenQuestWatches = {}
     end
@@ -159,10 +151,13 @@ local function FilterQuestWatches()
         -- Missing login data is not evidence that a saved quest was abandoned.
         -- QUEST_REMOVED clears saved intent when a quest actually leaves the log.
         if C_QuestLog.IsOnQuest(id) then
-            local headerIndex = C_QuestLog.GetHeaderIndexForQuest(id)
-            local header = headerIndex and C_QuestLog.GetInfo(headerIndex)
-            -- Named dungeon headers cover instances without quest POI maps.
-            local matches = localQuests[id] or (header and names[header.title])
+            local matches = catalog.IsLocal(id, maps)
+            if matches == nil then
+                -- Named dungeon headers cover instances without usable maps.
+                local headerIndex = C_QuestLog.GetHeaderIndexForQuest(id)
+                local header = headerIndex and C_QuestLog.GetInfo(headerIndex)
+                matches = header and names[header.title]
+            end
             if matches then
                 if hidden[id] then
                     C_QuestLog.AddQuestWatch(id)
@@ -186,7 +181,7 @@ local function ReadWatches()
         if not questID then
             return
         end
-        local level = C_QuestLog.GetQuestDifficultyLevel(questID)
+        local level = catalog.quest.questLevel(questID)
         if (issecretvalue and issecretvalue(level)) or type(level) ~= "number" or level <= 0 then
             level = math.huge
         end
@@ -267,10 +262,12 @@ local function QueueSort()
     C_Timer.After(0, SortQuestWatches)
 end
 
+catalog.RefreshTracker = QueueSort
+
 -- Zone changes also cause Blizzard to sort watches by its native criteria.
 hooksecurefunc(C_QuestLog, "SortQuestWatches", QueueSort)
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
-    "PLAYER_LEAVING_WORLD", "QUEST_REMOVED",
+    "PLAYER_LEAVING_WORLD", "QUEST_ACCEPTED", "QUEST_REMOVED",
     "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "ZONE_CHANGED",
     "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "QUEST_POI_UPDATE" }) do
     events:RegisterEvent(event)
@@ -294,6 +291,9 @@ events:SetScript("OnEvent", function(_, event, questID)
             if remaining > 0 then C_Timer.After(1, RefreshLoginLocation) end
         end
         C_Timer.After(1, RefreshLoginLocation)
+    elseif event == "QUEST_ACCEPTED" and questID then
+        ForeverTweaksHiddenQuestWatches = ForeverTweaksHiddenQuestWatches or {}
+        ForeverTweaksHiddenQuestWatches[questID] = true
     elseif event == "QUEST_REMOVED" then
         if type(ForeverTweaksHiddenQuestWatches) == "table" then
             ForeverTweaksHiddenQuestWatches[questID] = nil

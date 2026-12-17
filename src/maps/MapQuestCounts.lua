@@ -1,5 +1,7 @@
--- Combine catalogued quest starts and native quest records by map.
 local _, addon = ...
+local catalog = addon.questCatalog
+if not catalog then return end
+
 local countLabel
 local counts = {}
 local emptyList = {}
@@ -26,7 +28,7 @@ local zoneLevels = {
     [2652] = {38, 45}, -- Shen'dralas (reported quest-level range)
 }
 local function QuestCountsEnabled()
-    return ForeverTweaksQuestCountsEnabled == true
+    return ForeverTweaksQuestCountsEnabled ~= false
 end
 local function ToggleQuestCounts()
     ForeverTweaksQuestCountsEnabled = not QuestCountsEnabled()
@@ -35,96 +37,61 @@ end
 
 addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts)
 
-local function CanOffer(start, level, faction, race, class)
-    if (start.minLevel and level < start.minLevel) or (start.faction and faction ~= start.faction)
-        or (start.races and not tContains(start.races, race))
-        or (start.classes and not tContains(start.classes, class))
-        or C_QuestLog.IsOnQuest(start.questID) then return false end
-    for _, id in ipairs(start.altQuests or emptyList) do
-        if C_QuestLog.IsQuestFlaggedCompleted(id) or C_QuestLog.IsOnQuest(id) then return false end
+local indexedStarts
+local function GetQuestData(mapID)
+    if indexedStarts ~= catalog.starts then
+        indexedStarts, counts = catalog.starts, {}
     end
-    for _, id in ipairs(start.sourceQuestGroup or emptyList) do
-        if not C_QuestLog.IsQuestFlaggedCompleted(id) then return false end
+    if not indexedStarts then
+        catalog.RequestStarts()
+        return
     end
-    if start.sourceQuestSingle then
-        for _, id in ipairs(start.sourceQuestSingle) do
-            if C_QuestLog.IsQuestFlaggedCompleted(id) then return true end
+    if counts[mapID] then return counts[mapID] end
+
+    local data = { count = 0, points = {} }
+    local level = UnitLevel("player")
+    local showLowLevel = not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
+    local function Add(id, points, active)
+        if not points or C_QuestLog.IsQuestFlaggedCompleted(id) then return end
+        if not showLowLevel and C_QuestLog.IsQuestTrivial(id) then return end
+        local title = catalog.quest.name(id)
+        if not title or title == "" then return end
+        local difficulty = catalog.quest.questLevel(id)
+        if difficulty > 0 then title = ("[%d] %s"):format(difficulty, title) end
+        if active then title = title .. " (in progress)" end
+        data.count = data.count + 1
+        for _, point in ipairs(points) do
+            data.points[#data.points + 1] = { x = point.x, y = point.y, id = id, title = title }
         end
-        return false
     end
-    return true
+    for id, points in pairs(indexedStarts[mapID] or emptyList) do
+        if not C_QuestLog.IsOnQuest(id) and catalog.CanStart(id, level) then Add(id, points) end
+    end
+    for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(index)
+        if info and not info.isHeader and not info.isHidden and info.questID
+            and not C_QuestLog.IsComplete(info.questID) then
+            Add(info.questID, catalog.Destinations(info.questID)[mapID], true)
+        end
+    end
+    table.sort(data.points, function(a, b)
+        if a.x ~= b.x then return a.x < b.x end
+        if a.y ~= b.y then return a.y < b.y end
+        return a.id < b.id
+    end)
+    counts[mapID] = data
+    return data
 end
 
-local requested = {}
-local function GetQuestData(mapID)
-    local cached = counts[mapID]
-    if cached then return cached end
-    local now = GetTime()
-    if C_QuestLine and C_QuestLine.RequestQuestLinesForMap
-        and now >= (requested[mapID] or 0) then
-        requested[mapID] = now + 30
-        C_QuestLine.RequestQuestLinesForMap(mapID)
-    end
-    local offers = C_QuestLine and C_QuestLine.GetAvailableQuestLines
-        and C_QuestLine.GetAvailableQuestLines(mapID)
-    local quests = C_QuestLog.GetQuestsOnMap(mapID)
-    local showLowLevel = not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
-    local seen, points = {}, {}
-    local count = 0
-    local function Add(entry)
-        local id = entry.questID
-        if not id or id <= 0 or C_QuestLog.IsQuestFlaggedCompleted(id)
-            or (C_QuestLog.IsOnQuest(id) and C_QuestLog.IsComplete(id)) then return end
-        if not showLowLevel and C_QuestLog.IsQuestTrivial(id) then return end
-        if not seen[id] then
-            seen[id] = true
-            count = count + 1
-        end
-        local x, y = entry.x, entry.y
-        if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 and (x > 0 or y > 0) then
-            points[#points + 1] = { x = x, y = y }
-        end
-    end
-    -- Match the native offer provider's source priority. One quest may occur in all three.
-    local offerIDs = {}
-    local function AddOffer(offer)
-        if not offer or not offer.questID or offerIDs[offer.questID] or offer.inProgress then return end
-        if offer.isHidden and not C_Minimap.IsTrackingHiddenQuests() then return end
-        if offer.startMapID and offer.startMapID > 0 and offer.startMapID ~= mapID
-            and not C_Map.GetMapRectOnMap(offer.startMapID, mapID) then return end
-        offerIDs[offer.questID] = true
-        Add(offer)
-    end
-    for _, offer in ipairs(offers or {}) do AddOffer(offer) end
-    local forced = C_QuestLine and C_QuestLine.GetForceVisibleQuests(mapID)
-    for _, id in ipairs(forced or {}) do
-        if not offerIDs[id] then AddOffer(C_QuestLine.GetQuestLineInfo(id, mapID)) end
-    end
-    local tasks = C_TaskQuest.GetQuestsOnMap(mapID)
-    for _, task in ipairs(tasks or {}) do
-        if task.isQuestStart then AddOffer(task) end
-    end
-    for _, quest in ipairs(quests or {}) do
-        if not quest.isMapIndicatorQuest then Add(quest) end
-    end
-    local starts = addon.questStarts[mapID]
-    if starts then
-        local level, faction = UnitLevel("player"), UnitFactionGroup("player")
-        local _, _, race = UnitRace("player")
-        local _, _, class = UnitClass("player")
-        for _, start in ipairs(starts) do
-            if not seen[start.questID] and CanOffer(start, level, faction, race, class) then
-                Add(start)
-            end
-        end
-    end
-    table.sort(points, function(a, b)
-        if a.x == b.x then return a.y < b.y end
-        return a.x < b.x
-    end)
-    cached = { count = (starts or offers or quests or tasks or forced) and count, points = points }
-    counts[mapID] = cached
-    return cached
+local function HideTooltip(marker)
+    if GameTooltip:IsOwned(marker) then GameTooltip:Hide() end
+end
+
+local function ShowTooltip(marker)
+    GameTooltip:SetOwner(marker, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Unfinished quests")
+    for _, title in ipairs(marker.titles) do GameTooltip:AddLine(title, 1, 1, 1, true) end
+    GameTooltip:Show()
 end
 
 local markers = {}
@@ -132,50 +99,64 @@ local lastData, lastWidth, lastHeight, lastScale
 local function RefreshMarkers()
     local map = WorldMapFrame
     local canvas = map and map.ScrollContainer and map.ScrollContainer.Child
-    local data = QuestCountsEnabled() and map and map:IsShown() and map.mapID and canvas
-        and GetQuestData(map.mapID)
-    if not data and not lastData then return end
+    local info = QuestCountsEnabled() and canvas and map:IsShown() and map.mapID and C_Map.GetMapInfo(map.mapID)
+    local data = info and info.mapType >= Enum.UIMapType.Zone and GetQuestData(map.mapID)
     local shown = 0
     if data then
         local width, height = canvas:GetSize()
         local scale = map:GetEffectiveScale() / canvas:GetEffectiveScale()
-        if data == lastData and width == lastWidth and height == lastHeight
-            and scale == lastScale then return end
+        if data == lastData and width == lastWidth and height == lastHeight and scale == lastScale then return end
         lastWidth, lastHeight, lastScale = width, height, scale
-        local anchors = {}
+        local groups = {}
         for _, point in ipairs(data.points) do
-            local nearby = false
-            for _, anchor in ipairs(anchors) do
+            local group
+            for i = #groups, 1, -1 do
+                local anchor = groups[i]
                 local dx = (point.x - anchor.x) * width / scale
+                if dx > 24 then break end
                 local dy = (point.y - anchor.y) * height / scale
-                if dx * dx + dy * dy <= 40 * 40 then
-                    nearby = true
+                if dx * dx + dy * dy <= 24 * 24 then
+                    group = anchor
                     break
                 end
             end
-            if not nearby then
-                shown = shown + 1
-                anchors[shown] = point
-                local marker = markers[shown]
-                if not marker then
-                    marker = CreateFrame("Frame", nil, canvas)
-                    marker:EnableMouse(false)
-                    marker:SetSize(16, 16)
-                    local icon = marker:CreateTexture(nil, "OVERLAY")
-                    icon:SetAllPoints()
-                    icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
-                    markers[shown] = marker
-                end
-                marker:SetFrameLevel(canvas:GetFrameLevel() + 40)
-                marker:SetScale(scale)
-                marker:ClearAllPoints()
-                marker:SetPoint("CENTER", canvas, "TOPLEFT", point.x * width / scale, -point.y * height / scale)
-                marker:Show()
+            if not group then
+                group = { x = point.x, y = point.y, seen = {}, titles = {} }
+                groups[#groups + 1] = group
             end
+            if not group.seen[point.id] then
+                group.seen[point.id] = true
+                table.insert(group.titles, point.title)
+            end
+        end
+        for index, group in ipairs(groups) do
+            shown = index
+            local marker = markers[index]
+            if not marker then
+                marker = CreateFrame("Frame", nil, canvas)
+                marker:SetSize(18, 18)
+                marker:SetMouseClickEnabled(false)
+                marker:SetMouseMotionEnabled(true)
+                marker:SetScript("OnEnter", ShowTooltip)
+                marker:SetScript("OnLeave", HideTooltip)
+                marker:SetScript("OnHide", HideTooltip)
+                local icon = marker:CreateTexture(nil, "ARTWORK")
+                icon:SetAllPoints()
+                icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+                markers[index] = marker
+            end
+            table.sort(group.titles)
+            marker.titles = group.titles
+            marker:SetFrameLevel(canvas:GetFrameLevel() + 40)
+            marker:SetScale(scale)
+            marker:ClearAllPoints()
+            marker:SetPoint("CENTER", canvas, "TOPLEFT", group.x * width / scale, -group.y * height / scale)
+            marker:Show()
+            if GameTooltip:IsOwned(marker) then ShowTooltip(marker) end
         end
     end
     lastData = data
-    for i = shown + 1, #markers do markers[i]:Hide() end
+    for index = shown + 1, #markers do markers[index]:Hide() end
 end
 
 -- Updating the native region label triggered a protected call when the map closed.
@@ -213,7 +194,7 @@ local function RefreshCount()
     end
     if not region or not region.name then return HideCount() end
     local data = GetQuestData(region.mapID)
-    local count = data.count
+    local count = data and data.count
     if count == nil then return HideCount() end
     if not countLabel then
         countLabel = CreateFrame("Frame", nil, UIParent)
@@ -285,17 +266,14 @@ local function RefreshCount()
 end
 
 local events = CreateFrame("Frame")
-events:RegisterEvent("QUESTLINE_UPDATE")
-events:RegisterEvent("QUEST_POI_UPDATE")
 events:RegisterEvent("MINIMAP_UPDATE_TRACKING")
 events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("QUEST_TURNED_IN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LEVEL_UP")
 events:RegisterEvent("QUEST_DATA_LOAD_RESULT")
-events:SetScript("OnEvent", function(_, event, requestRequired)
+events:SetScript("OnEvent", function()
     counts = {}
-    if event == "QUESTLINE_UPDATE" and requestRequired then requested = {} end
 end)
 local elapsed = 0
 events:SetScript("OnUpdate", function(_, delta)

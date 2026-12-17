@@ -27,7 +27,7 @@ For missing Share or touchpad clicks, see [controller mapping recovery](tools/CO
 
 - **Missing bank items** — Open the bank and let the tabs load. Away from the bank, counts use the last scan. Equipped items count toward set checkmarks but are excluded from bag and bank totals.
 - **Gear and quest reviews** — Let the quest log load, refresh the bank, then reload or log out to save a snapshot. A missing quest link or BiS label alone is never a reason to discard an item.
-- **Quest counts** — Some quests have no map position. Seasonal quests, profession requirements, and server restrictions can make the estimate differ from what you can accept.
+- **Quest counts** — Each marked quest counts once per zone. Unaccepted quests use start locations and active quests use objective locations. Finished quests and quests without usable coordinates are excluded. The trivial quest filter applies. Drop locations are representative. Seasonal events, professions, reputation, and server restrictions can affect availability.
 - **Immunity** — A question mark means someone triggered an immune response. It doesn’t identify the attacker, the affected spell school, or the duration.
 - **Camp buffs** — Matching relies on English tooltip titles. Unrelated objects with the same name can show the same advice.
 
@@ -62,7 +62,7 @@ Cross-check each gate in game or against a second source. Distinguish the outdoo
 
 ### Sources
 
-- Quest starts come from [Forever Quest Pins](https://github.com/TylerAkins/forever-quest-pins/blob/v0.3.0/Database/ForeverQuests.lua) with Mount Hyjal additions from [QuestieDB](https://github.com/Questie/QuestieDB/tree/70934429484eeb94701aeaa610269c9876efae06/src/corrections/Forever). See the [quest data license](QuestStartData/LICENSE).
+- Quest counts, pins, and tracker locations require the [QuestieDB Forever release](https://github.com/Questie/QuestieDB/releases/latest) supporting [API contract 6](https://github.com/Questie/QuestieDB/blob/v1.1.15/docs/api.md). The full Questie addon is unnecessary.
 - Level estimates use [Eastern Kingdoms](https://classicdb.ch/?zones=0), [Kalimdor](https://classicdb.ch/?zones=1), [reported launch zone and quest ranges](https://outputlag.com/guides/wow-forever-new-zones-by-level/), [client Group Finder range](https://endgametools.com/en/wow-forever/news/wow-forever-new-zones-map). Prefer live client ranges.
 - Check entrances against the [Forever dungeon-location reference](https://github.com/callie-g/HandyNotes_DungeonLocations-classic/blob/main/forever.lua), [Group Finder names](https://wago.tools/db2/GroupFinderActivity?build=1.60.1.71346), [launch raid entrance table](https://wowforeverraid.com/).
 - Multiple gates and map corrections — [Stratholme’s two gates](https://mmonster.co/wow-forever/guides/dungeons/stratholme-service-gate), [Dire Maul](https://www.foreverwiki.net/dungeons/dire-maul/), [Scarlet Monastery](https://wowfwiki.com/wiki/Scarlet_Monastery), [Naxxramas entrance triggers](https://wago.tools/db2/AreaTrigger?build=1.60.1.71346), [Stockades portal](https://mmonster.co/wow-forever/guides/dungeons/the-stockade).

@@ -1,4 +1,5 @@
 ## Interface: 16001
+## OptionalDeps: QuestieDB
 ## Title: Forever Tweaks
 ## IconTexture: Interface\AddOns\ForeverTweaks\assets\Reload.tga
 ## Notes: Quality-of-life tweaks for WoW Forever: minimap gamepad toggle, cleaner chat, combat fades, XP percentage, and controller shortcuts.
@@ -31,14 +32,13 @@ src/inventory/GamepadComprehend.lua
 src/inventory/AutoSell.lua
 src/combat/ConsumableBuffs.lua
 src/controller/GamepadQuickMenu.lua
+src/quests/QuestDatabase.lua
 src/quests/QuestTracker.lua
 src/quests/QuestRewardValue.lua
 src/maps/MapFilters.lua
 src/maps/FlightPoints.lua
 src/maps/DungeonEntrances.lua
-QuestStartData/Starts.lua
 src/maps/MapQuestCounts.lua
-src/maps/MapQuestTurnIns.lua
 src/combat/PlayerFrameXP.lua
 src/inventory/PlayerItemLevel.lua
 src/professions/CampBuffs.lua
