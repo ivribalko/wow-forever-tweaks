@@ -44,6 +44,7 @@ Look up missing items by exact name and Forever item ID. Check variants against 
 A protected call can fail long after an addon changes shared UI state. For example, a map error on close can originate while building the filter menu. Start with the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) and trace the interaction from panel creation through focus changes and dismissal.
 
 - Prefer independent controls that read visibility and position. Keep addon state out of native menus, pin pools, and controller navigation. Preserve existing separation from native controls. Public APIs and secure hooks can still affect shared state. Trace and remove the source of taint. A `securecallfunction` wrapper cannot repair tainted state.
+- Use the native setting to control automatic aura tooltips. Never read secret aura IDs or modify Blizzard aura queues from addon hooks.
 - Inspect saved diagnostics from a source or alpha build. Isolate one integration at a time and reload between checks. Use bounded SavedVariables captures. Client taint logging can freeze or crash the game.
 - Check the first open, selection, cancellation, close, and return to gameplay. For maps, try closing directly and again after using the filter. For rewards, check visibility with fullscreen menus disabled.
 - Verify clicks separately from protected calls. A menu can dismiss before a control receives mouse-up. Record which paths passed in game before calling a fix complete.
