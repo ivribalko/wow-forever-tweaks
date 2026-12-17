@@ -34,9 +34,6 @@ local function ToggleQuestCounts()
     counts = {}
 end
 
-addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts,
-    "Show quest starts and zone counts for quests up to four levels below you and two above. Enable low-level quests to include easier ones. Hover over a ! to see the list.")
-
 local quest, enums = catalog.quest, catalog.enums
 local sortTypes = {}
 local function RegisterSorts(label, keys)
@@ -70,17 +67,61 @@ local function ShowOtherTypes()
     return ForeverTweaksOtherQuestTypesEnabled == true
 end
 
-addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function()
-    ForeverTweaksOtherQuestTypesEnabled = not ShowOtherTypes()
-    counts = {}
-end, "Include additional quests such as PvP, profession, donation, seasonal, and invasion quests in map markers and counts. Show type labels before quest names. Level filters still apply.")
-
 local function EntranceAtlas(tag, raid)
     local types = Enum.QuestTag
     local id = tag and tag.tagID
     if id == types.Dungeon then return "Dungeon" end
     if raid or id == types.Raid or id == types.Raid10 or id == types.Raid25 then return "Raid" end
 end
+
+local typeIcons = {
+    Elite = CreateAtlasMarkup("VignetteKillElite", 13, 13),
+    Group = CreateAtlasMarkup("questlog-questtypeicon-group", 13, 13),
+    PvP = CreateAtlasMarkup("questlog-questtypeicon-pvp", 13, 13),
+    Profession = "|TInterface\\Icons\\INV_Hammer_04:11:11|t",
+    Seasonal = CreateAtlasMarkup("ui-hud-calendar-1-up", 13, 13),
+    Invasion = CreateAtlasMarkup("VignetteKill", 13, 13),
+    Legendary = CreateAtlasMarkup("legendaryavailablequesticon", 13, 13),
+    Reputation = CreateAtlasMarkup("Flag-1", 13, 13),
+    ["Treasure Map"] = "|TInterface\\Icons\\INV_Misc_TreasureChest01:11:11|t",
+    Breadcrumb = CreateAtlasMarkup("NPE_ArrowRight", 13, 13),
+    Timed = CreateAtlasMarkup("questlog-questtypeicon-clockyellow", 13, 13),
+}
+
+local _, playerClass = UnitClass("player")
+local classIcon = CreateAtlasMarkup(GetClassAtlas(playerClass), 10, 10)
+local repeatIcon = CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
+
+addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts, table.concat({
+    "Show quest starts and zone counts for quests up to four levels below you and two above. Enable low-level quests to include easier ones. Hover over a ! to see the list.",
+    "",
+    "Shown by default",
+    "Normal quests have no icon.",
+    typeIcons.Elite .. " Elite    " .. classIcon .. " Class    " .. typeIcons.Group .. " Group",
+    CreateAtlasMarkup("Dungeon", 13, 13) .. " Dungeon    " .. CreateAtlasMarkup("Raid", 13, 13) .. " Raid    " .. typeIcons.Timed .. " Timed",
+    "(Escort) Protect a character on the way to a destination.",
+}, "\n"))
+
+addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function()
+    ForeverTweaksOtherQuestTypesEnabled = not ShowOtherTypes()
+    counts = {}
+end, table.concat({
+    "Include other quest types and donations in map markers and counts. Level filters still apply. A quest can have more than one icon.",
+    "",
+    typeIcons.PvP .. " PvP",
+    typeIcons.Profession .. " Profession    " .. typeIcons.Reputation .. " Reputation",
+    typeIcons.Seasonal .. " Seasonal    " .. typeIcons.Invasion .. " Invasion",
+    typeIcons.Legendary .. " Legendary    " .. typeIcons["Treasure Map"] .. " Treasure map",
+    typeIcons.Breadcrumb .. " Breadcrumb",
+    repeatIcon .. " Repeatable, daily, weekly or monthly",
+}, "\n"))
+
+-- Match the filter and icon keys even when the client localizes tag names.
+local nativeTypes = {
+    [Enum.QuestTag.Group] = "Group",
+    [Enum.QuestTag.PvP] = "PvP",
+    [Enum.QuestTag.Legendary] = "Legendary",
+}
 
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
@@ -101,7 +142,8 @@ local function DescribeQuest(entry)
         pending[#pending + 1] = id
     end
     local tag = C_QuestLog.GetQuestTagInfo(id)
-    if tag then Add(tag.tagName) end
+    local nativeType = tag and (nativeTypes[tag.tagID] or tag.tagName)
+    Add(nativeType)
     local flags = quest.questFlags(id) or 0
     if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
     if (tag and tag.isElite) or C_QuestLog.IsEliteQuest(id) then Add("Elite") end
@@ -126,27 +168,25 @@ local function DescribeQuest(entry)
     if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
     -- Match any default type, even when it is a secondary tag.
     local atlas = EntranceAtlas(tag, seen.Raid)
-    if not (showTypes or seen.Normal or seen.Elite or seen.Class or atlas) then
+    if not (showTypes or seen.Normal or seen.Escort or seen.Group or seen.Timed
+        or seen.Elite or seen.Class or atlas) then
         return false
     end
     entry.primary = labels[1]
     local icons = atlas and CreateAtlasMarkup(atlas, 13, 13) or ""
-    if seen.Elite then
-        icons = icons .. CreateAtlasMarkup("VignetteKillElite", 13, 13)
+    local nativeAtlas = tag and QUEST_TAG_ATLAS and QUEST_TAG_ATLAS[tag.tagID]
+    if nativeAtlas and not atlas and not typeIcons[nativeType] then
+        icons = icons .. CreateAtlasMarkup(nativeAtlas, 13, 13)
     end
-    if seen.Class then
-        local _, class = UnitClass("player")
-        icons = icons .. CreateAtlasMarkup(GetClassAtlas(class), 10, 10)
+    for _, label in ipairs(labels) do
+        if typeIcons[label] then icons = icons .. typeIcons[label] end
     end
+    if seen.Class then icons = icons .. classIcon end
     if seen.Repeatable or seen.Daily or seen.Weekly or seen.Monthly then
-        icons = icons .. CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
+        icons = icons .. repeatIcon
     end
     entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
-    if seen.Escort then
-        entry.text = entry.text .. " (Escort)"
-        tDeleteItem(labels, "Escort")
-    end
-    if showTypes and #labels > 0 then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
+    if seen.Escort then entry.text = entry.text .. " (Escort)" end
     return true
 end
 
