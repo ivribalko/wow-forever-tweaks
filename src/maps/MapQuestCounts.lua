@@ -127,6 +127,9 @@ local function DescribeQuest(entry)
     end
     entry.primary = labels[1]
     local icons = atlas and CreateAtlasMarkup(atlas, 13, 13) or ""
+    if seen.Elite then
+        icons = icons .. CreateAtlasMarkup("VignetteKillElite", 13, 13)
+    end
     if seen.Class then
         local _, class = UnitClass("player")
         icons = icons .. CreateAtlasMarkup(GetClassAtlas(class), 10, 10)
