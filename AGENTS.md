@@ -22,7 +22,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 ### Quests and travel
 
 - With QuestieDB, the tracker follows local objectives and turn-ins by level and restores quests when you return.
-- Enable **Available Quests** and hover over a **!** to see the zone level range, quest count, and which quests are in progress.
+- Enable **Available Quests** to see the level range and quest count in the upper left of zone maps. Hover over a **!** to see which quests are in progress.
 - Map lists and counts exclude locked follow-ups until you unlock them.
 - Continent and zone maps show quests from four levels below you to two above. Enable low-level quests to include easier quests. Hover over a continent **!** to see the zone’s list.
 - Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
