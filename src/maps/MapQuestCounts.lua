@@ -50,7 +50,7 @@ RegisterSorts("Invasion", "INVASION")
 RegisterSorts("PvP", "BATTLEGROUNDS")
 RegisterSorts("Legendary", "LEGENDARY")
 RegisterSorts("Reputation", "REPUTATION")
-RegisterSorts("Treasure Map", "TREASURE_MAP")
+RegisterSorts("Normal", "TREASURE_MAP")
 
 -- Type filtering needs tags before a marker can be hovered. Batch uncached
 -- requests so opening a continent does not request the whole map at once.
@@ -75,6 +75,7 @@ local function EntranceAtlas(tag, raid)
 end
 
 local typeIcons = {
+    Escort = "|TInterface\\Icons\\INV_Boots_03:11:11|t",
     Elite = CreateAtlasMarkup("VignetteKillElite", 13, 13),
     Group = CreateAtlasMarkup("questlog-questtypeicon-group", 13, 13),
     PvP = CreateAtlasMarkup("questlog-questtypeicon-pvp", 13, 13),
@@ -83,7 +84,6 @@ local typeIcons = {
     Invasion = CreateAtlasMarkup("VignetteKill", 13, 13),
     Legendary = CreateAtlasMarkup("legendaryavailablequesticon", 13, 13),
     Reputation = CreateAtlasMarkup("Flag-1", 13, 13),
-    ["Treasure Map"] = "|TInterface\\Icons\\INV_Misc_TreasureChest01:11:11|t",
     Breadcrumb = CreateAtlasMarkup("NPE_ArrowRight", 13, 13),
     Timed = CreateAtlasMarkup("questlog-questtypeicon-clockyellow", 13, 13),
 }
@@ -99,8 +99,8 @@ addon.RegisterMapFilter(1, "Show Available Quests", QuestCountsEnabled, ToggleQu
     "Normal quests have no icon.",
     typeIcons.Elite .. " Elite    " .. classIcon .. " Class    " .. typeIcons.Group .. " Group",
     CreateAtlasMarkup("Dungeon", 13, 13) .. " Dungeon    " .. CreateAtlasMarkup("Raid", 13, 13) .. " Raid    " .. typeIcons.Timed .. " Timed",
-    typeIcons.Legendary .. " Legendary    " .. typeIcons["Treasure Map"] .. " Treasure map",
-    "(Escort) Protect a character on the way to a destination.",
+    typeIcons.Legendary .. " Legendary",
+    typeIcons.Escort .. " Escort — Protect a character on the way to a destination.",
 }, "\n"))
 
 addon.RegisterMapFilter(1.5, "Include Other Quests", ShowOtherTypes, function()
@@ -123,12 +123,26 @@ local nativeTypes = {
     [Enum.QuestTag.Legendary] = "Legendary",
 }
 
+-- Forever files these quests under their zones. Identify the starting maps
+-- by item ID so localized titles work too.
+local treasureMaps = { [1357] = true, [9254] = true }
+
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
     local id = entry.id
     local category = sortTypes[quest.zoneOrSort(id)]
     if not showTypes and (category == "Invasion" or category == "Seasonal"
         or entry.name:lower():match("^a donation of%s")) then return false end
+    -- Treat treasure-map starts as ordinary quests even when repeatable.
+    local starters = quest.startedBy(id)
+    for _, item in ipairs(starters and starters[3] or emptyList) do
+        if treasureMaps[item] then category = "Normal" end
+    end
+    if category == "Normal" then
+        entry.primary = "Normal"
+        entry.text = ("[%d] %s"):format(entry.level, entry.name)
+        return true
+    end
     local labels, seen = {}, {}
     local function Add(label)
         if label and label ~= "" and not seen[label] then
@@ -169,7 +183,7 @@ local function DescribeQuest(entry)
     -- Match any default type, even when it is a secondary tag.
     local atlas = EntranceAtlas(tag, seen.Raid)
     if not (showTypes or seen.Normal or seen.Escort or seen.Group or seen.Timed
-        or seen.Elite or seen.Class or seen.Legendary or seen["Treasure Map"] or atlas) then
+        or seen.Elite or seen.Class or seen.Legendary or atlas) then
         return false
     end
     entry.primary = labels[1]
@@ -186,7 +200,6 @@ local function DescribeQuest(entry)
         icons = icons .. repeatIcon
     end
     entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
-    if seen.Escort then entry.text = entry.text .. " (Escort)" end
     return true
 end
 
