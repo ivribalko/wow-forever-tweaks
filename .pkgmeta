@@ -1,8 +1,8 @@
 package-as: ForeverTweaks
 enable-nolib-creation: no
 
-required-dependencies:
-  - questiedb
+move-folders:
+  ForeverTweaks/vendor/QuestieDB: QuestieDB
 
 ignore:
   - AGENTS.md

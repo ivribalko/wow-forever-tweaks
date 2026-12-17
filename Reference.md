@@ -71,8 +71,16 @@ Cross-check each gate in game or against a second source. Distinguish the outdoo
 
 ## Releases
 
+Run the [QuestieDB updater](tools/update-questiedb.py) from the repository root before in-game checks. It refreshes the bundled Forever package from the verified upstream archive and checks the local installation. Review changes under `vendor/QuestieDB` and include them in the release commit.
+
+```sh
+python3 tools/update-questiedb.py --release
+```
+
 Keep debug logs, diagnostic code, related event registrations, and diagnostic SavedVariables declarations inside CurseForge alpha markers. Useful diagnostics can stay there after troubleshooting. Keep ordinary command responses and actionable player notices available in all builds.
 
 Use [tag-only packaging](https://support.curseforge.com/support/solutions/articles/9000197281) with `MAJOR.MINOR.PATCH` for releases, `MAJOR.MINOR.PATCH-beta.NUMBER` for betas, and tags containing `alpha` for diagnostic builds.
+
+The [CurseForge packaging settings](.pkgmeta) move the tracked QuestieDB folder to the ZIP root. Verify that both addon folders contain their own manifests and that QuestieDB includes its license and source information.
 
 Before a release, verify reloads, chat, combat fades, XP, and controller behavior in game. Check the packaged version, Forever compatibility label, and exclusion of diagnostics from beta and release builds. A raw source archive retains diagnostics and the version placeholder.

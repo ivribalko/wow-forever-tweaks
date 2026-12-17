@@ -1,0 +1,4 @@
+QuestieDB Forever 1.1.15
+Source: https://github.com/Questie/QuestieDB/tree/v1.1.15
+Archive: https://github.com/Questie/QuestieDB/releases/download/v1.1.15/QuestieDB-1.1.15-Forever.zip
+Checksum: sha256:a2104e3601f148c309cff45fcc60e0595987d54acfc8a30b87ee355ea58d0a1c

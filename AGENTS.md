@@ -65,7 +65,15 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 
 ## Getting started
 
-CurseForge packages list [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) as a required dependency. For manual installation, place both the `ForeverTweaks` and `QuestieDB` folders in `Interface/AddOns` and enable them at character selection. Only the quest tracker, map quest icons, and quest counts need QuestieDB. Auctionator is optional.
+Extract both `ForeverTweaks` and `QuestieDB` from the CurseForge release ZIP into `Interface/AddOns` and enable both at character selection.
+
+Only the quest tracker, map quest icons, and quest counts need QuestieDB. Auctionator is optional.
+
+When running from source, copy [QuestieDB](vendor/QuestieDB/) beside Forever Tweaks in `Interface/AddOns` or run the updater from the repository root. It uses the standard macOS Forever AddOns folder by default. Pass a different AddOns folder as the first argument if needed.
+
+```sh
+python3 tools/update-questiedb.py
+```
 
 **Before playing**, note that the addon edits action bars and macros, disables touchpad cursor control, and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
 
@@ -81,10 +89,11 @@ See the [reference](Reference.md) for controls, settings, restoration instructio
 
 This is an owner-maintained project. External pull requests are not accepted.
 
-The project is licensed under the [MIT License](LICENSE). World of Warcraft and third-party addon names belong to their respective owners. References to game-provided artwork and APIs do not grant rights to those external assets.
+Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB](vendor/QuestieDB/SOURCE.txt) retains its [own license terms](vendor/QuestieDB/LICENSE.md). World of Warcraft and third-party addon names belong to their respective owners. References to game-provided artwork and APIs do not grant rights to those external assets.
 
 ## Repository Rules
 
+- Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
 - Review gear and quest items by default. Report only actionable changes. Apply the [review criteria](Reference.md#gear-and-quest-reviews) to mage advice and BiS updates.

@@ -1,0 +1,2 @@
+vendor/QuestieDB/** -text -whitespace linguist-vendored
+vendor/QuestieDB/QuestieDB_Forever.toc -diff
