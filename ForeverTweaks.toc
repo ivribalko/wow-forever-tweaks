@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Forever Tweaks
-## IconTexture: Interface\AddOns\ForeverTweaks\Reload.tga
+## IconTexture: Interface\AddOns\ForeverTweaks\assets\Reload.tga
 ## Notes: Quality-of-life tweaks for WoW Forever: minimap gamepad toggle, cleaner chat, combat fades, XP percentage, and controller shortcuts.
 ## Version: @project-version@
 #@alpha@
@@ -9,44 +9,44 @@
 ## SavedVariables: ForeverTweaksFlightPointsEnabled, ForeverTweaksDungeonEntrancesEnabled, ForeverTweaksQuestCountsEnabled, ForeverTweaksRecipeThresholdsEnabled, ForeverTweaksAccountBank
 ## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory, ForeverTweaksQuests, ForeverTweaksTalents, ForeverTweaksAutoSell, ForeverTweaksFavorites
 
-ForeverTweaks.lua
-ActionCooldowns.lua
-ReloadButton.lua
-InstanceChat.lua
-InventorySnapshot.lua
-TalentSnapshot.lua
-QuestSnapshot.lua
-SetOwnership.lua
-MageBiS.lua
-ChatHistory.lua
-GamepadChatChannels.lua
-GamepadCamera.lua
-GamepadLeaveGroup.lua
-GamepadBagCleanup.lua
-InventoryMenu.lua
-GearFavorites.lua
-GamepadAuction.lua
-GamepadDisenchant.lua
-GamepadComprehend.lua
-AutoSell.lua
-ConsumableBuffs.lua
-GamepadQuickMenu.lua
-QuestTracker.lua
-QuestRewardValue.lua
-MapFilters.lua
-FlightPoints.lua
-DungeonEntrances.lua
+src/core/ForeverTweaks.lua
+src/combat/ActionCooldowns.lua
+src/core/ReloadButton.lua
+src/chat/InstanceChat.lua
+src/inventory/InventorySnapshot.lua
+src/combat/TalentSnapshot.lua
+src/quests/QuestSnapshot.lua
+src/inventory/SetOwnership.lua
+src/inventory/MageBiS.lua
+src/chat/ChatHistory.lua
+src/chat/GamepadChatChannels.lua
+src/controller/GamepadCamera.lua
+src/controller/GamepadLeaveGroup.lua
+src/inventory/GamepadBagCleanup.lua
+src/inventory/InventoryMenu.lua
+src/inventory/GearFavorites.lua
+src/inventory/GamepadAuction.lua
+src/inventory/GamepadDisenchant.lua
+src/inventory/GamepadComprehend.lua
+src/inventory/AutoSell.lua
+src/combat/ConsumableBuffs.lua
+src/controller/GamepadQuickMenu.lua
+src/quests/QuestTracker.lua
+src/quests/QuestRewardValue.lua
+src/maps/MapFilters.lua
+src/maps/FlightPoints.lua
+src/maps/DungeonEntrances.lua
 QuestStartData/Starts.lua
-MapQuestCounts.lua
-MapQuestTurnIns.lua
-PlayerFrameXP.lua
-PlayerItemLevel.lua
-CampBuffs.lua
-TargetFrameThreat.lua
-TargetPortraitFeedback.lua
-RecipeSkillRanks.lua
-ProfessionTooltip.lua
-GroupLootTooltip.lua
-MacroRanks.lua
-AttackMacros.lua
-MacroSetup.lua
+src/maps/MapQuestCounts.lua
+src/maps/MapQuestTurnIns.lua
+src/combat/PlayerFrameXP.lua
+src/inventory/PlayerItemLevel.lua
+src/professions/CampBuffs.lua
+src/combat/TargetFrameThreat.lua
+src/combat/TargetPortraitFeedback.lua
+src/professions/RecipeSkillRanks.lua
+src/professions/ProfessionTooltip.lua
+src/inventory/GroupLootTooltip.lua
+src/macros/MacroRanks.lua
+src/macros/AttackMacros.lua
+src/macros/MacroSetup.lua

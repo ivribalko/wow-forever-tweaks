@@ -75,7 +75,7 @@ local function InitializeThreat()
 
     -- Only addon-owned artwork is changed; native level, skull, and focus state stay intact.
     fill = main:CreateTexture(nil, "OVERLAY", nil, 6)
-    fill:SetTexture("Interface\\AddOns\\ForeverTweaks\\XPRing")
+    fill:SetTexture("Interface\\AddOns\\ForeverTweaks\\assets\\XPRing")
     fill:SetRotation(math.pi)
     if fill.SetRadialProgressBarFeather then
         fill:SetRadialProgressBarFeather(0.001)

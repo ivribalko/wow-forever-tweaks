@@ -71,8 +71,8 @@ See the [reference](Reference.md) for controls, settings, restoration instructio
 
 ## Architecture
 
-- [ForeverTweaks.toc](ForeverTweaks.toc) sets the load order. [ForeverTweaks.lua](ForeverTweaks.lua) handles shared interface behavior and login settings.
-- Separate Lua modules handle the [Quick Wheels](GamepadQuickMenu.lua), [attack macros](AttackMacros.lua), [chat history](ChatHistory.lua), and other features.
+- [ForeverTweaks.toc](ForeverTweaks.toc) sets the load order. [ForeverTweaks.lua](src/core/ForeverTweaks.lua) handles shared interface behavior and login settings.
+- [Source files](src/) are grouped by feature, including the [Quick Wheels](src/controller/GamepadQuickMenu.lua), [attack macros](src/macros/AttackMacros.lua), and [chat history](src/chat/ChatHistory.lua).
 - [Tools](tools/) includes the controller mapping restore utility. [Packaging settings](.pkgmeta) define the addon release contents.
 
 ## Maintenance and license

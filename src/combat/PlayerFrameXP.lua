@@ -89,7 +89,7 @@ local function InitializePlayerXP()
             -- Static radial animations clip the hollow ring into arcs without a ticking cooldown.
             local function CreateSweep(red, green, blue, sublevel)
                 local fill = main:CreateTexture(nil, "OVERLAY", nil, sublevel)
-                fill:SetTexture("Interface\\AddOns\\ForeverTweaks\\XPRing")
+                fill:SetTexture("Interface\\AddOns\\ForeverTweaks\\assets\\XPRing")
                 fill:SetVertexColor(red, green, blue, 1)
                 -- Native radial progress starts at the bottom; rotate both sweeps to twelve o'clock.
                 fill:SetRotation(math.pi)
