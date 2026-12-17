@@ -22,6 +22,8 @@ for product_id in (3302, 3570):
         config = {'vendorID': 1356, 'productID': product_id, 'rawButtonMappings': []}
         data['configs'].append(config)
     mappings = config.setdefault('rawButtonMappings', [])
+    # Native menus expect PADBACK instead of the default PADSOCIAL.
+    # Reserve it for Share/Create so touchpad clicks remain independent.
     for index, button, comment in ((4, 'PADBACK', 'Share/Create menu action'),
                                     (21, 'PADPADDLE1', 'TouchPad left side'),
                                     (22, 'PAD6', 'TouchPad right side')):

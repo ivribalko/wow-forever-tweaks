@@ -1,4 +1,4 @@
--- Draw flight-point icons at two-thirds size outside the native map pin/controller pools.
+-- Using the native provider and pin pool for extra flight points broke controller focus on map close.
 local pinTemplate = "FlightPointPinTemplate"
 local markers = {}
 local _, addon = ...

@@ -5,7 +5,7 @@ local counts = {}
 local emptyList = {}
 
 -- Classic and Forever outdoor-zone recommendations when client levels are absent.
--- Sources are linked in AGENTS.md; keys are UI map IDs, not area IDs.
+-- See Reference.md for level sources. Keys are UI map IDs, not area IDs.
 local zoneLevels = {
     [1411] = {1, 10}, [1412] = {1, 10}, [1413] = {10, 25},
     [1416] = {30, 40}, [1417] = {30, 40}, [1418] = {35, 45},
@@ -178,6 +178,7 @@ local function RefreshMarkers()
     for i = shown + 1, #markers do markers[i]:Hide() end
 end
 
+-- Updating the native region label triggered a protected call when the map closed.
 -- A separate mouse-hover label uses only frame geometry and client map APIs.
 -- Do not inspect providers, hook native scripts, or invoke native map Lua methods.
 local function HideCount()

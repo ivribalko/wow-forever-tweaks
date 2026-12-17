@@ -1,3 +1,4 @@
+-- Adding a native checkbox triggered a protected call on map close only after the dropdown had opened.
 -- Share a single backdrop while keeping all controls outside the native menu.
 local _, addon = ...
 local panel = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")

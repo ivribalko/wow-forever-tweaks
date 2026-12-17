@@ -38,6 +38,7 @@ addon.InventoryMenuHasFocus = MenuHasFocus
 addon.InventoryItemGUID = ItemGUID
 addon.IsInventoryButton = IsInventoryButton
 
+-- Adding rows through the native More menu left controller focus in the bags and broke menu activation.
 -- Keep the secure controls under one addon-owned backdrop, outside the native menu.
 local panel = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate,BackdropTemplate")
 panel:Hide()

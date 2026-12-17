@@ -7,7 +7,8 @@ local cachedNodes
 local refreshPending = true
 local nextDataRefresh = 0
 
--- Entrance/approach coordinates use the references linked in AGENTS.md.
+-- The client can return an empty entrance list even on populated maps.
+-- See Reference.md for sources and how to convert coordinates between builds.
 -- Values are map ID, x%, y%, label, optional raid atlas/zone-only flag and description.
 local fallbackEntrances = {
     {1440, 14.00, 13.10, "Blackfathom Deeps"},

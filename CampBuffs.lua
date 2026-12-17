@@ -1,4 +1,6 @@
 -- Upgraded stations retain the base camp effect.
+-- Camp object table: https://elitegrindlab.com/warcraft-forever/camping/objects/
+-- Camping guide: https://foreverwow.com/professions/camping/
 local effects = {}
 local function register(profession, description, conflict, ...)
     local effect = { profession = profession, description = description, conflict = conflict }

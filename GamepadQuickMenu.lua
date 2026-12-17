@@ -169,6 +169,7 @@ local SHARE_HOLD = [[
     return nil, "close"
 ]]
 local combatBlockers = {}
+-- Protected children on native panels broke controller focus on the first Bind, before the wheel opened.
 local function DiscoverCombatBlockers()
     if not initialized or InCombatLockdown() then return end
     owner:SetAttribute("gamepad-ui", InputUtil.IsGamepadUIEnabled())

@@ -1,4 +1,6 @@
 -- Observes inventory More and draws the secure Comprehend row in the shared panel.
+-- Comprehension client-data reference: https://theforeverera.com/en/guides/professions/comprehension/
+-- Training spell: https://www.wowhead.com/forever/spell=1296017/comprehend-scroll
 local COMPREHEND = 1296017
 -- Comprehend Scroll's training spell and four client ranks share a localized name.
 local COMPREHEND_SPELLS = { 1296017, 1309973, 1309965, 1310029, 1310030 }

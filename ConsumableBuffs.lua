@@ -1,4 +1,5 @@
 -- Match consumable use spells to readable, timed player buffs.
+-- Forever spell effects: https://wago.tools/db2/SpellEffect?build=1.60.1.71346
 local _, addon = ...
 addon.wheelItems = {}
 local expires, markers = {}, {}
