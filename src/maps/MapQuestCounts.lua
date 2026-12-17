@@ -36,6 +36,100 @@ end
 
 addon.RegisterMapFilter(1, "Available Quests", QuestCountsEnabled, ToggleQuestCounts)
 
+local quest, enums = catalog.quest, catalog.enums
+local sortTypes = {}
+local function RegisterSorts(label, keys)
+    for key in keys:gmatch("%S+") do
+        local sort = enums.sortKeys[key]
+        if sort then sortTypes[sort] = label end
+    end
+end
+
+RegisterSorts("Class", "DRUID PRIEST HUNTER ROGUE MAGE PALADIN SHAMAN WARRIOR WARLOCK")
+RegisterSorts("Profession", "FIRST_AID COOKING TAILORING ENGINEERING LEATHERWORKING ALCHEMY BLACKSMITHING FISHING HERBALISM")
+RegisterSorts("Seasonal", "SEASONAL WINTER_VEIL HARVEST_FESTIVAL CHILDRENS_WEEK LOVE_IS_IN_THE_AIR PILGRIMS_BOUNTY NOBLEGARDEN BREWFEST MIDSUMMER LUNAR_FESTIVAL DARKMOON_FAIRE DAY_OF_THE_DEAD HALLOWS_END")
+RegisterSorts("PvP", "BATTLEGROUNDS")
+RegisterSorts("Legendary", "LEGENDARY")
+RegisterSorts("Reputation", "REPUTATION")
+RegisterSorts("Treasure Map", "TREASURE_MAP")
+
+-- Type filtering needs tags before a marker can be hovered. Batch uncached
+-- requests so opening a continent does not request the whole map at once.
+local requested, pending = {}, {}
+local function RequestTags()
+    for _ = 1, 8 do
+        local id = table.remove(pending)
+        if not id then break end
+        if not HaveQuestData(id) then C_QuestLog.RequestLoadQuestByID(id) end
+    end
+end
+
+local function ShowOtherTypes()
+    return ForeverTweaksOtherQuestTypesEnabled == true
+end
+
+addon.RegisterMapFilter(1.5, "Show Other Quest Types", ShowOtherTypes, function()
+    ForeverTweaksOtherQuestTypesEnabled = not ShowOtherTypes()
+    counts = {}
+end)
+
+local function IsInstanceQuest(tag)
+    if not tag then return false end
+    local types = Enum.QuestTag
+    return tag.tagID == types.Dungeon or tag.tagID == types.Raid
+        or tag.tagID == types.Raid10 or tag.tagID == types.Raid25
+end
+
+local function DescribeQuest(entry)
+    local id = entry.id
+    local labels, seen = {}, {}
+    local function Add(label)
+        if label and label ~= "" and not seen[label] then
+            seen[label] = true
+            labels[#labels + 1] = label
+        end
+    end
+    local loaded = not HaveQuestData or HaveQuestData(id)
+    if not loaded and not requested[id] then
+        requested[id] = true
+        pending[#pending + 1] = id
+    end
+    local tag = C_QuestLog.GetQuestTagInfo(id)
+    if tag then Add(tag.tagName) end
+    local flags = quest.questFlags(id) or 0
+    if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
+    if (tag and tag.isElite) or C_QuestLog.IsEliteQuest(id) then Add("Elite") end
+    local size = C_QuestLog.GetSuggestedGroupSize(id)
+    if size and size > 1 then Add("Group") end
+    -- Forever has no dedicated escort flag. Only infer it from an explicit objective.
+    for _, line in ipairs(quest.objectivesText(id) or emptyList) do
+        if line:match("^Escort%s") then Add("Escort") end
+    end
+    Add(sortTypes[quest.zoneOrSort(id)])
+    if (quest.requiredClasses(id) or 0) > 0 then Add("Class") end
+    if quest.requiredSkill(id) or quest.requiredRanks(id) or (quest.requiredSpecialization(id) or 0) > 0 then
+        Add("Profession")
+    end
+    if (quest.breadcrumbForQuestId(id) or 0) > 0 then Add("Breadcrumb") end
+    if (C_QuestLog.GetTimeAllowed(id) or 0) > 0 then Add("Timed") end
+    if bit.band(flags, enums.questFlags.DAILY) ~= 0 then Add("Daily") end
+    if bit.band(flags, enums.questFlags.WEEKLY) ~= 0 then Add("Weekly") end
+    if bit.band(flags, enums.questFlags.MONTHLY) ~= 0 then Add("Monthly") end
+    if bit.band(quest.specialFlags(id) or 0, enums.specialFlags.REPEATABLE) ~= 0
+        or C_QuestLog.IsRepeatableQuest(id) then Add("Repeatable") end
+    if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
+    -- A secondary tag such as Elite must not hide a dungeon or class quest.
+    local showTypes = ShowOtherTypes()
+    if not (showTypes or seen.Normal or seen.Class or seen.Raid or IsInstanceQuest(tag)) then
+        return false
+    end
+    entry.primary = labels[1]
+    entry.text = ("[%d] %s"):format(entry.level, entry.name)
+    if showTypes then entry.text = table.concat(labels, ", ") .. " — " .. entry.text end
+    if entry.active then entry.text = entry.text .. " (in progress)" end
+    return true
+end
+
 local indexedStarts, showLowLevel
 local function GetQuestData(mapID)
     if indexedStarts ~= catalog.starts then
@@ -58,6 +152,7 @@ local function GetQuestData(mapID)
         local title = catalog.quest.name(id)
         if not title or title == "" then return end
         local entry = { id = id, level = difficulty, name = title, active = active }
+        if not DescribeQuest(entry) then return end
         data.count = data.count + 1
         table.insert(data.entries, entry)
         for _, point in ipairs(points) do
@@ -160,69 +255,6 @@ local function ZoneHeading(zone)
     return heading
 end
 
-local quest, enums = catalog.quest, catalog.enums
-local sortTypes = {}
-local function RegisterSorts(label, keys)
-    for key in keys:gmatch("%S+") do
-        local sort = enums.sortKeys[key]
-        if sort then sortTypes[sort] = label end
-    end
-end
-
-RegisterSorts("Class", "DRUID PRIEST HUNTER ROGUE MAGE PALADIN SHAMAN WARRIOR WARLOCK")
-RegisterSorts("Profession", "FIRST_AID COOKING TAILORING ENGINEERING LEATHERWORKING ALCHEMY BLACKSMITHING FISHING HERBALISM")
-RegisterSorts("Seasonal", "SEASONAL WINTER_VEIL HARVEST_FESTIVAL CHILDRENS_WEEK LOVE_IS_IN_THE_AIR PILGRIMS_BOUNTY NOBLEGARDEN BREWFEST MIDSUMMER LUNAR_FESTIVAL DARKMOON_FAIRE DAY_OF_THE_DEAD HALLOWS_END")
-RegisterSorts("PvP", "BATTLEGROUNDS")
-RegisterSorts("Legendary", "LEGENDARY")
-RegisterSorts("Reputation", "REPUTATION")
-RegisterSorts("Treasure Map", "TREASURE_MAP")
-
--- Resolve native tags only for hovered quests. A load result refreshes the
--- visible tooltip without requesting every quest on the continent.
-local requested = {}
-local function DescribeQuest(entry)
-    local id = entry.id
-    local labels, seen = {}, {}
-    local function Add(label)
-        if label and label ~= "" and not seen[label] then
-            seen[label] = true
-            labels[#labels + 1] = label
-        end
-    end
-    local loaded = not HaveQuestData or HaveQuestData(id)
-    if not loaded and not requested[id] then
-        requested[id] = true
-        C_QuestLog.RequestLoadQuestByID(id)
-    end
-    local tag = C_QuestLog.GetQuestTagInfo(id)
-    if tag then Add(tag.tagName) end
-    local flags = quest.questFlags(id) or 0
-    if bit.band(flags, enums.questFlags.RAID) ~= 0 then Add("Raid") end
-    if (tag and tag.isElite) or C_QuestLog.IsEliteQuest(id) then Add("Elite") end
-    local size = C_QuestLog.GetSuggestedGroupSize(id)
-    if size and size > 1 then Add("Group") end
-    -- Forever has no dedicated escort flag. Only infer it from an explicit objective.
-    for _, line in ipairs(quest.objectivesText(id) or emptyList) do
-        if line:match("^Escort%s") then Add("Escort") end
-    end
-    Add(sortTypes[quest.zoneOrSort(id)])
-    if (quest.requiredClasses(id) or 0) > 0 then Add("Class") end
-    if quest.requiredSkill(id) or quest.requiredRanks(id) or (quest.requiredSpecialization(id) or 0) > 0 then
-        Add("Profession")
-    end
-    if (quest.breadcrumbForQuestId(id) or 0) > 0 then Add("Breadcrumb") end
-    if (C_QuestLog.GetTimeAllowed(id) or 0) > 0 then Add("Timed") end
-    if bit.band(flags, enums.questFlags.DAILY) ~= 0 then Add("Daily") end
-    if bit.band(flags, enums.questFlags.WEEKLY) ~= 0 then Add("Weekly") end
-    if bit.band(flags, enums.questFlags.MONTHLY) ~= 0 then Add("Monthly") end
-    if bit.band(quest.specialFlags(id) or 0, enums.specialFlags.REPEATABLE) ~= 0
-        or C_QuestLog.IsRepeatableQuest(id) then Add("Repeatable") end
-    if #labels == 0 then Add(loaded and "Normal" or "Unknown") end
-    entry.primary = labels[1]
-    entry.text = ("[%d] %s — %s"):format(entry.level, entry.name, table.concat(labels, ", "))
-    if entry.active then entry.text = entry.text .. " (in progress)" end
-end
-
 local function ByType(a, b)
     if a.primary ~= b.primary then
         if a.primary == "Normal" or b.primary == "Unknown" then return true end
@@ -244,7 +276,6 @@ local function ShowTooltip(marker)
         local count = #marker.entries
         tooltip:SetText(("%s — %d %s"):format(ZoneHeading(marker.zone), count, count == 1 and "quest" or "quests"))
     end
-    for _, entry in ipairs(marker.entries) do DescribeQuest(entry) end
     table.sort(marker.entries, ByType)
     for _, entry in ipairs(marker.entries) do tooltip:AddLine(entry.text, 1, 1, 1, false) end
     tooltip:Show()
@@ -419,5 +450,6 @@ events:SetScript("OnUpdate", function(_, delta)
             end
         end
         RefreshMarkers()
+        if QuestCountsEnabled() and WorldMapFrame and WorldMapFrame:IsShown() then RequestTags() end
     end
 end)
