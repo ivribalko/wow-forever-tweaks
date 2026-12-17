@@ -84,6 +84,7 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
+- Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
 - Review gear and quest items by default. Report only actionable changes. Apply the [review criteria](Reference.md#gear-and-quest-reviews) to mage advice and BiS updates.
 - Check the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) before UI work and again if the first fix fails.
