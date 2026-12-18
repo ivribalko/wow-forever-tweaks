@@ -27,7 +27,7 @@ Forever Tweaks is a World of Warcraft Forever addon for players who use a contro
 - The Elite icon recommends bringing a group. Group quests remain visible without a separate Group icon.
 - Level brackets show quest type icons, including boots for escort quests and a blue **?** for repeatable quests. Hover over **Show Available Quests** or **Include Other Quests** for each icon key. Normal quests have no icon.
 - Map markers, lists, and counts exclude accepted quests and locked follow-ups.
-- Continent and zone maps show quests from four levels below you to two above. Enable low-level quests to include easier quests. Hover over a continent **!** to see the zone’s list.
+- Continent and zone maps show non-trivial quests up to two levels above you. Enable low-level quests to include trivial quests. Hover over a continent **!** to see the zone’s list.
 - Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
 - Click the eye beside **Quests** to search for groups in your zone.
 - A gold coin marks the reward choices worth the most at a vendor.

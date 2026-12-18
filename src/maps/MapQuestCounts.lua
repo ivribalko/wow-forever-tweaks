@@ -94,7 +94,7 @@ local classIcon = CreateAtlasMarkup(GetClassAtlas(playerClass), 10, 10)
 local repeatIcon = CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
 
 addon.RegisterMapFilter(1, "Show Available Quests", QuestCountsEnabled, ToggleQuestCounts, table.concat({
-    "Show quest starts and zone counts for quests up to four levels below you and two above. Enable low-level quests to include easier ones. Hover over a ! to see the list.",
+    "Show quest starts and zone counts for non-trivial quests up to two levels above you. Enable low-level quests to include trivial quests. Hover over a ! to see the list.",
     "",
     "Shown by default",
     "Normal quests have no icon.",
@@ -225,12 +225,11 @@ local function GetQuestData(mapID)
 
     local data = { count = 0, points = {}, entries = {} }
     local level = UnitLevel("player")
+    local minimumLevel = showLowLevel and 1 or UnitEffectiveLevel("player") - UnitQuestTrivialLevelRange("player")
     local function Add(id, points)
         if not points or C_QuestLog.IsQuestFlaggedCompleted(id) then return end
-        -- Low-level tracking widens only the lower end of the yellow range.
         local difficulty = catalog.quest.questLevel(id)
-        if not difficulty or difficulty <= 0 or difficulty > level + 2
-            or (not showLowLevel and difficulty < level - 4) then return end
+        if not difficulty or difficulty < minimumLevel or difficulty > level + 2 then return end
         local title = catalog.quest.name(id)
         if not title or title == "" then return end
         local entry = { id = id, level = difficulty, name = title }
