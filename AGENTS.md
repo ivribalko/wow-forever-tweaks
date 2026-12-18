@@ -19,6 +19,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - With QuestieDB, the tracker sorts local objectives and turn-ins by level and restores hidden quests when you return to a zone.
 - Outside combat, the tracker selects the nearest watched objective or turn-in and switches when another is over 20% closer. Your selection lasts until completion or a zone change.
+- If the active watched quest falls outside the visible list, it moves to the top outside combat until your selection changes.
 - Select the eye beside **Quests** to find a group in your zone.
 
 ### Plan your route on the map

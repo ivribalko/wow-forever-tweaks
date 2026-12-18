@@ -6,7 +6,7 @@ if not catalog then return end
 local events = CreateFrame("Frame")
 local queued = false
 local sorting = false
-local lastRejectedOrder
+local lastRejectedOrder, promotedQuest
 local worldReady = false
 local refreshGeneration = 0
 local restoreLocationWatches = true
@@ -203,7 +203,21 @@ local function SortQuestWatches()
     if not entries or #entries < 2 then
         return
     end
+    local selectedQuest = C_SuperTrack.GetSuperTrackedQuestID()
+    -- Keep the promotion until selection changes. Sorting it back as soon as
+    -- its block appears would push it offscreen again on the next layout.
+    if promotedQuest ~= selectedQuest then promotedQuest = nil end
+    local tracker = QuestObjectiveTracker
+    if selectedQuest and selectedQuest > 0 and tracker and tracker:IsVisible()
+        and not tracker:IsCollapsed() and tracker:HasSkippedBlocks()
+        and not tracker:GetExistingBlock(selectedQuest)
+        and C_QuestLog.GetQuestWatchType(selectedQuest) ~= nil then
+        promotedQuest = selectedQuest
+    end
     table.sort(entries, function(a, b)
+        if a.id == promotedQuest or b.id == promotedQuest then
+            return a.id == promotedQuest and b.id ~= promotedQuest
+        end
         if a.level ~= b.level then
             return a.level < b.level
         end
@@ -225,9 +239,7 @@ local function SortQuestWatches()
     end
 
     -- Native add/remove APIs keep the next tracker rebuild in Blizzard's context.
-    -- AddQuestWatch inserts at the front, so insert highest-to-lowest to leave
-    -- the native list lowest-first. Reverse ties too to preserve their order.
-    local selectedQuest = C_SuperTrack.GetSuperTrackedQuestID()
+    -- AddQuestWatch inserts at the front, so replay the desired order backwards.
     sorting = true
     for index = #entries, 1, -1 do
         local entry = entries[index]
@@ -264,6 +276,13 @@ local function QueueSort()
 end
 
 catalog.RefreshTracker = QueueSort
+
+-- A resize or a longer objective can displace a quest without a watch change.
+if QuestObjectiveTracker then
+    hooksecurefunc(QuestObjectiveTracker, "EndLayout", function(tracker)
+        if tracker:HasSkippedBlocks() then QueueSort() end
+    end)
+end
 
 -- QuestieDB points are representative spawns. Convert them to world yards
 -- so they can be compared with native squared distances on the same map.
@@ -338,7 +357,7 @@ C_Timer.NewTicker(1, SelectClosestQuest)
 hooksecurefunc(C_QuestLog, "SortQuestWatches", QueueSort)
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
     "PLAYER_LEAVING_WORLD", "QUEST_ACCEPTED", "QUEST_REMOVED",
-    "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "ZONE_CHANGED",
+    "SUPER_TRACKING_CHANGED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "ZONE_CHANGED",
     "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "QUEST_POI_UPDATE" }) do
     events:RegisterEvent(event)
 end
