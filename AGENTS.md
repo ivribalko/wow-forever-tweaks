@@ -1,73 +1,116 @@
 # Forever Tweaks
 
-Forever Tweaks is a World of Warcraft Forever addon for players who use a controller, a mouse, or both. It puts common actions within reach and helps you decide where to quest, which gear to keep, and what to sell.
+Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever. Spend less time managing your quest tracker, digging through bags, and comparing gear.
 
 ## Highlights
 
-- Use items, spells, and macros from three customizable Quick Wheels.
-- See what’s left to do in each zone and find a group from the quest tracker.
-- Protect favorite gear from accidental sales and disenchanting through the addon.
-- Track threat, enemy immunities, and active buffs without opening another panel.
+- Customize three **Quick Wheels**.
+- Find quests, flight points, and instance entrances on the map.
+- Track nearby quest objectives.
+- Compare gear and rewards.
+- Protect favorites and automate sales.
+- Use **Auctionator** prices to flag items for auto-sale.
+- Automatically replace harmful spells on your action bars with attack macros.
+- Track buffs and cooldowns.
 
 ## Features
 
-### Controller shortcuts
+### Find your next quest
 
-- Hold **Share**, aim with the right stick, and release to use a slot. Switch wheels with **L1** or **R1**.
-- Assign shortcuts from **Bind**. Use **Triangle** to move them and **Square** to remove them.
-- Check tooltips, cooldowns, remaining uses, and reagent counts on the wheel. Choose equipment when applying an enchantment.
-- The main wheel follows your tracked quest item. The left wheel includes **Leave Party**, which acts immediately. Mages start with travel spells on the right wheel.
-- Turn with the camera while moving or using autorun. Controller menus show tooltips, and you can inspect buffs manually.
+- With QuestieDB, the tracker sorts local objectives and turn-ins by level and restores hidden quests when you return to a zone.
+- Outside combat, the tracker selects the nearest watched objective or turn-in and switches when another is over 20% closer. Your selection lasts until completion or a zone change.
+- Select the eye beside **Quests** to find a group in your zone.
 
-### Quests and travel
+### Plan your route on the map
 
-- With QuestieDB, the tracker follows local objectives and turn-ins by level and restores quests when you return.
-- Outside combat, the tracker selects the nearest watched objective or turn-in and switches when another is over 20% closer. A manual selection lasts until completion or a zone change.
-- Enable **Show Available Quests** to see the level range and quest count in the upper left of zone maps. Hover over a **!** to see quests sorted by type, then level and name.
-- Maps show Normal, Escort, Timed, Elite, Dungeon, Raid, Class, and Legendary quests by default. **Include Other Quests** adds War Effort supplies and signets, invasions, Darkmoon Faire introductions, seasonal events, and donations. All PvP quests require this option, including dungeon and raid quests tagged PvP.
-- The Elite icon recommends bringing a group. Group quests remain visible without a separate Group icon.
-- Level brackets show quest type icons, including boots for escort quests and a blue **?** for repeatable quests. Hover over **Show Available Quests** or **Include Other Quests** for each icon key. Normal quests have no icon.
-- Map markers, lists, and counts exclude accepted quests and locked follow-ups.
-- Continent and zone maps show non-trivial quests up to two levels above you. Enable low-level quests to include trivial quests. Hover over a continent **!** to see the zone’s list.
-- Find flight points, dungeon entrances, and raid entrances. Dim flight points are undiscovered.
-- Click the eye beside **Quests** to search for groups in your zone.
-- A gold coin marks the reward choices worth the most at a vendor.
+- Turn on **Show Available Quests** to see quest starts, zone level ranges, and quest counts. Hover over a **!** on a continent or zone map to browse quests by type, level, and name.
+- See quests up to two levels above you. Enable low-level tracking to include trivial quests.
+- Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Hover over either quest filter for its icon key.
+- Accepted quests, completed quests, and locked follow-ups stay hidden.
+- Enable **Include Other Quests** for PvP, professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
+- Show your faction’s **Flight Points**. Dim icons mark undiscovered stops.
+- Enable **Dungeon Entrances** for dungeons and raids. Hover over an entrance for its name and available directions.
 
-### Bags, banks, and selling
+### Clear your bags and protect your gear
 
-- Equipped gear gets a favorite star. Change it for each copy under **Inventory → More**.
-- Use **More** to mark sellable non-gear items for auto-sale. A yellow quest border or quest marker blocks the sale.
-- Use **More** to disenchant gear or decipher mage scrolls.
-- A grey coin marks items that sell when you visit a vendor. Favorite stars take priority.
-- With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), eligible consumables and reagents can be marked automatically when auction prices are at most 120% of vendor value.
-- Press **R3** to tidy bags or **Square** to deposit a stack in the open bank.
-- Switch auction tabs with **L1/R1**. In Auctionator, select items with the D-pad and post with **Square**.
-- On 8-hour Auctionator listings, a hint suggests 24 hours and a higher unit price when the 24-hour deposit is at most 1 silver per stack and 1% of the buyout.
+- Equipped gear gets a favorite star that protects it from sales and disenchanting through the addon. Change favorites for each copy under **Inventory → More**.
+- Mark non-gear items for automatic sale under **More**. A grey coin shows what will sell at your next vendor visit. Quest markers and yellow quest borders block sales.
+- Disenchant gear or decipher mage scrolls directly from **More**.
+- Buybacks stay in your bags for the rest of that vendor visit.
 
-### Gear and professions
+### Compare prices with Auctionator
 
-- Item tooltips show stack limits, totals across bags and banks, and which set pieces you own.
-- Compare loot rolls and crafted items with equipped gear. Hover over nearby players in your faction to see their average item level.
-- **BiS** marks gear worth considering for mages, including alternatives for all three specs.
-- Check when Tailoring and Enchanting recipes change difficulty. Camp tooltips explain buff duration and conflicts.
-- The addon saves gear, inventory, talents, and quest progress for later review.
+- With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), automatically mark eligible consumables and reagents for sale when auction prices are at most 120% of vendor value. Chat shows newly marked items.
+- On 8-hour listings, see a suggested higher price for 24 hours when the longer deposit costs at most 1 silver per stack and 1% of the buyout.
 
-### Combat and spells
+### Decide what to keep, craft, or sell
 
-- Watch the target portrait for threat, damage, misses, parries, and signs of immunity.
-- Check buff timers on food, elixirs, and weapon oils in bags, on action bars, and on the wheels.
-- Action bars show compact cooldowns. Spells and macros use the highest learned rank.
-- Attack macros select a living enemy when needed and start autoattacks in combat. Use `/ftattack restore` to switch unedited generated actions back to spells.
+- Look for the gold coin on the reward choices worth the most at a vendor when turning in a quest.
+- Compare loot rolls and crafted gear with what you have equipped. **BiS** highlights mage gear and alternatives for all three specs.
+- Hover over nearby players in your faction to see their average equipped item level.
+- Check tooltips for stack limits, totals across bags and banks, and set pieces you already own.
+- Enable **Recipe Skill Thresholds** to see when Tailoring and Enchanting recipes change difficulty.
+- Check camp tooltips for buff durations and conflicts.
+- Review saved gear, inventory, talents, and quest progress later.
+
+### Keep track of combat and buffs
+
+- Compare your threat with the highest reported threat around the target’s level. Watch the target portrait for damage, misses, parries, and signs of immunity.
+- Check food, elixir, and weapon oil timers in your bags and on action bars.
+- See compact cooldowns on action bars.
+
+### Automate spells and macros
+
+- Keep action bar spells and recognized macro casts at the highest learned rank.
+- Outside combat, the addon replaces eligible harmful spells on your action bars with attack macros.
+- Attack macros select a living enemy when needed and start autoattacks in combat. Use `/ftattack restore` to return unedited generated actions to spells. Resume conversion with `/ftattack on`.
+- Edit the shared **Target** macro to find a unit by name and mark it with a skull.
 - Start a macro with `/run FTmute(0.5)` to silence spoken and on-screen errors for half a second.
 
-### Chat and interface
+### Follow chat with less clutter
 
-- Switch chat channels with **D-pad Up/Down** while keeping your draft. **Back** discards it.
-- Chat expands while typing and fades when idle. Copy web links and follow group messages in the **Instance** tab.
-- Reloading restores recent messages and whisper tabs. The addon stays quiet except for automatic sale notices.
-- Track earned and rested XP around your level. Frames and action bars fade outside combat.
-- The addon requests longer camera and nameplate ranges and hides beta feedback prompts.
-- Reload below the minimap or hold both bumpers and triggers together.
+- Follow group messages in the **Instance** tab and copy web links from chat.
+- The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Recent messages and whisper tabs survive a reload.
+
+### Keep the interface clear
+
+- Track earned and rested XP around your level. Hover for exact progress and your rested bonus.
+- Frames, cast bars, and action bars fade outside combat.
+- The addon requests longer camera and nameplate ranges and hides floating world text, beta feedback prompts, and quest surveys.
+- Reload the interface from below the minimap.
+
+## Controller features
+
+### Quick Wheels
+
+- Assign items, spells, and macros to three wheels per character. Check a slot’s tooltip before using it.
+- Use your tracked quest item without searching your bags or updating a shortcut.
+- Check cooldowns, buff timers, remaining uses, and reagent counts before choosing a slot.
+- Choose gear to enchant directly from the wheel. Mages start with travel spells on the right wheel.
+- **Leave Party** on the left wheel leaves the group immediately without confirmation.
+
+### Movement and menus
+
+- Turn with the camera while moving or using autorun.
+- Read tooltips in controller menus and inspect buffs manually without automatic popups.
+- Expand chat by focusing it with the controller.
+
+## Controller controls
+
+The addon disables touchpad cursor control.
+
+| Action | Controls |
+| --- | --- |
+| Use a Quick Wheel slot | Hold **Share**, aim with the **right stick**, then release **Share** to use the last highlighted slot |
+| Switch wheels or auction tabs | **L1** or **R1** |
+| Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
+| Cancel a wheel assignment | **Circle** |
+| Tidy bags | **R3** |
+| Deposit a stack | **Square** with the bank open |
+| Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
+| Switch chat channels and keep your draft | **D-pad Up/Down** |
+| Discard your draft | **Back** |
+| Reload the interface | Hold both bumpers and both triggers together |
 
 ## Getting started
 
@@ -81,7 +124,7 @@ When running from source, copy [QuestieDB](vendor/QuestieDB/) beside Forever Twe
 python3 tools/update-questiedb.py
 ```
 
-**Before playing**, note that the addon edits action bars and macros, disables touchpad cursor control, and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
+**Before playing**, note that the addon edits action bars and macros and hides floating world text, including damage numbers. Some changes persist after disabling the addon.
 
 See the [reference](Reference.md) for controls, settings, restoration instructions, known limitations, and troubleshooting.
 
