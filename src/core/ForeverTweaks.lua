@@ -1,3 +1,14 @@
+local _, addon = ...
+
+-- Independent overlays share UIParent's alpha. A dropdown may also inherit
+-- its window's fade, so use the dimmer value without multiplying it twice.
+function addon.SyncOverlayAlpha(overlay, window, target, opacity)
+    local parentAlpha = UIParent:GetEffectiveAlpha()
+    if parentAlpha <= 0 then return end
+    local alpha = math.min(window:GetEffectiveAlpha(), target:GetEffectiveAlpha(), parentAlpha)
+    overlay:SetAlpha((opacity or 1) * alpha / parentAlpha)
+end
+
 do
     local previousSpeech, errorsRegistered, restoreTimer
 

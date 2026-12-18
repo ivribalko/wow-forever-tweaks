@@ -1,4 +1,5 @@
 -- Route auction shortcuts only while the auction house owns input.
+local _, addon = ...
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 owner:SetAttribute("_onstate-combat", [[
     if newstate == "combat" then self:ClearBindings() end
@@ -114,6 +115,7 @@ local function UpdateCursor(view)
         cursor.tooltipLink = nil
         cursor.item = item
     end
+    addon.SyncOverlayAlpha(cursor, AuctionHouseFrame, item)
     cursor:Show()
     UpdateItemTooltip(item)
 end
@@ -225,7 +227,7 @@ local function UpdateHint(key, target, point, relativePoint, x, size, alpha)
         hint.icon:SetAtlas(atlas)
         hint.atlas = atlas
     end
-    hint:SetAlpha(alpha or 1)
+    addon.SyncOverlayAlpha(hint, AuctionHouseFrame, target, alpha)
     hint:SetShown(atlas ~= nil)
 end
 

@@ -389,19 +389,18 @@ local function RefreshCount(map, zone, data)
         return
     end
     if not countLabel then
-        countLabel = CreateFrame("Frame", nil, UIParent)
+        countLabel = CreateFrame("Frame", nil, map)
         countLabel:EnableMouse(false)
         countLabel:SetFrameStrata("TOOLTIP")
         countLabel.text = countLabel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         countLabel.text:SetPoint("TOPLEFT")
         countLabel.text:SetJustifyH("LEFT")
     end
-    local uiScale = UIParent:GetEffectiveScale()
     local mapScale = map:GetEffectiveScale()
     local labelLeft = (scroll:GetLeft() or 0) * scroll:GetEffectiveScale() + 68 * mapScale
     local labelTop = scroll:GetTop()
     if not labelTop then return countLabel:Hide() end
-    -- Copy coordinate text geometry only; keep the overlay outside native layout.
+    -- Inherit map fades while keeping the screen anchor independent of native layout.
     local fontSource = GameFontHighlightSmall
     local textScale = mapScale
     for _, panel in ipairs(map.overlayFrames or {}) do
@@ -416,7 +415,7 @@ local function RefreshCount(map, zone, data)
             break
         end
     end
-    local scale = textScale / uiScale
+    local scale = textScale / mapScale
     local x = labelLeft / textScale
     local y = (labelTop * scroll:GetEffectiveScale() - 8 * mapScale) / textScale
     if not data.label then

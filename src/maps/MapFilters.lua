@@ -78,15 +78,16 @@ local driver = CreateFrame("Frame")
 local elapsed = 0
 driver:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
-    if elapsed < 0.1 then return end
-    elapsed = 0
     local map = WorldMapFrame
     local dropdown = map and map.WorldMapTrackingOptionsButton
     local menu = dropdown and dropdown.menu
-    if not menu or not map:IsShown() or not menu:IsShown() then
-        panel:Hide()
+    if not menu or not map:IsVisible() or not menu:IsVisible() then
+        if panel:IsShown() then panel:Hide() end
         return
     end
+    addon.SyncOverlayAlpha(panel, map, menu)
+    if elapsed < 0.1 then return end
+    elapsed = 0
     local left, bottom, width, height = menu:GetRect()
     if not left or not bottom or not width or not height then
         panel:Hide()

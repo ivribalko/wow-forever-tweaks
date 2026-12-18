@@ -105,6 +105,7 @@ local function InstallThresholdFilter(list)
         checkbox:SetFrameLevel(menu:GetFrameLevel() + 30)
         checkbox:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom + height)
         checkbox:SetChecked(ForeverTweaksRecipeThresholdsEnabled == true)
+        addon.SyncOverlayAlpha(checkbox, list, menu)
         checkbox:Show()
     end)
 end

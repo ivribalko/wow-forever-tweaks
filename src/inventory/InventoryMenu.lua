@@ -86,5 +86,6 @@ function addon.LayoutInventoryActions(menu, spellRow, autoSell)
     end
     if spellRow then Place(spellRow, below and autoSell and rowHeight or 0) end
     if autoSell then Place(autoSell, not below and spellRow and rowHeight or 0) end
+    addon.SyncOverlayAlpha(panel, ContainerFrameCombinedBags, menu)
     panel:Show()
 end
