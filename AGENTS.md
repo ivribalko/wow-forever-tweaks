@@ -105,16 +105,12 @@ The addon disables touchpad cursor control.
 | Switch wheels or auction tabs | **L1/R1** on the wheel or at the auction house |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
 | Cancel a wheel selection or assignment | **Circle** |
-| Tidy bags | **R3** with your bags focused |
-| Deposit a stack | **Square** with your bags focused and the bank open |
 | Toggle a gear favorite or auto-sale for an eligible non-gear item | **Triangle** in **Inventory → More** |
 | Disenchant gear or decipher a mage scroll | **Square** in **Inventory → More** when the action appears |
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
 | Switch chat channels and keep your draft | **D-pad Up/Down** |
 | Discard your draft | Use the game’s **Back** action in chat |
 | Reload the interface | Hold both bumpers and both triggers together |
-
-With **Fullscreen Menus** installed, focusing the bank panel changes **Square** to withdraw a stack and **R3** to tidy the active bank. Return to your bags to deposit or tidy bags.
 
 ## Getting started
 
@@ -149,6 +145,7 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 - When starting work, check the [latest stable QuestieDB Forever release](https://github.com/Questie/QuestieDB/releases/latest) against the [bundled version](vendor/QuestieDB/SOURCE.txt) if `.local/questiedb-checked` is missing or at least 48 hours old. Report available updates and touch the file after a successful check.
 - Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
+- Keep controller shortcuts for bag and bank cleanup, deposits, withdrawals, and player trades in Fullscreen Menus. Keep **Inventory → More** and auction shortcuts in Forever Tweaks.
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
 - Review gear and quest items by default. Report only actionable changes. Apply the [review criteria](Reference.md#gear-and-quest-reviews) to mage advice and BiS updates.
 - Check the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) before UI work and again if the first fix fails.
