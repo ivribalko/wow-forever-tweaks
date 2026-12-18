@@ -10,6 +10,7 @@ local lastRejectedOrder
 local worldReady = false
 local refreshGeneration = 0
 local restoreLocationWatches = true
+local manualQuest, manualComplete, selecting
 
 -- Copy location data without changing the map used by Blizzard's quest POIs.
 local function ReadZone()
@@ -264,6 +265,75 @@ end
 
 catalog.RefreshTracker = QueueSort
 
+-- QuestieDB points are representative spawns. Convert them to world yards
+-- so they can be compared with native squared distances on the same map.
+local function QuestDistance(id, map, player)
+    if C_QuestLog.GetDistanceSqToQuest then
+        local distance, sameContinent = C_QuestLog.GetDistanceSqToQuest(id)
+        if distance and distance >= 0 and sameContinent then return distance end
+    end
+    if not player then return end
+    local closest
+    for _, point in ipairs(catalog.Destinations(id)[map] or {}) do
+        local _, target = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(point.x, point.y))
+        if target then
+            local dx, dy = target.x - player.x, target.y - player.y
+            local distance = dx * dx + dy * dy
+            if not closest or distance < closest then closest = distance end
+        end
+    end
+    return closest
+end
+
+local function SelectClosestQuest()
+    if not worldReady or sorting or queued or InCombatLockdown() or UnitIsDeadOrGhost("player")
+        or (ForeverTweaksQuickMenuFrame and ForeverTweaksQuickMenuFrame:IsShown()) then return end
+    if C_SuperTrack.IsSuperTrackingAnything() and not C_SuperTrack.IsSuperTrackingQuest() then return end
+    local current = C_SuperTrack.GetSuperTrackedQuestID()
+    if manualQuest then
+        if current == manualQuest and C_QuestLog.IsOnQuest(current)
+            and (manualComplete or not C_QuestLog.IsComplete(current)) then return end
+        manualQuest = nil
+    end
+    local count = C_QuestLog.GetNumQuestWatches()
+    if count == 0 then return end
+    local map = C_Map.GetBestMapForUnit("player")
+    local position = map and C_Map.GetPlayerMapPosition(map, "player")
+    local player
+    if position then
+        local _, world = C_Map.GetWorldPosFromMapPos(map, position)
+        player = world
+    end
+    local best, nearest, currentDistance
+    for index = 1, count do
+        local id = C_QuestLog.GetQuestIDForQuestWatchIndex(index)
+        if id and C_QuestLog.IsOnQuest(id) then
+            local distance = QuestDistance(id, map, player)
+            if id == current then currentDistance = distance end
+            if distance and (not nearest or distance < nearest) then
+                best, nearest = id, distance
+            end
+        end
+    end
+    -- Require a 20% improvement in linear distance before switching.
+    if not best or best == current or (currentDistance and nearest >= currentDistance * 0.8 ^ 2) then return end
+    selecting = true
+    C_SuperTrack.SetSuperTrackedQuestID(best)
+    selecting = false
+end
+
+-- Observe the setter directly so a delayed tracking event cannot turn our
+-- own selection into a manual lock. Acceptance can also select a quest in
+-- the same frame, before or after our QUEST_ACCEPTED handler.
+local accepting
+hooksecurefunc(C_SuperTrack, "SetSuperTrackedQuestID", function(id)
+    if not worldReady or selecting or sorting or id == accepting then return end
+    manualQuest = id and id > 0 and id or nil
+    manualComplete = manualQuest and C_QuestLog.IsComplete(manualQuest)
+end)
+
+C_Timer.NewTicker(1, SelectClosestQuest)
+
 -- Zone changes also cause Blizzard to sort watches by its native criteria.
 hooksecurefunc(C_QuestLog, "SortQuestWatches", QueueSort)
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
@@ -273,6 +343,9 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event, questID)
+    if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
+        manualQuest = nil
+    end
     if event == "PLAYER_LEAVING_WORLD" then
         worldReady = false
         refreshGeneration = refreshGeneration + 1
@@ -292,6 +365,9 @@ events:SetScript("OnEvent", function(_, event, questID)
         end
         C_Timer.After(1, RefreshLoginLocation)
     elseif event == "QUEST_ACCEPTED" and questID then
+        accepting = questID
+        if manualQuest == questID then manualQuest = nil end
+        C_Timer.After(0, function() accepting = nil end)
         ForeverTweaksHiddenQuestWatches = ForeverTweaksHiddenQuestWatches or {}
         ForeverTweaksHiddenQuestWatches[questID] = true
     elseif event == "QUEST_REMOVED" then
