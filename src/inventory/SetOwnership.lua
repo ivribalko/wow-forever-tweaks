@@ -76,7 +76,7 @@ end)
 local function showCheck(index, tooltip, region)
     local mark = marks[index]
     if not mark then
-        mark = CreateFrame("Frame")
+        mark = CreateFrame("Frame", nil, tooltip)
         mark:EnableMouse(false)
         mark:SetFrameStrata("TOOLTIP")
         local icon = mark:CreateTexture(nil, "OVERLAY")
@@ -86,14 +86,15 @@ local function showCheck(index, tooltip, region)
     end
     local size = math.min(16, region:GetHeight() + 2)
     mark:SetSize(size, size)
-    mark:SetScale(tooltip:GetEffectiveScale())
-    mark:SetFrameLevel(tooltip:GetFrameLevel() + 5)
     if mark.row ~= region then
         mark:ClearAllPoints()
+        -- Pooled checks can move between reward and comparison tooltips.
+        -- Inherit opacity directly so R3 also hides checks after this update.
+        if mark:GetParent() ~= tooltip then mark:SetParent(tooltip) end
         mark:SetPoint("CENTER", region, "LEFT", 0, 0)
         mark.row = region
     end
-    mark:SetAlpha(tooltip:GetEffectiveAlpha())
+    mark:SetFrameLevel(tooltip:GetFrameLevel() + 5)
     mark:Show()
 end
 
