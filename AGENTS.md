@@ -112,6 +112,10 @@ The addon disables touchpad cursor control.
 | Discard your draft | Use the game’s **Back** action in chat |
 | Reload the interface | Hold both bumpers and both triggers together |
 
+## Recommended companion
+
+Try [Fullscreen Menus](https://www.curseforge.com/wow/addons/fullscreen-menus) for larger menus, gear previews, and controller shortcuts for managing bags and bank transfers. Both addons work independently.
+
 ## Getting started
 
 Extract both `ForeverTweaks` and `QuestieDB` from the CurseForge release ZIP into `Interface/AddOns` and enable both at character selection.
