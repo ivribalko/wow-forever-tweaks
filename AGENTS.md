@@ -102,15 +102,19 @@ The addon disables touchpad cursor control.
 | Action | Controls |
 | --- | --- |
 | Use a Quick Wheel slot | Hold **Share**, aim with the **right stick**, then release **Share** to use the last highlighted slot |
-| Switch wheels or auction tabs | **L1** or **R1** |
+| Switch wheels or auction tabs | **L1/R1** on the wheel or at the auction house |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
-| Cancel a wheel assignment | **Circle** |
-| Tidy bags | **R3** |
-| Deposit a stack | **Square** with the bank open |
+| Cancel a wheel selection or assignment | **Circle** |
+| Tidy bags | **R3** with your bags focused |
+| Deposit a stack | **Square** with your bags focused and the bank open |
+| Toggle a gear favorite or auto-sale for an eligible non-gear item | **Triangle** in **Inventory → More** |
+| Disenchant gear or decipher a mage scroll | **Square** in **Inventory → More** when the action appears |
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
 | Switch chat channels and keep your draft | **D-pad Up/Down** |
-| Discard your draft | **Back** |
+| Discard your draft | Use the game’s **Back** action in chat |
 | Reload the interface | Hold both bumpers and both triggers together |
+
+With **Fullscreen Menus** installed, focusing the bank panel changes **Square** to withdraw a stack and **R3** to tidy the active bank. Return to your bags to deposit or tidy bags.
 
 ## Getting started
 
