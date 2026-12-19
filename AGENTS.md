@@ -149,7 +149,6 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 
 - When starting work, check the [latest stable QuestieDB Forever release](https://github.com/Questie/QuestieDB/releases/latest) against the [bundled version](vendor/QuestieDB/SOURCE.txt) if `.local/questiedb-checked` is missing or at least 48 hours old. Report available updates and touch the file after a successful check.
 - Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
-- Before creating or pushing a release tag, fetch the current branch’s upstream and verify its tip matches local `HEAD` and the intended release commit. Stop if the upstream is missing, the fetch fails, or the commits differ.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
 - Keep controller shortcuts for bag and bank cleanup, deposits, withdrawals, and player trades in Fullscreen Menus. Keep **Inventory → More** and auction shortcuts in Forever Tweaks.
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
