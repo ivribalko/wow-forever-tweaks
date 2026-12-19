@@ -187,8 +187,11 @@ driver:SetScript("OnEvent", function(_, event)
     if #queue > 0 then C_Timer.After(0.1, function() SellNext(queue) end) end
 end)
 
+local expensiveItemPrice = 10000 -- 1 gold per item, in copper
+
 local function SavePriceDecision(id, link, vendor, auction)
-    local sell = (auction - vendor) * 5 <= vendor
+    local sell = vendor < expensiveItemPrice and auction < expensiveItemPrice
+        and (auction - vendor) * 5 <= vendor
     ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
     ForeverTweaksAutoSell[id] = sell
     if sell then

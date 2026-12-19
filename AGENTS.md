@@ -41,7 +41,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Compare prices with Auctionator
 
-- With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), automatically mark eligible consumables and reagents for sale when auction prices are at most 120% of vendor value. Chat shows newly marked items.
+- With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), automatically mark eligible consumables and reagents for sale when the auction price is at most 120% of vendor value and both prices are under 1 gold per item. Chat shows newly marked items.
 - On 8-hour listings, see a suggested higher price for 24 hours when the longer deposit costs at most 1 silver per stack and 1% of the buyout.
 
 ### Decide what to keep, craft, or sell
