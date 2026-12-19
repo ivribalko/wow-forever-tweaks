@@ -191,11 +191,21 @@ local function ReadWatches()
     return entries
 end
 
+local sortDeferred = false
+local function TrackerBusy()
+    -- Blizzard reinserts fading rows in their previous order. Moving watches
+    -- across a cached row can make the layout anchor it twice in one pass.
+    return (QuestObjectiveTracker and (QuestObjectiveTracker.numCachedBlocks or 0) > 0)
+        or (QuestFrame and QuestFrame:IsShown()) or (GossipFrame and GossipFrame:IsShown())
+end
+
 local function SortQuestWatches()
     queued = false
     if not worldReady or not IsLoggedIn() or InCombatLockdown() or sorting then
         return
     end
+    sortDeferred = TrackerBusy() or false
+    if sortDeferred then return end
     sorting = true
     FilterQuestWatches()
     sorting = false
@@ -351,7 +361,14 @@ hooksecurefunc(C_SuperTrack, "SetSuperTrackedQuestID", function(id)
     manualComplete = manualQuest and C_QuestLog.IsComplete(manualQuest)
 end)
 
-C_Timer.NewTicker(1, SelectClosestQuest)
+C_Timer.NewTicker(1, function()
+    if not worldReady or InCombatLockdown() or TrackerBusy() then return end
+    if sortDeferred then
+        QueueSort()
+    else
+        SelectClosestQuest()
+    end
+end)
 
 -- Zone changes also cause Blizzard to sort watches by its native criteria.
 hooksecurefunc(C_QuestLog, "SortQuestWatches", QueueSort)
