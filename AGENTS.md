@@ -77,6 +77,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 ### Keep the interface clear
 
 - Track earned and rested XP around your level. Hover for exact progress and your rested bonus.
+- Select **Show as Experience Bar** for a faction to replace the XP ring with reputation. Hover for your standing and progress, or clear the checkbox to return to XP.
 - Frames, cast bars, and action bars fade outside combat.
 - The addon requests longer camera and nameplate ranges and hides floating world text, beta feedback prompts, and quest surveys.
 - Reload the interface from below the minimap.

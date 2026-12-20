@@ -1,4 +1,4 @@
--- Trace earned and rested XP around the inside of the level badge rim.
+-- Trace watched reputation or earned and rested XP around the inside of the level badge rim.
 local xpFill
 local restedFill
 local levelCircle
@@ -13,9 +13,39 @@ local function HideXPTooltip()
     end
 end
 
+local function GetWatchedProgress()
+    local faction = C_Reputation.GetWatchedFactionData()
+    if not faction or faction.factionID == 0 or faction.name == "" then
+        return
+    end
+
+    -- Standing is cumulative and can be negative below Neutral.
+    local minimum = faction.currentReactionThreshold
+    local maximum = faction.nextReactionThreshold - minimum
+    if faction.reaction == MAX_REPUTATION_REACTION or maximum <= 0 then
+        return faction, 0, 0
+    end
+    return faction, faction.currentStanding - minimum, maximum
+end
+
 local function ShowXPTooltip()
+    if not xpMouseover:IsVisible() then
+        return
+    end
+    local faction, value, range = GetWatchedProgress()
+    if faction then
+        GameTooltip:SetOwner(xpMouseover, "ANCHOR_RIGHT")
+        GameTooltip_SetTitle(GameTooltip, faction.name)
+        GameTooltip_AddHighlightLine(GameTooltip, GetText("FACTION_STANDING_LABEL" .. faction.reaction, UnitSex("player")))
+        if range > 0 then
+            GameTooltip_AddHighlightLine(GameTooltip, REPUTATION_PROGRESS_FORMAT:format(
+                BreakUpLargeNumbers(value), BreakUpLargeNumbers(range)))
+        end
+        GameTooltip:Show()
+        return
+    end
     local maximum = UnitXPMax("player")
-    if not xpMouseover:IsVisible() or maximum <= 0 then
+    if maximum <= 0 then
         return
     end
     local current = UnitXP("player")
@@ -37,18 +67,27 @@ local function UpdatePlayerXP()
     if not xpFill then
         return
     end
+    local faction, value, range = GetWatchedProgress()
     local maximum = UnitXPMax("player")
-    if PlayerFrame.unit ~= "player" or not GameRulesUtil.CanShowExperienceBar() or maximum <= 0
-        or not levelCircle:IsShown() or not PlayerLevelText:IsShown() then
+    if PlayerFrame.unit ~= "player" or not levelCircle:IsShown() or not PlayerLevelText:IsShown()
+        or (not faction and (not GameRulesUtil.CanShowExperienceBar() or maximum <= 0)) then
         xpFill:Hide()
         restedFill:Hide()
         xpMouseover:Hide()
         return
     end
 
-    local progress = math.max(0, math.min(UnitXP("player") / maximum, 1))
-    local rested = math.max(0, math.min((GetXPExhaustion() or 0) / maximum, 1 - progress))
-    -- The blue sweep includes earned XP; the gold sweep covers that portion above it.
+    local progress, rested
+    if faction then
+        progress = range > 0 and math.max(0, math.min(value / range, 1)) or 1
+        rested = 0
+        xpFill:SetVertexColor(FACTION_BAR_COLORS[faction.reaction]:GetRGB())
+    else
+        progress = math.max(0, math.min(UnitXP("player") / maximum, 1))
+        rested = math.max(0, math.min((GetXPExhaustion() or 0) / maximum, 1 - progress))
+        xpFill:SetVertexColor(0.85, 0.58, 0.08)
+    end
+    -- The foreground sweep covers the earned portion of the blue rested sweep.
     xpSweep:SetFromPercent(progress)
     xpSweep:SetToPercent(progress)
     restedSweep:SetFromPercent(progress + rested)
@@ -62,14 +101,20 @@ local function UpdatePlayerXP()
 end
 
 -- Mask artwork without hooking Blizzard's bar-assignment or animation methods.
-local function HideOriginalXP(container)
-    local experience = StatusTrackingBarInfo.BarsEnum.Experience
-    local bar = container.bars and container.bars[experience]
+local function HideBar(container, index)
+    local bar = container.bars and container.bars[index]
     if bar then
         bar:SetAlpha(0)
         bar:EnableMouse(false)
     end
-    local alpha = container.shownBarIndex == experience and 0 or 1
+end
+
+local function HideOriginalBars(container)
+    local bars = StatusTrackingBarInfo.BarsEnum
+    HideBar(container, bars.Experience)
+    HideBar(container, bars.Reputation)
+    local shown = container.shownBarIndex
+    local alpha = (shown == bars.Experience or shown == bars.Reputation) and 0 or 1
     if container.BarFrameTexture then
         container.BarFrameTexture:SetAlpha(alpha)
     end
@@ -131,10 +176,10 @@ local function InitializePlayerXP()
         for _, container in ipairs(manager.barContainers) do
             if not hookedContainers[container] then
                 -- Native fades can switch bars and rebuild dividers while already shown.
-                container:HookScript("OnUpdate", HideOriginalXP)
+                container:HookScript("OnUpdate", HideOriginalBars)
                 hookedContainers[container] = true
             end
-            HideOriginalXP(container)
+            HideOriginalBars(container)
         end
     end
     UpdatePlayerXP()
@@ -145,6 +190,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_XP_UPDATE")
+events:RegisterEvent("UPDATE_FACTION")
 events:RegisterEvent("UPDATE_EXHAUSTION")
 events:RegisterEvent("PLAYER_UPDATE_RESTING")
 events:RegisterEvent("PLAYER_LEVEL_CHANGED")
