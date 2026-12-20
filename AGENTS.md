@@ -35,6 +35,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 ### Clear your bags and protect your gear
 
 - Equipped gear gets a favorite star. Favorites block auto-sale, disenchanting, and scroll deciphering through the addon.
+- At vendors, favorites appear dimmed with a bright star. Trying to sell one shows an error without a confirmation popup. Remove the star under **Inventory → More** before selling a favorite.
 - Under **Inventory → More**, cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for your next vendor visit. Unsellable and quest-marked items skip Junk.
 - Disenchant gear or decipher mage scrolls directly from **More**.
 - Buybacks stay in your bags for the rest of that vendor visit.

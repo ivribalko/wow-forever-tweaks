@@ -4,7 +4,32 @@ local driver = CreateFrame("Frame")
 addon.FavoriteAtlas = C_Texture.GetAtlasInfo("PetJournal-FavoritesIcon")
     and "PetJournal-FavoritesIcon" or "friendslist-favorite"
 local markers = {}
+local vendorShades = {}
 local visible = {}
+local blocked = {}
+
+local function RejectSale(button, mouseButton)
+    if mouseButton ~= "RightButton" or not blocked[button] or not MerchantFrame:IsVisible() then return end
+    local bag, slot = button:GetBagID(), button:GetID()
+    local id = C_Container.GetContainerItemID(bag, slot)
+    if id and addon.IsFavorite(addon.InventoryItemGUID(bag, slot), id) then
+        UIErrorsFrame:AddMessage("Cannot sell a favorite item.", 1, 0.1, 0.1)
+    end
+end
+
+-- Controller Sell simulates right-click. Suppress the native click before it
+-- can open a refund dialog, retaining the bag template's left-click handling.
+local function SetSaleBlocked(button, block)
+    if block == (blocked[button] == true) then return end
+    if InCombatLockdown() and button:IsProtected() then return end
+    if block then
+        button:RegisterForClicks("LeftButtonUp")
+        blocked[button] = true
+    else
+        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        blocked[button] = nil
+    end
+end
 
 -- Gear uses a unique copy key. Stackable goods keep their item-wide preference.
 function addon.IsFavorite(guid, id)
@@ -22,9 +47,14 @@ local function RememberSlot(slot)
     end
 end
 
+driver:RegisterEvent("MERCHANT_CLOSED")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
 driver:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 driver:SetScript("OnEvent", function(_, event, slot)
+    if event == "MERCHANT_CLOSED" then
+        for button in pairs(blocked) do SetSaleBlocked(button, false) end
+        return
+    end
     ForeverTweaksFavorites = ForeverTweaksFavorites or {}
     if event == "PLAYER_EQUIPMENT_CHANGED" then
         if slot >= 1 and slot <= 19 then RememberSlot(slot) end
@@ -33,12 +63,27 @@ driver:SetScript("OnEvent", function(_, event, slot)
     end
 end)
 
-local function Mark(button, location, id)
+local function Mark(button, location, id, atVendor)
     if not location or not C_Item.DoesItemExist(location) then return end
     local guid = C_Item.GetItemGUID(location)
     local favorite = addon.IsFavorite(guid, id)
     if not favorite and not addon.IsAutoSellMarked(id, guid) then return end
     local icon = button.icon or button.Icon or button
+    -- Native locks desaturate the icon. Shade it separately so the star stays
+    -- bright and clearing the shade preserves native search and lock effects.
+    if favorite and atVendor then
+        local shade = vendorShades[button]
+        if not shade then
+            shade = button:CreateTexture(nil, "ARTWORK", nil, 7)
+            shade:SetAllPoints(icon)
+            shade:SetColorTexture(0, 0, 0, 0.6)
+            vendorShades[button] = shade
+            button:HookScript("OnMouseDown", RejectSale)
+        end
+        SetSaleBlocked(button, true)
+        visible[shade] = true
+        shade:Show()
+    end
     -- Share one slot overlay so a protected favorite always takes priority.
     local marker = markers[button]
     if not marker then
@@ -59,23 +104,20 @@ end
 
 local function ScanBag(frame)
     if not frame or not frame:IsVisible() or not frame.Items then return end
+    local atVendor = MerchantFrame and MerchantFrame:IsVisible()
     for _, button in pairs(frame.Items) do
         if button:IsVisible() then
             local bag, slot = button:GetBagID(), button:GetID()
             if bag and bag >= 0 and bag <= (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS)
                 and slot and slot > 0 then
                 local id = C_Container.GetContainerItemID(bag, slot)
-                if id then Mark(button, ItemLocation:CreateFromBagAndSlot(bag, slot), id) end
+                if id then Mark(button, ItemLocation:CreateFromBagAndSlot(bag, slot), id, atVendor) end
             end
         end
     end
 end
 
-local elapsed = 0
-driver:SetScript("OnUpdate", function(_, delta)
-    elapsed = elapsed + delta
-    if elapsed < 0.1 then return end
-    elapsed = 0
+function addon.RefreshInventoryMarks()
     wipe(visible)
     if UIParent:IsVisible() and ForeverTweaksFavorites then
         if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
@@ -90,7 +132,21 @@ driver:SetScript("OnUpdate", function(_, delta)
             end
         end
     end
+    for button, shade in pairs(vendorShades) do
+        if not visible[shade] then
+            SetSaleBlocked(button, false)
+            shade:Hide()
+        end
+    end
     for _, marker in pairs(markers) do
         if not visible[marker] then marker:Hide() end
     end
+end
+
+local elapsed = 0
+driver:SetScript("OnUpdate", function(_, delta)
+    elapsed = elapsed + delta
+    if elapsed < 0.1 then return end
+    elapsed = 0
+    addon.RefreshInventoryMarks()
 end)
