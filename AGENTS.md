@@ -29,42 +29,46 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Hover over either quest filter for its icon key.
 - The map hides accepted quests, completed quests, locked follow-ups, and quests with a known minimum reputation you haven’t reached.
 - Enable **Include Other Quests** for PvP, professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
-- Show your faction’s **Flight Points**. Dim icons mark undiscovered stops.
+- Show your faction’s **Flight Points**. Dim icons mark undiscovered stops. Hover for the stop name and discovery status.
 - Enable **Dungeon Entrances** for dungeons and raids. Hover over an entrance for its name and available directions.
 
 ### Clear your bags and protect your gear
 
 - Equipped gear gets a favorite star. Favorites block auto-sale, disenchanting, and scroll deciphering through the addon.
 - At vendors, favorites appear dimmed with a bright star. Trying to sell one shows an error without a confirmation popup. Remove the star under **Inventory → More** before selling a favorite.
-- Under **Inventory → More**, cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for your next vendor visit. Unsellable and quest-marked items skip Junk.
+- Under **Inventory → More**, cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for automatic sale at your next vendor visit. Unsellable and quest-marked items skip Junk.
 - Disenchant gear or decipher mage scrolls directly from **More**.
-- Buybacks stay in your bags for the rest of that vendor visit.
+- Mark individual gear copies or all matching stacks of other items. Manual choices take priority over auction prices.
+- Favorite stars and junk coins appear in bags and bank tabs. Buybacks stay in your bags for the rest of that vendor visit.
 
 ### Compare prices with Auctionator
 
-- Hide the selected item tooltip to see prices and respond to posting warnings with your controller.
+- Switch auction tabs, browse the selling grid, hide item tooltips, post items, and respond to posting warnings with your controller.
+- Pause on an item to look up its price. After a confirmed post, the controller selection advances to the next visible item when available.
 - With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), automatically mark eligible consumables and reagents for sale when the auction price is at most 120% of vendor value and both prices are under 1 gold per item. Chat shows newly marked items.
 - On 8-hour listings, see a suggested higher price for 24 hours when the longer deposit costs at most 1 silver per stack and 1% of the buyout.
 
 ### Decide what to keep, craft, or sell
 
 - Look for the gold coin on the reward choices worth the most at a vendor when turning in a quest.
-- Compare loot rolls and crafted gear with what you have equipped. **BiS** highlights mage gear and alternatives for all three specs.
+- Compare loot rolls and crafted gear with what you have equipped.
+- **BiS** marks recommended mage gear and alternatives for all three specs. Look for it on your character, in bags and banks, and when looting, choosing rewards, shopping, trading, or checking mail.
 - Hover over nearby players in your faction to see their average equipped item level.
-- Check tooltips for stack limits, totals across bags and banks, and set pieces you already own.
-- Enable **Recipe Skill Thresholds** to see when Tailoring and Enchanting recipes change difficulty.
+- Check **Have/Stack** for your total across bags, personal bank, and account bank alongside the stack limit. Checkmarks identify set pieces you own, including equipped gear.
+- Enable **Recipe Skill Thresholds** to see when Tailoring and Enchanting recipes turn yellow, green, and grey.
 - Check camp tooltips for buff durations and conflicts.
-- Review saved gear, inventory, talents, and quest progress later.
+- Review saved snapshots of gear, bags, bank tabs, talents, quest objectives, quest items, and completed quests offline.
 
 ### Keep track of combat and buffs
 
-- Compare your threat with the highest reported threat around the target’s level. Watch the target portrait for damage, misses, parries, and signs of immunity.
+- The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
+- Watch the target portrait for damage, healing, misses, blocks, resists, and parries. Hover over nearby icons to identify active protections or a recent immunity.
 - Check food, elixir, and weapon oil timers in your bags and on action bars.
-- See compact cooldowns on action bars.
+- See compact cooldowns on action bars, controller buttons, and flyouts.
 
 ### Automate spells and macros
 
-- Keep action bar spells and recognized macro casts at the highest learned rank.
+- Keep action bar spells at the highest learned rank. The addon also removes explicit ranks from recognized spells in character and account macros, including cast sequences and tooltip commands.
 - Outside combat, the addon replaces eligible harmful spells on your action bars with attack macros.
 - Attack macros select a living enemy when needed and start autoattacks in combat. Use `/ftattack restore` to return unedited generated actions to spells. Resume conversion with `/ftattack on`.
 - Edit the shared **Target** macro to find a unit by name and mark it with a skull.
@@ -72,36 +76,34 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Follow chat with less clutter
 
-- Follow group messages in the **Instance** tab and copy web links from chat.
-- The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Recent messages and whisper tabs survive a reload.
+- Follow party, raid, and instance messages, including raid warnings, in the **Instance** tab. Click web addresses to copy them.
+- The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Reloading restores whisper tabs and up to 120 recent messages per saved chat window.
+- Focus chat with the controller to expand it. Outside combat, preview and switch channels without losing your draft. Use **Back** to discard it.
 
 ### Keep the interface clear
 
 - Track earned and rested XP around your level. Hover for exact progress and your rested bonus.
 - Select **Show as Experience Bar** for a faction to replace the XP ring with reputation. Hover for your standing and progress, or clear the checkbox to return to XP.
-- Frames, cast bars, and action bars fade outside combat.
+- Player and target frames, cast bars, the controller action bar, and cooldown displays fade outside combat.
 - The addon requests longer camera and nameplate ranges and hides floating world text, beta feedback prompts, and quest surveys.
-- Reload the interface from below the minimap.
+- Reload the interface from below the minimap or hold both controller bumpers and triggers together.
 
-## Controller features
+### Use Quick Wheels
 
-### Quick Wheels
-
-- Assign items, spells, and macros to three wheels per character. Check a slot’s tooltip before using it.
-- Use your tracked quest item without searching your bags or updating a shortcut.
-- Check cooldowns, buff timers, remaining uses, and reagent counts before choosing a slot.
-- Choose gear to enchant directly from the wheel. Mages start with travel spells on the right wheel.
+- Assign, move, or remove items, spells, and macros across three eight-slot wheels per character. Edit shortcuts outside combat.
+- Hold **Share** to use the wheels, including in combat. Outside combat, use `/ftquick` to open or close the wheel and click slots with the mouse.
+- The bottom slot on the center wheel follows your tracked quest item. It updates outside combat.
+- Check slot tooltips, cooldowns, buff timers, remaining uses, and reagent counts before choosing a slot.
+- Choose gear to enchant directly from the wheel. Mages start with teleports and portals on the right wheel.
 - **Leave Party** on the left wheel leaves the group immediately without confirmation.
 
-### Movement and menus
+### Move and navigate with a controller
 
 - Turn with the camera while moving or using autorun.
 - Read tooltips in controller menus and inspect buffs manually without automatic popups.
-- Expand chat by focusing it with the controller.
+- The addon disables touchpad cursor control and faction colors on the controller. It sets the mouse and controller input overlap to zero.
 
 ## Controller controls
-
-The addon disables touchpad cursor control.
 
 | Action | Controls |
 | --- | --- |
@@ -152,6 +154,7 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 
 ## Repository Rules
 
+- List every user-facing feature in the README’s grouped **Features** section. Update it whenever a feature is added, changed, or removed.
 - When starting work, check the [latest stable QuestieDB Forever release](https://github.com/Questie/QuestieDB/releases/latest) against the [bundled version](vendor/QuestieDB/SOURCE.txt) if `.local/questiedb-checked` is missing or at least 48 hours old. Report available updates and touch the file after a successful check.
 - Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
