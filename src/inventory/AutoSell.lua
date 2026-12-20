@@ -78,10 +78,15 @@ local function RefreshVendorLocks()
     addon.RefreshInventoryMarks()
 end
 
+local function NextMark(c, info)
+    if addon.IsFavorite(c.guid, c.id) then return false, false end
+    if not Marked(c.id, c.guid) and Sellable(c.bag, c.slot, info) then return false, true end
+    return true, false
+end
+
 local markIcon
-local function UpdateLabel(c)
-    local favorite = addon.IsFavorite(c.guid, c.id)
-    local junk = Marked(c.id, c.guid)
+local function UpdateLabel(c, info)
+    local favorite, junk = NextMark(c, info)
     markIcon:SetShown(favorite or junk or false)
     if favorite or junk then
         markIcon:SetAtlas(favorite and addon.FavoriteAtlas or "bags-junkcoin")
@@ -89,7 +94,7 @@ local function UpdateLabel(c)
     end
     label:ClearAllPoints()
     label:SetPoint("LEFT", (favorite or junk) and markIcon or icon, "RIGHT", 5, 0)
-    label:SetText(favorite and "Favorite" or junk and "Junk (Auto-Sell)" or "Unmarked")
+    label:SetText(favorite and "Set as Favorite" or junk and "Set as Junk (Auto-Sell)" or "Remove Favorite")
 end
 
 local function Toggle(self, button)
@@ -105,12 +110,11 @@ local function Toggle(self, button)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
     if info.isLocked and not vendorLocks[c.guid] then return end
     local key = c.gear and c.guid or c.id
-    local favorite = addon.IsFavorite(c.guid, c.id)
-    local junk = not favorite and not Marked(c.id, c.guid) and Sellable(c.bag, c.slot, info)
+    local favorite, junk = NextMark(c, info)
     ForeverTweaksFavorites = ForeverTweaksFavorites or {}
     ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
     -- False preserves explicit opt-outs from automatic favorites and price decisions.
-    ForeverTweaksFavorites[key] = not favorite and not junk
+    ForeverTweaksFavorites[key] = favorite
     if c.gear then
         -- Equipping junk should promote it to a protected favorite.
         if junk then ForeverTweaksFavorites[key] = nil end
@@ -119,7 +123,7 @@ local function Toggle(self, button)
         ForeverTweaksAutoSell[key] = junk or false
     end
     RefreshVendorLocks()
-    UpdateLabel(c)
+    UpdateLabel(c, info)
 end
 
 local function Initialize()
@@ -156,7 +160,7 @@ local function Display(menu)
     local guid = addon.InventoryItemGUID(bag, slot)
     if not guid or (info.isLocked and not vendorLocks[guid]) then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
-    UpdateLabel(context)
+    UpdateLabel(context, info)
     local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
     if atlas then icon:SetAtlas(atlas) end
     row.minWidth = label:GetStringWidth() + 47 + (markIcon:IsShown() and 21 or 0)

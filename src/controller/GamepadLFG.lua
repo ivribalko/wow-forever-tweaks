@@ -7,12 +7,10 @@ owner:SetAttribute("_onstate-combat", [[
 RegisterStateDriver(owner, "combat", "[combat] combat; peace")
 
 local function CreateHint()
-    local hint = CreateFrame("Frame", nil, UIParent)
-    hint:SetSize(18, 18)
+    local hint = CreateFrame("Frame", nil, UIParent, "InputIconTextureFrameTemplate")
+    hint:SetInputKey("PAD3")
     hint:SetFrameStrata("TOOLTIP")
     hint:Hide()
-    hint.icon = hint:CreateTexture(nil, "ARTWORK")
-    hint.icon:SetAllPoints()
     return hint
 end
 
@@ -81,8 +79,8 @@ proxy:SetScript("PostClick", function(self)
     if not InCombatLockdown() then self:SetAttribute("clickbutton", nil) end
 end)
 
-local function UpdateHint(hint, target, atlas, opacity)
-    if not target or not atlas then
+local function UpdateHint(hint, target, opacity)
+    if not target then
         hint:Hide()
         return
     end
@@ -90,14 +88,10 @@ local function UpdateHint(hint, target, atlas, opacity)
         hint.target = target
         hint:ClearAllPoints()
         if hint == postHint then
-            hint:SetPoint("LEFT", target, "LEFT", 5, 0)
+            hint:SetPoint("LEFT", target, "LEFT", 2, 0)
         else
-            hint:SetPoint("RIGHT", target, "RIGHT", -5, 0)
+            hint:SetPoint("RIGHT", target, "RIGHT", -2, 0)
         end
-    end
-    if atlas ~= hint.atlas then
-        hint.icon:SetAtlas(atlas)
-        hint.atlas = atlas
     end
     addon.SyncOverlayAlpha(hint, LFGListingFrame, target, opacity)
     hint:Show()
@@ -111,9 +105,8 @@ local function UpdateHints(active)
         styleHint:Hide()
         return
     end
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture("PAD3")
-    UpdateHint(postHint, post:GetText() == LFG_POST_GROUP_SOLO and post, atlas, active == post and 1 or 0.55)
-    UpdateHint(styleHint, active ~= post and active, atlas, 1)
+    UpdateHint(postHint, post:GetText() == LFG_POST_GROUP_SOLO and post, active == post and 1 or 0.55)
+    UpdateHint(styleHint, active ~= post and active, 1)
 end
 
 local bound
