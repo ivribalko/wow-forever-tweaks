@@ -34,13 +34,14 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Clear your bags and protect your gear
 
-- Equipped gear gets a favorite star that protects it from sales and disenchanting through the addon. Change favorites for each copy under **Inventory → More**.
-- Mark non-gear items for automatic sale under **More**. A grey coin shows what will sell at your next vendor visit. Quest markers and yellow quest borders block sales.
+- Equipped gear gets a favorite star. Favorites block auto-sale, disenchanting, and scroll deciphering through the addon.
+- Under **Inventory → More**, cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for your next vendor visit. Unsellable and quest-marked items skip Junk.
 - Disenchant gear or decipher mage scrolls directly from **More**.
 - Buybacks stay in your bags for the rest of that vendor visit.
 
 ### Compare prices with Auctionator
 
+- Hide the selected item tooltip to see prices and respond to posting warnings with your controller.
 - With [Auctionator](https://www.curseforge.com/wow/addons/auctionator), automatically mark eligible consumables and reagents for sale when the auction price is at most 120% of vendor value and both prices are under 1 gold per item. Chat shows newly marked items.
 - On 8-hour listings, see a suggested higher price for 24 hours when the longer deposit costs at most 1 silver per stack and 1% of the buyout.
 
@@ -106,9 +107,11 @@ The addon disables touchpad cursor control.
 | Switch wheels or auction tabs | **L1/R1** on the wheel or at the auction house |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
 | Cancel a wheel selection or assignment | **Circle** |
-| Toggle a gear favorite or auto-sale for an eligible non-gear item | **Triangle** in **Inventory → More** |
-| Disenchant gear or decipher a mage scroll | **Square** in **Inventory → More** when the action appears |
+| Cycle item marks for one gear copy or all matching non-gear stacks | **Square** in **Inventory → More** |
+| Disenchant gear or decipher a mage scroll | **Triangle** in **Inventory → More** when the action appears |
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
+| Accept or cancel an Auctionator posting warning | **Cross** to accept, **Circle** to cancel |
+| Toggle selected item tooltips in Auctionator | **R3** on the **Selling** tab |
 | Switch chat channels and keep your draft | **D-pad Up/Down** |
 | Discard your draft | Use the game’s **Back** action in chat |
 | Reload the interface | Hold both bumpers and both triggers together |

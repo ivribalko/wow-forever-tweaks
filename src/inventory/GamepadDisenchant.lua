@@ -90,7 +90,7 @@ local function Initialize()
             ClearAction()
             self:Hide()
         end
-        -- Native dismissal and focus restoration stay entirely native. Square
+        -- Native dismissal and focus restoration stay entirely native. Triangle
         -- leaves More open; the user can close it with the normal Back action.
     end)
     action:Hide()
@@ -115,7 +115,7 @@ function addon.RefreshDisenchant(menu)
         return
     end
     action.minWidth = label:GetStringWidth() + 47
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
+    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
     if atlas then icon:SetAtlas(atlas) end
     local enabled = CanDisenchant(context)
     action:SetAlpha(enabled and 1 or 0.4)
@@ -125,7 +125,7 @@ function addon.RefreshDisenchant(menu)
         action:SetAttribute("target-bag", context.bag)
         action:SetAttribute("target-slot", context.slot)
         if MenuHasFocus(menu) then
-            SecureHandlerExecute(action, [[self:SetBindingClick(true, "PAD3", "ForeverTweaksDisenchant", "Gamepad")]])
+            SecureHandlerExecute(action, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksDisenchant", "Gamepad")]])
         else
             SecureHandlerExecute(action, [[self:ClearBindings()]])
         end
@@ -160,7 +160,7 @@ local function CaptureVisibility()
         "rowY=" .. tostring(action and action:GetBottom()),
         "used=" .. tostring(context and context.used or false),
         "eligible=" .. tostring(CanDisenchant(context) or false),
-        "square=" .. tostring(GetBindingAction("PAD3", true)),
+        "triangle=" .. tostring(GetBindingAction("PAD4", true)),
     }, "; ")
     if state == diagnosticState then return end
     diagnosticState = state

@@ -6,13 +6,10 @@ addon.FavoriteAtlas = C_Texture.GetAtlasInfo("PetJournal-FavoritesIcon")
 local markers = {}
 local visible = {}
 
-function addon.IsFavorite(guid)
-    return guid and ForeverTweaksFavorites and ForeverTweaksFavorites[guid] == true
-end
-
-function addon.ToggleFavorite(guid)
-    ForeverTweaksFavorites = ForeverTweaksFavorites or {}
-    ForeverTweaksFavorites[guid] = not addon.IsFavorite(guid)
+-- Gear uses a unique copy key. Stackable goods keep their item-wide preference.
+function addon.IsFavorite(guid, id)
+    local favorites = ForeverTweaksFavorites
+    return favorites and (favorites[guid] == true or favorites[id] == true)
 end
 
 local function RememberSlot(slot)
@@ -20,6 +17,7 @@ local function RememberSlot(slot)
     if not C_Item.DoesItemExist(location) then return end
     local guid = C_Item.GetItemGUID(location)
     if guid and ForeverTweaksFavorites[guid] == nil then
+        if ForeverTweaksAutoSell then ForeverTweaksAutoSell[guid] = nil end
         ForeverTweaksFavorites[guid] = true
     end
 end
@@ -37,8 +35,9 @@ end)
 
 local function Mark(button, location, id)
     if not location or not C_Item.DoesItemExist(location) then return end
-    local favorite = addon.IsFavorite(C_Item.GetItemGUID(location))
-    if not favorite and not addon.IsAutoSellMarked(id) then return end
+    local guid = C_Item.GetItemGUID(location)
+    local favorite = addon.IsFavorite(guid, id)
+    if not favorite and not addon.IsAutoSellMarked(id, guid) then return end
     local icon = button.icon or button.Icon or button
     -- Share one slot overlay so a protected favorite always takes priority.
     local marker = markers[button]

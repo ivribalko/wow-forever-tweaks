@@ -15,8 +15,9 @@ local function AuctionPrice(id)
     if ok and type(price) == "number" and price > 0 then return price end
 end
 
-local function Marked(id)
-    return ForeverTweaksAutoSell and ForeverTweaksAutoSell[id] == true
+local function Marked(id, guid)
+    local sales = ForeverTweaksAutoSell
+    return sales and (sales[guid] == true or (sales[id] == true and not C_Item.IsEquippableItem(id)))
 end
 
 addon.IsAutoSellMarked = Marked
@@ -34,27 +35,25 @@ local function PickupEligible(bag, slot, info)
     local name, link, _, _, _, _, _, _, _, _, vendor, class, _, _, _, _, reagent =
         C_Item.GetItemInfo(info.hyperlink or info.itemID)
     local eligible = class == Enum.ItemClass.Consumable or class == Enum.ItemClass.Reagent or reagent
-    return eligible and class ~= Enum.ItemClass.Questitem and Sellable(bag, slot, info), name, link, vendor
+    return eligible and not C_Item.IsEquippableItem(info.itemID) and class ~= Enum.ItemClass.Questitem and Sellable(bag, slot, info), name, link, vendor
 end
 
 local function Busy()
     return InCombatLockdown() or GetCursorInfo() or SpellIsTargeting()
 end
 
-local favoriteStar
-local function UpdateLabel(id)
-    favoriteStar:SetShown(context.gear)
-    label:ClearAllPoints()
-    label:SetPoint("LEFT", context.gear and favoriteStar or icon, "RIGHT", context.gear and 1 or 5, 0)
-    if context.gear then
-        local active = addon.IsFavorite(context.guid)
-        favoriteStar:SetDesaturated(not active)
-        local shade = active and 1 or 0.7
-        favoriteStar:SetVertexColor(shade, shade, shade)
-        label:SetText("Favorite")
-        return
+local markIcon
+local function UpdateLabel(c)
+    local favorite = addon.IsFavorite(c.guid, c.id)
+    local junk = Marked(c.id, c.guid)
+    markIcon:SetShown(favorite or junk or false)
+    if favorite or junk then
+        markIcon:SetAtlas(favorite and addon.FavoriteAtlas or "bags-junkcoin")
+        markIcon:SetDesaturated(not favorite)
     end
-    label:SetText(Marked(id) and "Always Auto-Sell: |cff40ff40On|r" or "Always Auto-Sell: Off")
+    label:ClearAllPoints()
+    label:SetPoint("LEFT", (favorite or junk) and markIcon or icon, "RIGHT", 5, 0)
+    label:SetText(favorite and "Favorite" or junk and "Junk (Auto-Sell)" or "Unmarked")
 end
 
 local function Toggle(self, button)
@@ -68,16 +67,22 @@ local function Toggle(self, button)
     if menu and menu:GetOwnerRegion() ~= c.owner then return end
     local info = C_Container.GetContainerItemInfo(c.bag, c.slot)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
+    if info.isLocked then return end
+    local key = c.gear and c.guid or c.id
+    local favorite = addon.IsFavorite(c.guid, c.id)
+    local junk = not favorite and not Marked(c.id, c.guid) and Sellable(c.bag, c.slot, info)
+    ForeverTweaksFavorites = ForeverTweaksFavorites or {}
+    ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
+    -- False preserves explicit opt-outs from automatic favorites and price decisions.
+    ForeverTweaksFavorites[key] = not favorite and not junk
     if c.gear then
-        if info.isLocked then return end
-        addon.ToggleFavorite(c.guid)
-    elseif Marked(c.id) then
-        ForeverTweaksAutoSell[c.id] = false
-    elseif Sellable(c.bag, c.slot, info) then
-        ForeverTweaksAutoSell = ForeverTweaksAutoSell or {}
-        ForeverTweaksAutoSell[c.id] = true
+        -- Equipping junk should promote it to a protected favorite.
+        if junk then ForeverTweaksFavorites[key] = nil end
+        ForeverTweaksAutoSell[key] = junk or nil
+    else
+        ForeverTweaksAutoSell[key] = junk or false
     end
-    UpdateLabel(c.id)
+    UpdateLabel(c)
 end
 
 local function Initialize()
@@ -87,10 +92,10 @@ local function Initialize()
     icon:SetSize(20, 20)
     icon:SetPoint("LEFT", 2, 0)
     label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    favoriteStar = row:CreateTexture(nil, "ARTWORK")
-    favoriteStar:SetAtlas(addon.FavoriteAtlas)
-    favoriteStar:SetSize(20, 20)
-    favoriteStar:SetPoint("LEFT", icon, "RIGHT", 1, 0)
+    markIcon = row:CreateTexture(nil, "ARTWORK")
+    markIcon:SetAtlas(addon.FavoriteAtlas)
+    markIcon:SetSize(20, 20)
+    markIcon:SetPoint("LEFT", icon, "RIGHT", 1, 0)
     row:RegisterForClicks("AnyDown")
     row:SetScript("OnClick", Toggle)
     row:SetAttribute("_onstate-combat", [[
@@ -111,14 +116,13 @@ local function Display(menu)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or not info.itemID or info.isLocked then return end
     local gear = C_Item.IsEquippableItem(info.itemID)
-    if not gear and not Marked(info.itemID) and not Sellable(bag, slot, info) then return end
     local guid = addon.InventoryItemGUID(bag, slot)
     if not guid then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
-    UpdateLabel(info.itemID)
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
+    UpdateLabel(context)
+    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
     if atlas then icon:SetAtlas(atlas) end
-    row.minWidth = label:GetStringWidth() + 47 + (gear and 17 or 0)
+    row.minWidth = label:GetStringWidth() + 47 + (markIcon:IsShown() and 21 or 0)
     row:Show()
     return true
 end
@@ -140,7 +144,7 @@ driver:SetScript("OnUpdate", function()
     addon.LayoutInventoryActions(menu, disenchant or comprehend, context and row)
     local focused = context and addon.InventoryMenuHasFocus(menu)
     if focused and not bound then
-        SecureHandlerExecute(row, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksAutoSellToggle", "Gamepad")]])
+        SecureHandlerExecute(row, [[self:SetBindingClick(true, "PAD3", "ForeverTweaksAutoSellToggle", "Gamepad")]])
         bound = true
     elseif bound and not focused then
         SecureHandlerExecute(row, [[self:ClearBindings()]])
@@ -155,9 +159,9 @@ local function SellNext(queue)
     while #queue > 0 do
         local item = table.remove(queue)
         local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
-        if info and info.itemID == item.id and Marked(item.id)
+        if info and info.itemID == item.id and Marked(item.id, item.guid)
             and addon.InventoryItemGUID(item.bag, item.slot) == item.guid
-            and not addon.IsFavorite(item.guid)
+            and not addon.IsFavorite(item.guid, item.id)
             and Sellable(item.bag, item.slot, info) then
             C_Container.UseContainerItem(item.bag, item.slot)
             if #queue > 0 then C_Timer.After(0.2, function() SellNext(queue) end) end
@@ -176,9 +180,9 @@ driver:SetScript("OnEvent", function(_, event)
     for bag = 0, lastBag do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and Marked(info.itemID) then
+            if info then
                 local guid = addon.InventoryItemGUID(bag, slot)
-                if guid then
+                if guid and Marked(info.itemID, guid) then
                     queue[#queue + 1] = { bag = bag, slot = slot, id = info.itemID, guid = guid }
                 end
             end

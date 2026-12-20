@@ -9,8 +9,20 @@ RegisterStateDriver(owner, "combat", "[combat] combat; peace")
 local function AuctionActive()
     if not AuctionHouseFrame or not AuctionHouseFrame:IsVisible()
         or InCombatLockdown() or not C_GamePad.IsEnabled()
-        or GetCursorInfo() or (GamepadSharedUtility and GamepadSharedUtility.IsSuspendFooterShown())
-        or StaticPopup_IsAnyDialogShown() then return false end
+        or GetCursorInfo() then return false end
+
+    if StaticPopup_IsAnyDialogShown() then
+        local names = Auctionator and Auctionator.Constants and Auctionator.Constants.DialogNames
+        if names and AuctionatorSellingFrame and AuctionatorSellingFrame:IsVisible() and not GetCurrentKeyBoardFocus() then
+            local dialog = StaticPopup_FindVisible(names.SellingConfirmPost)
+            if dialog then return false, dialog:GetButton1(), dialog:GetButton2() end
+            -- The three-button warning puts Skip between Accept and Cancel.
+            dialog = StaticPopup_FindVisible(names.SellingConfirmPostSkip)
+            if dialog then return false, dialog:GetButton1(), dialog:GetButton(3) end
+        end
+        return false
+    end
+    if GamepadSharedUtility and GamepadSharedUtility.IsSuspendFooterShown() then return false end
 
     -- Shopping can focus its search box automatically. Keep shoulders available there.
     local focus = GetCurrentKeyBoardFocus()
@@ -66,12 +78,12 @@ local function FindItem(view, key)
 end
 
 -- Use the native Smart Navigation artwork without registering pooled auction buttons.
-local cursor
+local cursor, tooltipsHidden
 
 local function UpdateItemTooltip(item)
     local link = item and item.itemInfo and item.itemInfo.itemLink
     local owned = GameTooltip:IsOwned(cursor)
-    if not link then
+    if tooltipsHidden or not link then
         if owned then GameTooltip:Hide() end
         cursor.tooltipLink = nil
         return
@@ -180,11 +192,19 @@ local function MoveItem(key)
 end
 
 local function Activate(key)
-    if not AuctionActive() then return end
+    local active, accept, cancel = AuctionActive()
+    if accept then
+        local button = key == "PAD1" and accept or key == "PAD2" and cancel
+        if button and button:IsVisible() and button:IsEnabled() then button:Click("LeftButton") end
+        return
+    end
+    if not active or key == "PAD1" or key == "PAD2" then return end
     if key == "PADLSHOULDER" or key == "PADRSHOULDER" then
         ChangeTab(key == "PADLSHOULDER" and -1 or 1)
     elseif Selling() then
-        if key == "PAD3" then
+        if key == "PADRSTICK" then
+            tooltipsHidden = not tooltipsHidden
+        elseif key == "PAD3" then
             local post = AuctionatorPostButton
             if not preview and post and post:IsVisible() and post:IsEnabled() then post:Click("LeftButton") end
         else
@@ -193,11 +213,37 @@ local function Activate(key)
     end
 end
 
-local keys = { "PADLSHOULDER", "PADRSHOULDER", "PADDLEFT", "PADDRIGHT", "PADDUP", "PADDDOWN", "PAD3" }
-for _, key in ipairs(keys) do
+local tabs = { "PADLSHOULDER", "PADRSHOULDER" }
+local sellingKeys = { tabs[1], tabs[2], "PADDLEFT", "PADDRIGHT", "PADDUP", "PADDDOWN", "PAD3", "PADRSTICK" }
+local confirmKeys = { "PAD1", "PAD2" }
+local noKeys = {}
+local function CreateShortcut(key)
     local button = CreateFrame("Button", "ForeverTweaksAuction" .. key, UIParent)
     button:RegisterForClicks("AnyDown")
     button:SetScript("OnClick", function() Activate(key) end)
+end
+
+for _, key in ipairs(sellingKeys) do CreateShortcut(key) end
+for _, key in ipairs(confirmKeys) do CreateShortcut(key) end
+
+local tooltipPanel
+local function UpdateTooltipPanel(selling)
+    if selling and not tooltipPanel then
+        local host = CreateFrame("Frame", nil, UIParent)
+        host:SetFrameStrata("DIALOG")
+        host:SetAllPoints()
+        tooltipPanel = InputPromptLegends.CreateInputLegend(host, "tooltipLegend")
+        tooltipPanel:SetPoint("BOTTOMRIGHT", host, -24, 24)
+        local container = tooltipPanel.promptContainerFrame
+        local prompt = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
+        local padding, iconSize = 10, 24
+        prompt:SetPoint("TOPLEFT", container, "TOPLEFT", padding, -padding)
+        prompt:SetPromptInputIconKey(1, GAMEPAD_STICK_RIGHT_PRESS)
+        prompt:SetPromptText("Tooltips")
+        tooltipPanel:SetSize(prompt:GetWidth() + 2 * padding, iconSize + 2 * padding)
+        container:SetSize(tooltipPanel:GetSize())
+    end
+    if tooltipPanel then tooltipPanel:SetShown(selling) end
 end
 
 local hints = {}
@@ -341,21 +387,24 @@ end
 
 local function Refresh()
     UpdateSaleHint()
-    local active = AuctionActive()
+    local active, accept, cancel = AuctionActive()
     local selling = active and Selling()
-    local count = selling and #keys or active and 2 or 0
+    local keys = accept and confirmKeys or selling and sellingKeys or active and tabs or noKeys
     if InCombatLockdown() then
         bound = nil
-    elseif bound ~= count then
+    elseif bound ~= keys then
         owner:Execute("self:ClearBindings()")
-        for i = 1, count do
+        for i = 1, #keys do
             owner:Execute(string.format("self:SetBindingClick(true, %q, %q, 'LeftButton')",
                 keys[i], "ForeverTweaksAuction" .. keys[i]))
         end
-        bound = count
+        bound = keys
     end
 
     UpdateSelection(selling)
+    UpdateTooltipPanel(selling)
+    UpdateHint("PAD1", accept, "RIGHT", "LEFT", -4, 20)
+    UpdateHint("PAD2", cancel, "LEFT", "RIGHT", 4, 20)
     local first, last = TabEdges(active)
     UpdateHint("PADLSHOULDER", first, "RIGHT", "LEFT", 2, 24)
     UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2, 24)
@@ -380,6 +429,7 @@ driver:SetScript("OnEvent", function(self, event)
         if saleHint then saleHint:Hide() end
         nextSaleCheck = nil
         UpdateCursor(nil)
+        UpdateTooltipPanel(false)
         self:SetScript("OnUpdate", nil)
         for _, hint in pairs(hints) do hint:Hide() end
         if not InCombatLockdown() then owner:Execute("self:ClearBindings()") end

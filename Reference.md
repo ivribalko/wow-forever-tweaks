@@ -5,7 +5,7 @@ See the [README](README.md) for features and everyday controls.
 ## Before you play
 
 - **Macros** — Save a copy of any macro that deliberately casts a lower spell rank. The addon removes explicit ranks from recognized spells, including in account macros shared across characters.
-- **Auto-selling** — Check grey coin markers before opening a vendor. A sale preference covers every matching stack, including variants. Change it under **Inventory → More**. Manual choices persist even if auction prices change.
+- **Auto-selling** — Check grey coin markers before opening a vendor. Marks apply to individual gear copies and to all matching stacks of non-gear items, including variants. Change it under **Inventory → More**. Manual choices persist even if auction prices change.
 - **Quick Wheels** — Releasing Share activates the last highlighted slot even after the stick returns to center. During assignment, press Circle to cancel. **Leave Party** takes effect without confirmation.
 
 ## Restoring settings

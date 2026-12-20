@@ -31,7 +31,7 @@ local function IsComprehendableItem(current)
     local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
     if not info or ItemGUID(current.bag, current.slot) ~= current.guid then return false end
     -- The server validates the current Comprehension skill requirement.
-    return SCROLLS[info.itemID] == true
+    return SCROLLS[info.itemID] == true and not addon.IsFavorite(current.guid, info.itemID)
 end
 
 local function CanComprehend(current)
@@ -102,7 +102,7 @@ local function Initialize()
             ClearAction()
             self:Hide()
         end
-        -- Native dismissal and focus restoration stay entirely native. Square
+        -- Native dismissal and focus restoration stay entirely native. Triangle
         -- leaves More open; the user can close it with the normal Back action.
     end)
     action:Hide()
@@ -127,7 +127,7 @@ function addon.RefreshComprehend(menu)
         return
     end
     action.minWidth = label:GetStringWidth() + 47
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
+    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
     if atlas then icon:SetAtlas(atlas) end
     action:SetAttribute("spell", C_Spell.GetSpellName(COMPREHEND))
     local enabled = CanComprehend(context)
@@ -138,7 +138,7 @@ function addon.RefreshComprehend(menu)
         action:SetAttribute("target-bag", context.bag)
         action:SetAttribute("target-slot", context.slot)
         if MenuHasFocus(menu) then
-            SecureHandlerExecute(action, [[self:SetBindingClick(true, "PAD3", "ForeverTweaksComprehend", "Gamepad")]])
+            SecureHandlerExecute(action, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksComprehend", "Gamepad")]])
         else
             SecureHandlerExecute(action, [[self:ClearBindings()]])
         end
@@ -173,7 +173,7 @@ local function CaptureVisibility()
         "rowY=" .. tostring(action and action:GetBottom()),
         "used=" .. tostring(context and context.used or false),
         "eligible=" .. tostring(CanComprehend(context) or false),
-        "square=" .. tostring(GetBindingAction("PAD3", true)),
+        "triangle=" .. tostring(GetBindingAction("PAD4", true)),
     }, "; ")
     if state == diagnosticState then return end
     diagnosticState = state
