@@ -9,7 +9,7 @@ local function FocusedChat()
     local edit = GetCurrentKeyBoardFocus()
     local chat = edit and edit.chatFrame
     local utility = GamepadSharedUtility
-    if not chat or chat.editBox ~= edit or chat.isTemporary or edit.isGM
+    if not chat or chat.editBox ~= edit or edit.isGM
         or not edit:IsVisible() or not C_GamePad.IsEnabled()
         or (utility and utility.IsSuspendFooterShown()) then return end
     -- Input focus is the scope of this shortcut. Footer ordering and visibility
@@ -56,7 +56,7 @@ end
 local function Switch(direction)
     if InCombatLockdown() then return end
     local edit = FocusedChat()
-    if not edit then return end
+    if not edit or edit.chatFrame.isTemporary then return end
     -- Recheck membership at the actual press, including channel renumbering.
     RefreshChannels()
     local destination = Destination(edit, direction)
@@ -88,6 +88,29 @@ local function ShowTooltip(control)
     GameTooltip:AddLine("D-pad Up/Down changes the destination without sending or clearing your draft.", 1, 1, 1, true)
     if InCombatLockdown() then GameTooltip:AddLine("Unavailable in combat.", 1, 0.3, 0.3) end
     GameTooltip:Show()
+end
+
+local function FocusedDock(edit)
+    local chat = edit and edit.chatFrame
+    local dock = chat and chat.isDocked and chat.dock
+    if dock and chat:HasGamepadFocus() and not chat:IsGamepadMenuOpen()
+        and FCFDock_GetSelectedWindow(dock) == chat then
+        return dock
+    end
+end
+
+-- Bind directly to Blizzard's tab buttons. Calling the dock selection
+-- methods from addon Lua taints the protected gamepad focus handoff.
+local function NeighborTabs(dock)
+    if not dock then return end
+    local frames = FCFDock_GetChatFrames(dock)
+    local selected = FCFDock_GetSelectedWindow(dock)
+    for i, frame in ipairs(frames) do
+        if frame == selected then
+            local left, right = frames[i - 1], frames[i + 1]
+            return left and left:GetName() .. "Tab", right and right:GetName() .. "Tab"
+        end
+    end
 end
 
 local function Initialize()
@@ -127,12 +150,21 @@ local function Initialize()
     end
 end
 
+local function BindClick(key, name)
+    if name and GetBindingAction(key, true) ~= "CLICK " .. name .. ":LeftButton" then
+        owner:Execute(string.format("self:SetBindingClick(true, %q, %q, 'LeftButton')", key, name))
+    end
+end
+
+local channelsBound, boundLeft, boundRight
 local function Refresh()
     if not owner then
         if InCombatLockdown() then return end
         Initialize()
     end
     local edit = FocusedChat()
+    local dock = FocusedDock(edit)
+    if edit and edit.chatFrame.isTemporary then edit = nil end
     if dirty then RefreshChannels() end
     local left, top = edit and edit:GetLeft(), edit and edit:GetTop()
     local visible = edit and left and top
@@ -156,16 +188,18 @@ local function Refresh()
         if GameTooltip:IsOwned(control) then ShowTooltip(control) end
     end
     if InCombatLockdown() then return end
-    if enabled then
-        for _, control in ipairs(controls) do
-            local name = control:GetName()
-            if GetBindingAction(control.key, true) ~= "CLICK " .. name .. ":LeftButton" then
-                owner:Execute(string.format("self:SetBindingClick(true, %q, %q, 'LeftButton')", control.key, name))
-            end
-        end
-    else
+    local leftTab, rightTab = NeighborTabs(dock)
+    if (channelsBound and not enabled) or (boundLeft and not leftTab) or (boundRight and not rightTab) then
         owner:Execute("self:ClearBindings()")
     end
+    if enabled then
+        for _, control in ipairs(controls) do
+            BindClick(control.key, control:GetName())
+        end
+    end
+    BindClick("PADLSHOULDER", leftTab)
+    BindClick("PADRSHOULDER", rightTab)
+    channelsBound, boundLeft, boundRight = enabled, leftTab, rightTab
 end
 
 for _, event in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "CHANNEL_UI_UPDATE", "PLAYER_GUILD_UPDATE", "PLAYER_ENTERING_WORLD" }) do

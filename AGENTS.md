@@ -78,7 +78,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - Follow party, raid, and instance messages, including raid warnings, in the **Instance** tab. Click web addresses to copy them.
 - The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Reloading restores whisper tabs and up to 120 recent messages per saved chat window.
-- Focus chat with the controller to expand it. Outside combat, preview and switch channels without losing your draft. Use **Back** to discard it.
+- Focus chat with the controller to expand it. Use **L1/R1** to move between tabs while chat stays open. Outside combat, preview and switch channels without losing your draft. Use **Back** to discard it.
 
 ### Keep the interface clear
 
@@ -108,7 +108,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Action | Controls |
 | --- | --- |
 | Use a Quick Wheel slot | Hold **Share**, aim with the **right stick**, then release **Share** to use the last highlighted slot |
-| Switch wheels or auction tabs | **L1/R1** on the wheel or at the auction house |
+| Switch wheels, auction tabs, or chat tabs | **L1/R1** on the wheel, at the auction house, or in chat |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
 | Cancel a wheel selection or assignment | **Circle** |
 | Cycle item marks for one gear copy or all matching non-gear stacks | **Square** in **Inventory → More** |
