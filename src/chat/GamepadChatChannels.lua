@@ -121,7 +121,7 @@ local function Initialize()
     RegisterStateDriver(owner, "combat", "[combat] combat; peace")
     panel = CreateFrame("Frame", nil, UIParent)
     panel:SetFrameStrata("TOOLTIP")
-    panel:SetHeight(20)
+    panel:SetHeight(24)
     panel:Hide()
     local background = panel:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
@@ -135,8 +135,8 @@ local function Initialize()
         control:SetPoint("BOTTOM" .. side)
         control:SetPoint(direction < 0 and "RIGHT" or "LEFT", panel, "CENTER", direction * 2, 0)
         control:RegisterForClicks("AnyDown")
-        control.Icon = control:CreateTexture(nil, "ARTWORK")
-        control.Icon:SetSize(20, 20)
+        control.Icon = CreateFrame("Frame", nil, control, "InputIconTextureFrameTemplate")
+        control.Icon:SetInputKey(control.key)
         control.Icon:SetPoint("LEFT")
         control.Label = control:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         control.Label:SetPoint("LEFT", control.Icon, "RIGHT", 5, 0)
@@ -182,8 +182,6 @@ local function Refresh()
             local destination = Destination(edit, control.direction)
             control.destination = destination and destination.label
             control.Label:SetText((control.direction < 0 and "Previous: " or "Next: ") .. (control.destination or "Say"))
-            local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(control.key)
-            if atlas then control.Icon:SetAtlas(atlas) end
         end
         if GameTooltip:IsOwned(control) then ShowTooltip(control) end
     end

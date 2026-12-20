@@ -249,18 +249,16 @@ end
 local hints = {}
 local bound
 
-local function UpdateHint(key, target, point, relativePoint, x, size, alpha)
+local function UpdateHint(key, target, point, relativePoint, x, alpha)
     local hint = hints[key]
     if not target then
         if hint then hint:Hide() end
         return
     end
     if not hint then
-        hint = CreateFrame("Frame", nil, UIParent)
+        hint = CreateFrame("Frame", nil, UIParent, "InputIconTextureFrameTemplate")
         hint:SetFrameStrata("TOOLTIP")
-        hint:SetSize(size, size)
-        hint.icon = hint:CreateTexture(nil, "ARTWORK")
-        hint.icon:SetAllPoints()
+        hint:SetInputKey(key)
         hints[key] = hint
     end
     if hint.target ~= target then
@@ -268,13 +266,8 @@ local function UpdateHint(key, target, point, relativePoint, x, size, alpha)
         hint:SetPoint(point, target, relativePoint, x, 0)
         hint.target = target
     end
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(key)
-    if atlas and atlas ~= hint.atlas then
-        hint.icon:SetAtlas(atlas)
-        hint.atlas = atlas
-    end
     addon.SyncOverlayAlpha(hint, AuctionHouseFrame, target, alpha)
-    hint:SetShown(atlas ~= nil)
+    hint:Show()
 end
 
 local function TabEdges(active)
@@ -403,13 +396,13 @@ local function Refresh()
 
     UpdateSelection(selling)
     UpdateTooltipPanel(selling)
-    UpdateHint("PAD1", accept, "RIGHT", "LEFT", -4, 20)
-    UpdateHint("PAD2", cancel, "LEFT", "RIGHT", 4, 20)
+    UpdateHint("PAD1", accept, "RIGHT", "LEFT", -4)
+    UpdateHint("PAD2", cancel, "LEFT", "RIGHT", 4)
     local first, last = TabEdges(active)
-    UpdateHint("PADLSHOULDER", first, "RIGHT", "LEFT", 2, 24)
-    UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2, 24)
+    UpdateHint("PADLSHOULDER", first, "RIGHT", "LEFT", 2)
+    UpdateHint("PADRSHOULDER", last, "LEFT", "RIGHT", -2)
     local post = selling and AuctionatorPostButton
-    UpdateHint("PAD3", post and post:IsVisible() and post, "LEFT", "LEFT", 6, 18,
+    UpdateHint("PAD3", post and post:IsVisible() and post, "LEFT", "LEFT", 3,
         not preview and post and post:IsEnabled() and 1 or 0.4)
 end
 

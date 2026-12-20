@@ -129,8 +129,8 @@ end
 local function Initialize()
     row = CreateFrame("Button", "ForeverTweaksAutoSellToggle", addon.InventoryActionPanel, "SecureHandlerStateTemplate")
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    icon = row:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
+    icon = CreateFrame("Frame", nil, row, "InputIconTextureFrameTemplate")
+    icon:SetInputKey(GAMEPAD_FACE_LEFT)
     icon:SetPoint("LEFT", 2, 0)
     label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     markIcon = row:CreateTexture(nil, "ARTWORK")
@@ -161,9 +161,7 @@ local function Display(menu)
     if not guid or (info.isLocked and not vendorLocks[guid]) then return end
     context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
     UpdateLabel(context, info)
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
-    if atlas then icon:SetAtlas(atlas) end
-    row.minWidth = label:GetStringWidth() + 47 + (markIcon:IsShown() and 21 or 0)
+    row.minWidth = label:GetStringWidth() + icon:GetWidth() + 27 + (markIcon:IsShown() and 21 or 0)
     row:Show()
     return true
 end

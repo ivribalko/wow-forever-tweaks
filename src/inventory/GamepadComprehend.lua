@@ -58,8 +58,8 @@ local function Initialize()
     action:SetAttribute("useOnKeyDown", true)
     action:SetAttribute("spell", C_Spell.GetSpellName(COMPREHEND))
     action:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    icon = action:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
+    icon = CreateFrame("Frame", nil, action, "InputIconTextureFrameTemplate")
+    icon:SetInputKey(GAMEPAD_FACE_TOP)
     icon:SetPoint("LEFT", 2, 0)
     label = action:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
@@ -126,9 +126,7 @@ function addon.RefreshComprehend(menu)
         action:Hide()
         return
     end
-    action.minWidth = label:GetStringWidth() + 47
-    local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
-    if atlas then icon:SetAtlas(atlas) end
+    action.minWidth = label:GetStringWidth() + icon:GetWidth() + 27
     action:SetAttribute("spell", C_Spell.GetSpellName(COMPREHEND))
     local enabled = CanComprehend(context)
     action:SetAlpha(enabled and 1 or 0.4)

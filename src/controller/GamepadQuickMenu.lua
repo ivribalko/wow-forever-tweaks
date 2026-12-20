@@ -798,10 +798,9 @@ RefreshBindPrompt = function(entry)
         bindPrompt = CreateFrame("Frame", nil, container)
         bindPrompt.ignoreInLayout = true
         bindPrompt:SetSize(150, 24)
-        local icon = bindPrompt:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(24, 24)
+        local icon = CreateFrame("Frame", nil, bindPrompt, "InputIconTextureFrameTemplate")
+        icon:SetInputKey(GAMEPAD_MENU_LEFT)
         icon:SetPoint("LEFT")
-        bindPrompt.Icon = icon
         local label = bindPrompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
         label:SetText("Quick Wheel")
@@ -836,8 +835,6 @@ RefreshBindPrompt = function(entry)
         height = math.max(height, -y + 34)
         bindPrompt:ClearAllPoints()
         bindPrompt:SetPoint("TOPLEFT", container, "TOPLEFT", x, y)
-        local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_MENU_LEFT)
-        if atlas then bindPrompt.Icon:SetAtlas(atlas) end
     end
     container:SetSize(width, height)
     footer:SetHeight(height)
@@ -1000,7 +997,6 @@ local function Initialize()
         local left = index == 1
         local edge = left and "LEFT" or "RIGHT"
         local prompt = CreateFrame("Frame", nil, hints, "InputIconTextureFrameTemplate")
-        prompt:SetSize(26, 26)
         prompt:SetPoint(left and "RIGHT" or "LEFT", hints, edge, left and -3 or 3, -2)
         prompt:SetInputKey(key)
     end

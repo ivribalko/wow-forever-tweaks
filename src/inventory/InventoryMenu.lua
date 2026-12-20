@@ -55,7 +55,7 @@ panel:SetAttribute("_onstate-combat", [[if newstate == "combat" then self:Hide()
 RegisterStateDriver(panel, "combat", "[combat] combat; peace")
 addon.InventoryActionPanel = panel
 
-local rowHeight = 20
+local rowHeight = 24
 local verticalPadding = 5
 
 function addon.LayoutInventoryActions(menu, spellRow, autoSell)
