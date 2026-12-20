@@ -53,6 +53,7 @@ local SWITCH_PANEL = [[
     self:CallMethod("PaintPanel", page)
 ]]
 local questEntry
+local itemNameLoads = {}
 local OPEN_BINDING = "CLICK ForeverTweaksQuickMenuOpen:LeftButton"
 local RefreshBindings, RefreshSlots, SelectSlot, OpenWheel
 
@@ -370,6 +371,21 @@ local function RefreshQuestEntry()
     if itemID then questEntry = { kind = "item", id = itemID, questID = questID, icon = icon } end
 end
 
+local function GetWheelItemName(id)
+    local name = C_Item.GetItemNameByID(id)
+    if name then return name end
+
+    local load = itemNameLoads[id]
+    if load == true then return "Loading item..." end
+    if load and GetTime() < load then return "Item unavailable" end
+
+    -- Mark it first: the client can report the result synchronously.
+    itemNameLoads[id] = true
+    C_Item.RequestLoadItemDataByID(id)
+    return C_Item.GetItemNameByID(id)
+        or (itemNameLoads[id] == true and "Loading item..." or "Item unavailable")
+end
+
 local function GetEntryInfo(entry)
     if not entry then return end
     if entry.kind == "leave-group" then
@@ -382,7 +398,7 @@ local function GetEntryInfo(entry)
         if index then return GetMacroInfo(index) end
         return (entry.name or "Macro") .. " (unavailable)", 134400
     elseif entry.kind == "item" then
-        return C_Item.GetItemNameByID(entry.id) or "Item " .. entry.id,
+        return GetWheelItemName(entry.id),
             entry.icon or C_Item.GetItemIconByID(entry.id)
     end
 end
@@ -514,6 +530,7 @@ local function SetAction(button, entry)
             button:SetAttribute("type1", "macro")
         end
     elseif entry.kind == "item" then
+        GetWheelItemName(entry.id) -- Warm the cache for all three pages.
         button:SetAttribute("item", "item:" .. entry.id)
         button:SetAttribute("type1", "item")
     end
@@ -609,7 +626,7 @@ SelectSlot = function(index)
     end
 end
 
-local function PaintSlots()
+local function PaintSlotLabels()
     for index, button in ipairs(slots) do
         local entry = GetSlotEntry(index)
         local name, icon = GetEntryInfo(entry)
@@ -618,6 +635,10 @@ local function PaintSlots()
         art.SegmentIcon:SetTexture(icon or emptyIcon)
         art.IconLabel:SetText(name or (panel == 2 and index == BOTTOM_SLOT and "Quest item" or "Empty"))
     end
+end
+
+local function PaintSlots()
+    PaintSlotLabels()
     RefreshSlotStatus()
     SelectSlot(selected)
     SetFooter()
@@ -1185,6 +1206,7 @@ local function Initialize()
     end)
     wheel:HookScript("OnShow", function()
         if InCombatLockdown() then bindingPicker = false; listening = true end
+        PaintSlotLabels()
         SetFooter()
         RefreshSlotStatus()
     end)
@@ -1223,13 +1245,35 @@ driver:RegisterEvent("ADDON_LOADED")
 driver:RegisterEvent("PLAYER_REGEN_ENABLED")
 driver:RegisterEvent("PLAYER_REGEN_DISABLED")
 driver:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+driver:RegisterEvent("ITEM_DATA_LOAD_RESULT")
 driver:RegisterEvent("SPELLS_CHANGED")
 driver:RegisterEvent("UPDATE_MACROS")
 driver:RegisterEvent("GROUP_ROSTER_UPDATE")
 driver:RegisterEvent("SUPER_TRACKING_CHANGED")
 driver:RegisterEvent("QUEST_LOG_UPDATE")
 driver:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
-driver:SetScript("OnEvent", function(_, event)
+local itemLabelRefreshQueued
+driver:SetScript("OnEvent", function(_, event, itemID, success)
+    if event == "ITEM_DATA_LOAD_RESULT" then
+        if itemNameLoads[itemID] ~= true then return end
+        -- Back off on failure (or a result without a name) to prevent a retry loop.
+        if success and C_Item.GetItemNameByID(itemID) then
+            itemNameLoads[itemID] = nil
+        else
+            itemNameLoads[itemID] = GetTime() + 5
+        end
+        if not itemLabelRefreshQueued then
+            itemLabelRefreshQueued = true
+            C_Timer.After(0, function()
+                itemLabelRefreshQueued = nil
+                if initialized and wheel:IsShown() then
+                    PaintSlotLabels()
+                    SetFooter()
+                end
+            end)
+        end
+        return
+    end
     if event == "PLAYER_LOGIN" or event == "PLAYER_REGEN_ENABLED" or IsLoggedIn() then Initialize() end
     if initialized then RefreshSlots(); RefreshBindings(); SetFooter() end
 end)
