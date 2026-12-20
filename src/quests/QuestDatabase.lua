@@ -108,6 +108,11 @@ local chainParents = {}
 function catalog.CanStart(id, level)
     local max = quest.requiredMaxLevel(id)
     if level < quest.requiredLevel(id) or (max > 0 and level > max) then return false end
+    local minimum = quest.requiredMinRep(id)
+    if minimum then
+        local faction = C_Reputation.GetFactionDataByID(minimum[1])
+        if faction and faction.currentStanding and faction.currentStanding < minimum[2] then return false end
+    end
     local parent = quest.parentQuest(id)
     local disabled = quest.disabledByQuest(id)
     local first = quest.availableStartingWith(id)

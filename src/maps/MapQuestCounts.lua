@@ -506,6 +506,7 @@ events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("QUEST_TURNED_IN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LEVEL_UP")
+events:RegisterEvent("UPDATE_FACTION")
 events:RegisterEvent("QUEST_DATA_LOAD_RESULT")
 events:SetScript("OnEvent", function()
     counts = {}
