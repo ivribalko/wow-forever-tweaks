@@ -21,6 +21,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Outside combat, the tracker selects the nearest watched objective or turn-in and switches when another is over 20% closer. Your selection lasts until completion or a zone change.
 - If the active watched quest falls outside the visible list, it moves to the top outside combat until your selection changes.
 - Select the eye beside **Quests** to find a group in your zone.
+- If no playstyle is set, open the group finder playstyle menu and press **Square** for **Relaxed**. With any playstyle selected, press **Square** to **List Self** when ready.
 
 ### Plan your route on the map
 
@@ -113,6 +114,8 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Cancel a wheel selection or assignment | **Circle** |
 | Cycle item marks for one gear copy or all matching non-gear stacks | **Square** in **Inventory → More** |
 | Disenchant gear or decipher a mage scroll | **Triangle** in **Inventory → More** when the action appears |
+| Select Relaxed | **Square** outside combat when the playstyle menu is open and no style is selected |
+| List yourself in the group finder | **Square** when **List Self** is enabled outside combat |
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
 | Accept or cancel an Auctionator posting warning | **Cross** to accept, **Circle** to cancel |
 | Toggle selected item tooltips in Auctionator | **R3** on the **Selling** tab |
@@ -159,6 +162,7 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 - Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
 - Keep controller shortcuts for bag and bank cleanup, deposits, withdrawals, and player trades in Fullscreen Menus. Keep **Inventory → More** and auction shortcuts in Forever Tweaks.
+- When adding controller support, show each shortcut’s controller icon on its button or in a bottom helper panel.
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
 - Review gear and quest items by default. Report only actionable changes. Apply the [review criteria](Reference.md#gear-and-quest-reviews) to mage advice and BiS updates.
 - Check the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) before UI work and again if the first fix fails.

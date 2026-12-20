@@ -23,6 +23,7 @@ src/chat/ChatHistory.lua
 src/chat/GamepadChatChannels.lua
 src/controller/GamepadCamera.lua
 src/controller/GamepadLeaveGroup.lua
+src/controller/GamepadLFG.lua
 src/inventory/InventoryMenu.lua
 src/inventory/GearFavorites.lua
 src/inventory/GamepadAuction.lua
