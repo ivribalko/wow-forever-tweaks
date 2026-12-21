@@ -47,7 +47,7 @@ A protected call can fail long after an addon changes shared UI state. For examp
 - Use the native setting to control automatic aura tooltips. Never read secret aura IDs or modify Blizzard aura queues from addon hooks.
 - Inspect saved diagnostics from a source or alpha build. Isolate one integration at a time and reload between checks. Use bounded SavedVariables captures. Client taint logging can freeze or crash the game.
 - Check the first open, selection, cancellation, close, and return to gameplay. For maps, try closing directly and again after using the filter. For rewards, check visibility with fullscreen menus disabled.
-- Verify clicks separately from protected calls. A menu can dismiss before a control receives mouse-up. Record which paths passed in game before calling a fix complete.
+- Verify clicks separately from protected calls. A menu can dismiss before a control receives mouse-up.
 
 ## Checking map data
 
@@ -71,7 +71,7 @@ Cross-check each gate in game or against a second source. Distinguish the outdoo
 
 ## Releases
 
-Run the [QuestieDB updater](tools/update-questiedb.py) from the repository root before in-game checks. It refreshes the bundled Forever package from the verified upstream archive and checks the local installation. Review changes under `vendor/QuestieDB` and include them in the release commit.
+Run the [QuestieDB updater](tools/update-questiedb.py) from the repository root before release checks. It refreshes the bundled Forever package from the verified upstream archive and checks the local installation. Review changes under `vendor/QuestieDB` and include them in the release commit.
 
 ```sh
 python3 tools/update-questiedb.py --release
@@ -83,4 +83,4 @@ Use [tag-only packaging](https://support.curseforge.com/support/solutions/articl
 
 The [CurseForge packaging settings](.pkgmeta) move the tracked QuestieDB folder to the ZIP root. Verify that both addon folders contain their own manifests and that QuestieDB includes its license and source information.
 
-Before a release, verify reloads, chat, combat fades, XP, and controller behavior in game. Check the packaged version, Forever compatibility label, and exclusion of diagnostics from beta and release builds. A raw source archive retains diagnostics and the version placeholder.
+Before a release, check the packaged version, Forever compatibility label, and exclusion of diagnostics from beta and release builds. A raw source archive retains diagnostics and the version placeholder.

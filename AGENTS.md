@@ -169,5 +169,5 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 - Place separate bottom helper panels to the right of the native prompts when space permits. Keep inventory **More** actions above or below the menu.
 - Review gear and quest items by default. Report only actionable changes. Apply the [review criteria](Reference.md#gear-and-quest-reviews) to mage advice and BiS updates.
 - Check the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) before UI work and again if the first fix fails.
-- Follow the [native UI guidance](Reference.md#native-wow-ui-integration-and-taint). Verify taint fixes in game before claiming success.
+- Follow the [native UI guidance](Reference.md#native-wow-ui-integration-and-taint).
 - Never enable `taintLog`. Keep [diagnostics](Reference.md#releases) bounded and limited to source and alpha builds.
