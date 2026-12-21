@@ -27,7 +27,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - See quests up to two levels above you. Enable low-level tracking to include trivial quests.
 - Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Hover over either quest filter for its icon key.
 - The map hides accepted quests, completed quests, locked follow-ups, and quests with a known minimum reputation you haven’t reached.
-- Enable **Include Other Quests** for PvP, professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
+- Enable **Include Other Quests** for PvP (including all six Field of Honor quests), professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
 - Show your faction’s **Flight Points**. Dim icons mark undiscovered stops. Hover for the stop name and discovery status.
 - Enable **Dungeon Entrances** for dungeons and raids. Hover over an entrance for its name and available directions.
 
@@ -79,7 +79,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - Follow party, raid, and instance messages, including raid warnings, in the **Instance** tab. Click web addresses to copy them.
 - The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Reloading restores whisper tabs and up to 120 recent messages per saved chat window.
-- Focus chat with the controller to expand it. Use **L1/R1** to move between tabs while chat stays open. Outside combat, preview and switch channels without losing your draft. Use **Back** to discard it.
+- Focus chat with the controller to expand it. Use **L1/R1** to move between tabs while chat stays open. Outside combat, use **D-pad Left/Right** to switch channels without losing your draft and **Up/Down** to highlight item links in visible messages and read their tooltips. Use **Back** to discard it.
 
 ### Keep the interface clear
 
@@ -118,7 +118,8 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
 | Accept or cancel an Auctionator posting warning | **Cross** to accept, **Circle** to cancel |
 | Toggle selected item tooltips in Auctionator | **R3** on the **Selling** tab |
-| Switch chat channels and keep your draft | **D-pad Up/Down** |
+| Switch chat channels and keep your draft | **D-pad Left/Right** |
+| Inspect item links in visible chat messages | **D-pad Up/Down** with chat input focused outside combat |
 | Discard your draft | Use the game’s **Back** action in chat |
 | Reload the interface | Hold both bumpers and both triggers together |
 

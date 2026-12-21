@@ -159,8 +159,9 @@ local function DescribeQuest(entry)
     local groupQuest = groupTag or (C_QuestLog.GetSuggestedGroupSize(id) or 0) > 1
     if groupTag then tag = nil end
     local nativeType = tag and (nativeTypes[tag.tagID] or tag.tagName)
-    -- PvP takes precedence over every default type, including instance tags.
-    if category == "PvP" or nativeType == "PvP" then
+    -- QuestieDB groups Field of Honor weeks 1–6 by location, even without a PvP tag.
+    local fieldOfHonor = id >= 96912 and id <= 96917
+    if fieldOfHonor or category == "PvP" or nativeType == "PvP" then
         if not showTypes then return false end
         Add("PvP")
     elseif category == "Normal" then
