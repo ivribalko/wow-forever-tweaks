@@ -59,14 +59,22 @@ local RefreshBindings, RefreshSlots, SelectSlot, OpenWheel
 
 -- Secure paths own visibility, routing, and activation during combat. Lua only
 -- paints the selection; secure release samples the physical stick itself.
+-- Read native visibility without replacing OnShow or OnHide. During combat
+-- restricted handles can only inspect protected frames.
+local COMBAT_BLOCKED = [[
+    if not IsGamePadEnabled() or not self:GetAttribute("gamepad-ui") then return true end
+    if self:GetAttribute("ordinary-panel-visible") then return true end
+    for i = 1, self:GetAttribute("blocker-count") do
+        local panel = self:GetFrameRef("blocker-" .. i)
+        if panel and panel:IsProtected() and panel:IsVisible() then return true end
+    end
+    return false
+]]
 local COMBAT_REFRESH = [[
     if self:GetAttribute("state-combat") ~= "combat" or self:GetAttribute("refreshing") then return end
     self:SetAttribute("refreshing", true)
     local menu = self:GetFrameRef("wheel")
-    local blocked = not IsGamePadEnabled() or not self:GetAttribute("gamepad-ui")
-    for i = 1, self:GetAttribute("blocker-count") do
-        if self:GetAttribute("blocker-" .. i) then blocked = true end
-    end
+    local blocked = self:RunAttribute("combat-blocked")
     self:SetAttribute("combat-available", not blocked)
     self:ClearBindings()
     if blocked then
@@ -117,6 +125,12 @@ local SAMPLE_SELECTION = [[
 ]]
 local SELECTION_TICK = [[
     if newstate ~= "sample" then return end
+    if self:GetAttribute("state-combat") == "combat" then
+        local available = not self:RunAttribute("combat-blocked")
+        if available ~= self:GetAttribute("combat-available") then
+            self:RunAttribute("combat-refresh")
+        end
+    end
     self:RunAttribute("sample-selection")
     -- The native driver compares its result with the current attribute on
     -- each tick. Clearing it schedules another sample without recursion.
@@ -201,20 +215,15 @@ local function DiscoverCombatBlockers()
         if chat then panel = chat.footer end
         if not panel or panel == wheel or panel == owner or combatBlockers[panel]
             or not panel.IsForbidden or panel:IsForbidden() or panel.isMenuProxy then return end
-        -- Observe visibility without adding a protected child to a native
-        -- panel. The wrapper updates only addon-owned state; its native
-        -- script and frame fields remain under Blizzard's control.
-        -- Avoid retrying a rejected frame every update.
-        combatBlockers[panel] = true
-        local count = (owner:GetAttribute("blocker-count") or 0) + 1
-        local attribute = "blocker-" .. count
-        SecureHandlerWrapScript(panel, "OnShow", owner,
-            'control:SetAttribute("' .. attribute .. '", true); control:RunAttribute("combat-refresh")')
-        SecureHandlerWrapScript(panel, "OnHide", owner,
-            'control:SetAttribute("' .. attribute .. '", false); control:RunAttribute("combat-refresh")')
-        -- Publish only after both visibility handlers are installed.
-        owner:SetAttribute(attribute, panel:IsVisible())
-        owner:SetAttribute("blocker-count", count)
+        combatBlockers[panel] = "ordinary"
+    end
+    local function RegisterProtectedPanel(panel)
+        if combatBlockers[panel] == "ordinary" then
+            combatBlockers[panel] = "protected"
+            local count = owner:GetAttribute("blocker-count") + 1
+            owner:SetFrameRef("blocker-" .. count, panel)
+            owner:SetAttribute("blocker-count", count)
+        end
     end
     for name in pairs(UIPanelWindows or {}) do Watch(_G[name]) end
     for _, name in ipairs(UISpecialFrames or {}) do Watch(_G[name]) end
@@ -231,6 +240,21 @@ local function DiscoverCombatBlockers()
     for _, name in ipairs(CHAT_FRAMES or {}) do
         local chat = _G[name]
         if chat then Watch(chat.footer) end
+    end
+    -- Ordinary frames cannot signal a secure binding change in combat.
+    -- Keep their last out-of-combat visibility as the fallback.
+    local visible = false
+    for panel in pairs(combatBlockers) do
+        if not panel:IsForbidden() then
+            if panel:IsProtected() then
+                RegisterProtectedPanel(panel)
+            elseif panel:IsVisible() then
+                visible = true
+            end
+        end
+    end
+    if owner:GetAttribute("ordinary-panel-visible") ~= visible then
+        owner:SetAttribute("ordinary-panel-visible", visible)
     end
     for i = 0, 7 do
         if C_GamePad.StickIndexToConfigName(i) == "Camera" then
@@ -930,6 +954,7 @@ local function Initialize()
     owner.PaintSelection = function(_, index) SelectSlot(index) end
     owner:SetAttribute("sample-selection", SAMPLE_SELECTION)
     owner:SetAttribute("_onstate-selection", SELECTION_TICK)
+    owner:SetAttribute("combat-blocked", COMBAT_BLOCKED)
     owner:SetAttribute("combat-refresh", COMBAT_REFRESH)
     owner:SetAttribute("_onstate-combat", COMBAT_STATE)
     wheel:SetFrameRef("owner", owner)
@@ -1303,11 +1328,7 @@ local function CaptureShareRouting()
                 state[#state + 1] = "visible-blocker=" .. (panel:GetName() or "anonymous")
             end
         end
-        for i = 1, owner:GetAttribute("blocker-count") or 0 do
-            if owner:GetAttribute("blocker-" .. i) then
-                state[#state + 1] = "secure-blocker=" .. i
-            end
-        end
+        state[#state + 1] = "combat-available=" .. tostring(owner:GetAttribute("combat-available"))
     end
     local mapped = C_GamePad.GetDeviceMappedState()
     for index, pressed in ipairs(mapped and mapped.buttons or {}) do
