@@ -563,27 +563,24 @@ local function SetFooter()
     end
 end
 
--- Only dismiss tooltips owned by this wheel's slots.
-local function HideSlotTooltip()
-    for _, button in ipairs(slots) do
-        if GameTooltip:IsOwned(button) then
-            GameTooltip:Hide()
-            return
-        end
-    end
-end
+-- World hover can reclaim GameTooltip without changing the stick selection.
+local slotTooltip = CreateFrame("GameTooltip", "ForeverTweaksQuickWheelTooltip", UIParent, "GameTooltipTemplate")
+slotTooltip:SetFrameStrata("TOOLTIP")
+slotTooltip:SetClampedToScreen(true)
+slotTooltip:EnableMouse(false)
+slotTooltip:Hide()
 
 local function ShowTooltip(button)
     if not wheel:IsShown() then return end
     local entry = GetSlotEntry(button:GetID())
-    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    slotTooltip:SetOwner(button, "ANCHOR_RIGHT")
     if entry and entry.kind == "leave-group" then
-        GameTooltip:SetText(PARTY_LEAVE or "Leave Party")
-        GameTooltip:AddLine(IsInGroup() and "Leaves your group immediately." or "Unavailable while solo.", 1, 1, 1, true)
+        slotTooltip:SetText(PARTY_LEAVE or "Leave Party")
+        slotTooltip:AddLine(IsInGroup() and "Leaves your group immediately." or "Unavailable while solo.", 1, 1, 1, true)
     elseif entry and entry.kind == "spell" then
-        GameTooltip:SetSpellByID(entry.id)
+        slotTooltip:SetSpellByID(entry.id)
     elseif entry and entry.kind == "item" then
-        GameTooltip:SetItemByID(entry.id)
+        slotTooltip:SetItemByID(entry.id)
     elseif entry and entry.kind == "macro" then
         local macro = ResolveMacro(entry)
         local spell = macro and GetMacroSpell(macro)
@@ -593,20 +590,20 @@ local function ShowTooltip(button)
             itemLink = link
         end
         if spell then
-            GameTooltip:SetSpellByID(spell)
+            slotTooltip:SetSpellByID(spell)
         elseif itemLink then
-            GameTooltip:SetHyperlink(itemLink)
+            slotTooltip:SetHyperlink(itemLink)
         else
             local name = GetEntryInfo(entry)
-            GameTooltip:SetText(name)
+            slotTooltip:SetText(name)
         end
     else
-        GameTooltip:SetText(panel == 2 and button:GetID() == BOTTOM_SLOT and "Quest item" or "Empty slot")
+        slotTooltip:SetText(panel == 2 and button:GetID() == BOTTOM_SLOT and "Quest item" or "Empty slot")
     end
     if panel == 2 and button:GetID() == BOTTOM_SLOT then
-        GameTooltip:AddLine("Reserved for the active tracked quest item. Updates outside combat.", 1, 1, 1, true)
+        slotTooltip:AddLine("Reserved for the active tracked quest item. Updates outside combat.", 1, 1, 1, true)
     end
-    GameTooltip:Show()
+    slotTooltip:Show()
 end
 
 SelectSlot = function(index)
@@ -622,7 +619,7 @@ SelectSlot = function(index)
     if index and wheel:IsShown() then
         ShowTooltip(slots[index])
     else
-        HideSlotTooltip()
+        slotTooltip:Hide()
     end
 end
 
@@ -1069,11 +1066,11 @@ local function Initialize()
             ShowTooltip(self)
         end)
         button:SetScript("OnLeave", function(self)
-            if GameTooltip:IsOwned(self) then
+            if slotTooltip:IsOwned(self) then
                 if selected and wheel:IsShown() then
                     ShowTooltip(slots[selected])
                 else
-                    HideSlotTooltip()
+                    slotTooltip:Hide()
                 end
             end
         end)
@@ -1208,7 +1205,7 @@ local function Initialize()
     end)
     wheel:HookScript("OnHide", function()
         SetStickListening(false)
-        HideSlotTooltip()
+        slotTooltip:Hide()
         pendingEntry, pickerKey, moveSource = nil, nil, nil
         listening = false
         if InCombatLockdown() then bindingPicker = false end
