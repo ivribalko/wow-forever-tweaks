@@ -5,7 +5,7 @@ See the [README](README.md) for features and everyday controls.
 ## Before you play
 
 - **Macros** — Save a copy of any macro that deliberately casts a lower spell rank. The addon removes explicit ranks from recognized spells, including in account macros shared across characters.
-- **Auto-selling** — Check grey coin markers before opening a vendor. Marks apply to individual gear copies and to all matching stacks of non-gear items, including variants. Change it under **Inventory → More**. Manual choices persist even if auction prices change.
+- **Auto-selling** — Check grey coin markers before opening a vendor. Marks apply to individual gear copies and to all matching stacks of non-gear items, including variants. Change marks under **Inventory → More** or press **Triangle** in your bags at a vendor. Newly marked junk sells on your next visit. Manual choices persist even if auction prices change.
 - **Quick Wheels** — Releasing Share activates the last highlighted slot even after the stick returns to center. During assignment, press Circle to cancel. **Leave Party** takes effect without confirmation.
 
 ## Restoring settings
@@ -25,7 +25,7 @@ For missing Share or touchpad clicks, see [controller mapping recovery](tools/CO
 
 ## Reading the indicators
 
-- **Missing bank items** — Open the bank and let the tabs load. Away from the bank, counts use the last scan. Equipped items count toward set checkmarks but are excluded from bag and bank totals.
+- **Missing bank items** — Open the bank and let the tabs load. Away from the bank, counts use the last scan. Equipped items count toward both set checkmarks and **Have/Stack** totals.
 - **Gear and quest reviews** — Let the quest log load, refresh the bank, then reload or log out to save a snapshot. A missing quest link or BiS label alone is never a reason to discard an item.
 - **Quest counts** — Each marked quest counts once per zone. Only unaccepted quests with usable start locations appear. Completed quests are excluded. Low-level tracking removes the lower cutoff. The upper limit stays two levels above you. Drop locations are representative. Seasonal events, professions, reputation, and server restrictions can affect availability.
 - **Immunity** — A question mark means someone triggered an immune response. It doesn’t identify the attacker, the affected spell school, or the duration.

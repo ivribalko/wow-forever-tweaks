@@ -1,10 +1,10 @@
--- Count stored items by ID and match set rows by localized name.
+-- Count owned items by ID and match set rows by localized name.
 local inventory, accountBank
 local owned, copies = {}, {}
 
-local function indexItems(items, equipped)
+local function indexItems(items)
     for _, item in pairs(items or {}) do
-        if item.id and not equipped then
+        if item.id then
             copies[item.id] = (copies[item.id] or 0) + (item.count or 1)
         end
         local name = item.link and item.link:match("|h%[(.-)%]|h")
@@ -23,7 +23,7 @@ local function refreshOwnership()
     wipe(owned)
     wipe(copies)
     if inventory then
-        indexItems(inventory.gear, true)
+        indexItems(inventory.gear)
         for _, bag in pairs(inventory.bags or {}) do indexItems(bag) end
         indexBank(inventory.bank)
     end

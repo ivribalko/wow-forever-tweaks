@@ -84,6 +84,10 @@ local function NextMark(c, info)
     return true, false
 end
 
+local function ActionLabel(favorite, junk)
+    return favorite and "Set as Favorite" or junk and "Set as Junk (Auto-Sell)" or "Remove Favorite"
+end
+
 local markIcon
 local function UpdateLabel(c, info)
     local favorite, junk = NextMark(c, info)
@@ -94,18 +98,21 @@ local function UpdateLabel(c, info)
     end
     label:ClearAllPoints()
     label:SetPoint("LEFT", (favorite or junk) and markIcon or icon, "RIGHT", 5, 0)
-    label:SetText(favorite and "Set as Favorite" or junk and "Set as Junk (Auto-Sell)" or "Remove Favorite")
+    label:SetText(ActionLabel(favorite, junk))
 end
 
-local function Toggle(self, button)
-    local c = context
-    if not c or Busy() or not self:IsVisible() then return end
-    local menu = addon.GetInventoryMenu()
-    if button == "Gamepad" then
-        if menu ~= c.menu or not addon.InventoryMenuHasFocus(menu) then return end
-    elseif button ~= "LeftButton" or not self:IsMouseOver()
-        or (Menu.GetManager():GetOpenMenu() and menu ~= c.menu) then return end
-    if menu and menu:GetOwnerRegion() ~= c.owner then return end
+local function ItemContext(owner, menu)
+    local bag, slot = owner:GetBagID(), owner:GetID()
+    if not bag or bag < 0 or bag > lastBag or not slot or slot < 1 then return end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if not info or not info.itemID then return end
+    local gear = C_Item.IsEquippableItem(info.itemID)
+    local guid = addon.InventoryItemGUID(bag, slot)
+    if not guid or (info.isLocked and not vendorLocks[guid]) then return end
+    return { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }, info
+end
+
+local function CycleMark(c)
     local info = C_Container.GetContainerItemInfo(c.bag, c.slot)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
     if info.isLocked and not vendorLocks[c.guid] then return end
@@ -123,7 +130,20 @@ local function Toggle(self, button)
         ForeverTweaksAutoSell[key] = junk or false
     end
     RefreshVendorLocks()
-    UpdateLabel(c, info)
+    return info
+end
+
+local function Toggle(self, button)
+    local c = context
+    if not c or Busy() or not self:IsVisible() then return end
+    local menu = addon.GetInventoryMenu()
+    if button == "Gamepad" then
+        if menu ~= c.menu or not addon.InventoryMenuHasFocus(menu) then return end
+    elseif button ~= "LeftButton" or not self:IsMouseOver()
+        or (Menu.GetManager():GetOpenMenu() and menu ~= c.menu) then return end
+    if menu and menu:GetOwnerRegion() ~= c.owner then return end
+    local info = CycleMark(c)
+    if info then UpdateLabel(c, info) end
 end
 
 local function Initialize()
@@ -152,22 +172,104 @@ end
 local function Display(menu)
     if not menu or Busy() then return end
     local owner = menu:GetOwnerRegion()
-    local bag, slot = owner:GetBagID(), owner:GetID()
-    if bag < 0 or bag > lastBag then return end
-    local info = C_Container.GetContainerItemInfo(bag, slot)
-    if not info or not info.itemID then return end
-    local gear = C_Item.IsEquippableItem(info.itemID)
-    local guid = addon.InventoryItemGUID(bag, slot)
-    if not guid or (info.isLocked and not vendorLocks[guid]) then return end
-    context = { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }
+    local info
+    context, info = ItemContext(owner, menu)
+    if not context then return end
     UpdateLabel(context, info)
     row.minWidth = label:GetStringWidth() + icon:GetWidth() + 27 + (markIcon:IsShown() and 21 or 0)
     row:Show()
     return true
 end
 
+-- The native bag footer suppresses More at merchants. Leave Triangle alone
+-- on merchant stock, bag headers, repair targets and modal controls.
+local vendorButton, vendorLabel, vendorContext, cleanupWidth
+local function VendorTarget()
+    if not merchantOpen or not MerchantFrame:IsVisible() or Busy() or InRepairMode()
+        or GetCurrentKeyBoardFocus() or StaticPopup_IsAnyDialogShown() or Menu.GetManager():GetOpenMenu() then return end
+    local bags = ContainerFrameCombinedBags
+    local manager = GamepadMode and GamepadMode.FrameControlsManager
+    if not bags or not manager or not manager.isUIFocused or manager.focusedFrame ~= bags then return end
+    local footer = bags.gamepadFooter
+    local legend = footer and footer.isShown and footer.inputLegend
+    local container = legend and legend.promptContainerFrame
+    if not container or not container:IsVisible() or GamepadSharedUtility.IsSuspendFooterShown() then return end
+    local item = SmartNavigation:GetCurrentButton()
+    if addon.IsInventoryButton(item) and item:IsVisible() then return item, container end
+end
+
+local function CreateVendorButton()
+    vendorButton = CreateFrame("Button", "ForeverTweaksVendorMark", UIParent, "SecureHandlerStateTemplate")
+    vendorButton:EnableMouse(false)
+    vendorButton:SetFrameStrata("TOOLTIP")
+    vendorButton:SetHeight(44)
+    for layer, atlas in pairs({ BACKGROUND = "gamepad-footer-slot-bg", BORDER = "gamepad-footer-slot-frameneutral" }) do
+        local texture = vendorButton:CreateTexture(nil, layer)
+        texture:SetAtlas(atlas)
+        texture:SetAllPoints()
+    end
+    local key = CreateFrame("Frame", nil, vendorButton, "InputIconTextureFrameTemplate")
+    key:SetInputKey(GAMEPAD_FACE_TOP)
+    key:SetPoint("LEFT", 10, 0)
+    vendorLabel = vendorButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    vendorLabel:SetPoint("LEFT", key, "RIGHT", 5, 0)
+    vendorLabel:SetText(BAG_CLEANUP_BAGS or "Clean Up Bags")
+    cleanupWidth = vendorLabel:GetStringWidth() + 49
+    vendorButton:RegisterForClicks("AnyDown")
+    vendorButton:SetScript("OnClick", function()
+        local c = vendorContext
+        if c and VendorTarget() == c.owner and c.owner:GetBagID() == c.bag and c.owner:GetID() == c.slot then
+            CycleMark(c)
+        end
+    end)
+    vendorButton:SetAttribute("_onstate-combat", [[
+        if newstate == "combat" then self:ClearBindings() self:Hide() end
+    ]])
+    RegisterStateDriver(vendorButton, "combat", "[combat] combat; peace")
+end
+
+local function RefreshVendorShortcut()
+    local item, container = VendorTarget()
+    local c, info
+    if item then c, info = ItemContext(item) end
+    local left, bottom, width, height
+    if c then left, bottom, width, height = container:GetRect() end
+    if not height then
+        if vendorContext then
+            SecureHandlerExecute(vendorButton, [[self:ClearBindings()]])
+            vendorButton:Hide()
+            vendorContext = nil
+        end
+        return
+    end
+    if not vendorButton then CreateVendorButton() end
+    vendorLabel:SetText(ActionLabel(NextMark(c, info)))
+    local scale = container:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local size = vendorLabel:GetStringWidth() + 49
+    -- Leave room for the companion addon's independent bag cleanup prompt.
+    local x, y = left + width + 4, bottom + height
+    local screenWidth = UIParent:GetWidth() / scale
+    local cleanupAbove = FullscreenMenusBagCleanup and x + cleanupWidth > screenWidth
+    if FullscreenMenusBagCleanup then x = x + cleanupWidth + 4 end
+    if x + size > screenWidth then
+        x, y = math.max(0, left + width - size), y + 48
+        if cleanupAbove and x < left + cleanupWidth + 4 then y = y + 48 end
+    end
+    vendorButton:SetScale(scale)
+    vendorButton:SetWidth(size)
+    vendorButton:ClearAllPoints()
+    vendorButton:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    addon.SyncOverlayAlpha(vendorButton, ContainerFrameCombinedBags, container)
+    vendorButton:Show()
+    if not vendorContext then
+        SecureHandlerExecute(vendorButton, [[self:SetBindingClick(true, "PAD4", "ForeverTweaksVendorMark", "Gamepad")]])
+    end
+    vendorContext = c
+end
+
 driver:SetScript("OnUpdate", function()
-    if not IsLoggedIn() or InCombatLockdown() then bound = nil; return end
+    if not IsLoggedIn() or InCombatLockdown() then bound, vendorContext = nil, nil; return end
+    if merchantOpen or vendorContext then RefreshVendorShortcut() end
     local menu = addon.GetInventoryMenu()
     if menu and not menu:GetRect() then menu = nil end
     if not row then

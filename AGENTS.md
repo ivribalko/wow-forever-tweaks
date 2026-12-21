@@ -36,8 +36,8 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 ### Clear your bags and protect your gear
 
 - Equipped gear gets a favorite star. Favorites block auto-sale, disenchanting, and scroll deciphering through the addon.
-- At vendors, favorites appear dimmed with a bright star. Trying to sell one shows an error without a confirmation popup. Remove the star under **Inventory → More** before selling a favorite.
-- Under **Inventory → More**, cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for automatic sale at your next vendor visit. Unsellable and quest-marked items skip Junk.
+- At vendors, favorites appear dimmed with a bright star. Trying to sell one shows an error without a confirmation popup. Remove the star before selling a favorite.
+- Press **Triangle** on a bag item at a vendor or **Square** under **Inventory → More** to cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for automatic sale at your next vendor visit. Unsellable and quest-marked items skip Junk.
 - Disenchant gear or decipher mage scrolls directly from **More**.
 - Mark individual gear copies or all matching stacks of other items. Manual choices take priority over auction prices.
 - Favorite stars and junk coins appear in bags and bank tabs. Buybacks stay in your bags for the rest of that vendor visit.
@@ -55,7 +55,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Compare loot rolls and crafted gear with what you have equipped.
 - **BiS** marks recommended mage gear and alternatives for all three specs. Look for it on your character, in bags and banks, and when looting, choosing rewards, shopping, trading, or checking mail.
 - Hover over nearby players in your faction to see their average equipped item level.
-- Check **Have/Stack** for your total across bags, personal bank, and account bank alongside the stack limit. Checkmarks identify set pieces you own, including equipped gear.
+- Check **Have/Stack** for your total across equipped gear, bags, personal bank, and account bank alongside the stack limit. Checkmarks identify set pieces you own, including equipped gear.
 - Enable **Recipe Skill Thresholds** to see when Tailoring and Enchanting recipes turn yellow, green, and grey.
 - Check camp tooltips for buff durations and conflicts.
 - Review saved snapshots of gear, bags, bank tabs, talents, quest objectives, quest items, and completed quests offline.
@@ -112,7 +112,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Switch wheels, auction tabs, or chat tabs | **L1/R1** on the wheel, at the auction house, or in chat |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
 | Cancel a wheel selection or assignment | **Circle** |
-| Cycle item marks for one gear copy or all matching non-gear stacks | **Square** in **Inventory → More** |
+| Cycle item marks for one gear copy or all matching non-gear stacks | **Triangle** in your bags at a vendor or **Square** in **Inventory → More** |
 | Disenchant gear or decipher a mage scroll | **Triangle** in **Inventory → More** when the action appears |
 | Select Relaxed | **Square** outside combat when the playstyle menu is open and no style is selected |
 | List yourself in the group finder | **Square** when **List Self** is enabled outside combat |
