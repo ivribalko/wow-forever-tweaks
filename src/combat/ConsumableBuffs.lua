@@ -68,8 +68,12 @@ local weaponEnchant = {
     [287978] = 40, [287979] = 2626, [287980] = 2506, [291005] = 8773,
 }
 
--- Direct aura spells for consumables in the elixir subclass.
+-- Flask of Supreme Power applies Supreme Power, including across death.
+local supremePower = 17628
+
+-- Direct aura spells for elixirs and flasks.
 local elixirAura = {
+    [13512] = supremePower,
     [2454] = 2367, [2457] = 2374, [2458] = 2378, [2460] = 2336,
     [3382] = 3219, [3383] = 3166, [3388] = 3222, [3389] = 3220,
     [3390] = 3160, [3391] = 3164, [3825] = 3593, [3826] = 3223,
@@ -107,7 +111,7 @@ local function RefreshEnchants()
     end
 end
 
-local minorDefenseName
+local minorDefenseName, supremePowerName
 local function RecordBuff(aura)
     if issecretvalue(aura) then return end
     local id, finish = aura.spellId, aura.expirationTime
@@ -116,6 +120,9 @@ local function RecordBuff(aura)
         if id ~= 673 and not issecretvalue(aura.name) and aura.name
             and aura.name == minorDefenseName then
             expires[673] = math.max(expires[673] or 0, finish)
+        elseif id ~= supremePower and not issecretvalue(aura.name) and aura.name
+            and aura.name == supremePowerName then
+            expires[supremePower] = math.max(expires[supremePower] or 0, finish)
         end
         expires[id] = math.max(expires[id] or 0, finish)
     end
@@ -228,10 +235,15 @@ driver:SetScript("OnUpdate", function(_, delta)
         RefreshEnchants()
         dirty = false
         minorDefenseName = minorDefenseName or C_Spell.GetSpellName(673)
+        supremePowerName = supremePowerName or C_Spell.GetSpellName(supremePower)
+        local flaskEnd = expires[supremePower]
         wipe(expires)
         -- GetAuraSlots rejects restricted scans before RecordBuff can filter them.
         if not C_Secrets.ShouldAurasBeSecret() then
             AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
+        elseif flaskEnd and flaskEnd > GetTime() then
+            -- Keep the last confirmed expiry until the next readable scan.
+            expires[supremePower] = flaskEnd
         end
     end
     Refresh()

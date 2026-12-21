@@ -64,9 +64,8 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 ### Keep track of combat and buffs
 
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
-- See **Immune** above visible enemy nameplates while floating damage numbers stay hidden.
-- Watch the target portrait for damage, healing, misses, blocks, resists, and parries. Hover over nearby icons to identify active protections or a recent immunity.
-- Check food, elixir, and weapon oil timers in your bags and on action bars.
+- Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
+- Check food, elixir, Flask of Supreme Power, and weapon oil timers in your bags, on action bars, and on Quick Wheels.
 - See compact cooldowns on action bars, controller buttons, and flyouts.
 
 ### Automate spells and macros
