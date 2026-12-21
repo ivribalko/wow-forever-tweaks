@@ -20,7 +20,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - With QuestieDB, the tracker sorts local objectives and turn-ins by level and restores hidden quests when you return to a zone.
 - Outside combat, the tracker selects the nearest watched objective or turn-in and switches when another is over 20% closer. Your selection lasts until completion or a zone change.
 - If the active watched quest falls outside the visible list, it moves to the top outside combat until your selection changes.
-- Select the eye beside **Quests** to find a group in your zone.
+- Select the eye beside **Quests** to find a group in your zone. Outside combat, use **L1/R1** to cycle through visible group finder tabs.
 - If no playstyle is set, open the group finder playstyle menu and press **Square** for **Relaxed**. With any playstyle selected, press **Square** to **List Self** when ready.
 
 ### Plan your route on the map
@@ -109,7 +109,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Action | Controls |
 | --- | --- |
 | Use a Quick Wheel slot | Hold **Share**, aim with the **right stick**, then release **Share** to use the last highlighted slot |
-| Switch wheels, auction tabs, or chat tabs | **L1/R1** on the wheel, at the auction house, or in chat |
+| Switch wheels, auction tabs, group finder tabs, or chat tabs | **L1/R1** on the wheel, at the auction house, in the group finder, or in chat |
 | Assign, move, or remove a shortcut | **Bind** to assign, **Triangle** to move, **Square** to remove |
 | Cancel a wheel selection or assignment | **Circle** |
 | Cycle item marks for one gear copy or all matching non-gear stacks | **Triangle** in your bags at a vendor or **Square** in **Inventory → More** |
