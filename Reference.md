@@ -49,6 +49,12 @@ A protected call can fail long after an addon changes shared UI state. For examp
 - Check the first open, selection, cancellation, close, and return to gameplay. For maps, try closing directly and again after using the filter. For rewards, check visibility with fullscreen menus disabled.
 - Verify clicks separately from protected calls. A menu can dismiss before a control receives mouse-up.
 
+### Group finder
+
+**Closing the group finder can leave controller inputs unresponsive.** With the addon’s group finder shortcuts enabled, the player lost the ability to jump after closing the panel. Losing movement controls in combat can prevent escape and get your character killed.
+
+The game blocked `SetPreferredGamepadInteractTarget` while restoring action bar controls. The stack did not identify which customization caused the failure. Keep the minimap search buttons and controller shortcuts removed and use the native group finder.
+
 ## Checking map data
 
 Match the client build, continent, and floor using the [map assignments](https://wago.tools/db2/UiMapAssignment?build=1.60.1.71346). The same map ID can have different bounds across versions. Keep positions measured in Forever as they are. For older percentages, recover the world position using the original bounds first.
