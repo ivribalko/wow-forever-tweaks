@@ -338,7 +338,10 @@ gamepadSettings:SetScript("OnEvent", function(self)
     -- Native nameplate range is shared by enemy and enabled friendly plates.
     C_CVar.SetCVar("nameplateMaxDistance", "60")
     C_CVar.SetCVar("nameplatePlayerMaxDistance", "60")
-    C_CVar.SetCVar("GamepadShowAutoAuraTooltip", "0")
+    -- Avoid dispatching native aura setting callbacks on every reload.
+    if C_CVar.GetCVar("GamepadShowAutoAuraTooltip") == "1" then
+        C_CVar.SetCVar("GamepadShowAutoAuraTooltip", "0")
+    end
     -- GameTooltip_OnShow hides item tooltips in focused menus when this is enabled.
     C_CVar.SetCVar("GamepadDisableTooltips", "0")
     -- Leave touchpad cursor movement to an external native-mouse mapper.
@@ -396,6 +399,26 @@ reporterEvents:SetScript("OnEvent", HideIssueReporter)
 HideIssueReporter()
 
 --@alpha@
+-- Check ownership without reading restricted aura values or hooking native updates.
+local buffChecks = CreateFrame("Frame")
+buffChecks:RegisterEvent("PLAYER_ENTERING_WORLD")
+buffChecks:RegisterEvent("PLAYER_REGEN_DISABLED")
+buffChecks:RegisterEvent("PLAYER_REGEN_ENABLED")
+buffChecks:SetScript("OnEvent", function(_, event)
+    if not BuffFrame or not BuffFrame.auraFrames then return end
+    local owners = {}
+    for _, button in ipairs(BuffFrame.auraFrames) do
+        for _, field in ipairs({ "buttonInfo", "timeLeft", "timeMod" }) do
+            local secure, owner = issecurevariable(button, field)
+            if not secure then owners[field] = owner or "unknown" end
+        end
+    end
+    if type(ForeverTweaksDiagnostics) ~= "table" then ForeverTweaksDiagnostics = {} end
+    local checks = ForeverTweaksDiagnostics.buffChecks or {}
+    checks[event] = owners
+    ForeverTweaksDiagnostics.buffChecks = checks
+end)
+
 -- Persist a bounded record of protected-action failures for diagnosis after reload.
 local diagnosticEvents = CreateFrame("Frame")
 diagnosticEvents:RegisterEvent("ADDON_ACTION_BLOCKED")

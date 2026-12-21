@@ -1,17 +1,4 @@
 local _, addon = ...
-local catalog = addon.questCatalog
-if not catalog then return end
-
--- Filter and sort native quest watches without replacing tracker Lua methods.
-local events = CreateFrame("Frame")
-local queued = false
-local sorting = false
-local lastRejectedOrder, promotedQuest
-local worldReady = false
-local refreshGeneration = 0
-local restoreLocationWatches = true
-local manualQuest, manualComplete, selecting
-
 -- Copy location data without changing the map used by Blizzard's quest POIs.
 local function ReadZone()
     local mapID = C_Map.GetBestMapForUnit("player")
@@ -68,10 +55,10 @@ local function SearchZone()
     LFGBrowseFrame.ActivityDropdown:Reset()
 end
 
-local eye = CreateFrame("Button", nil, UIParent)
-eye:Hide()
+local eye = CreateFrame("Button", nil, Minimap)
 eye:SetSize(24, 24)
-eye:SetFrameStrata("MEDIUM")
+eye:SetPoint("RIGHT", ForeverTweaksReloadButton, "LEFT", -4, 0)
+eye:SetFrameLevel(ForeverTweaksReloadButton:GetFrameLevel())
 local icon = eye:CreateTexture(nil, "ARTWORK")
 icon:SetAllPoints()
 icon:SetAtlas("groupfinder-eye-single")
@@ -82,36 +69,35 @@ eye:SetScript("OnEnter", function(self)
     GameTooltip:SetText("Find groups in the current zone")
     GameTooltip:Show()
 end)
-eye:SetScript("OnLeave", function(self)
+local function HideEyeTooltip(self)
     if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-end)
+end
+eye:SetScript("OnLeave", HideEyeTooltip)
+eye:SetScript("OnHide", HideEyeTooltip)
 
--- Follow the header without adding controls to native tracker navigation.
-local anchor
 local elapsed = 0
-events:SetScript("OnUpdate", function(_, delta)
+eye:SetScript("OnUpdate", function(self, delta)
     elapsed = elapsed + delta
     if elapsed < 0.1 then return end
     elapsed = 0
-    local header = QuestObjectiveTracker and QuestObjectiveTracker.Header
-    local button = header and header.MinimizeButton
-    if not button or not header:IsVisible()
-        or (header:GetEffectiveAlpha() == 0 and eye:GetAlpha() > 0) then
-        eye:Hide()
-        return
-    end
-    if anchor ~= button then
-        anchor = button
-        eye:ClearAllPoints()
-        eye:SetPoint("RIGHT", button, "LEFT", -4, 0)
-    end
     local enabled = not InCombatLockdown() and not (LFGBrowseFrame and LFGBrowseFrame.searching)
-    eye:SetEnabled(enabled)
-    eye:EnableMouse(eye:GetEffectiveAlpha() > 0)
-    -- Leave button opacity to menu fades, including restoration after combat.
+    self:SetEnabled(enabled)
+    self:EnableMouse(self:GetEffectiveAlpha() > 0)
     icon:SetAlpha(enabled and 1 or 0.4)
-    eye:Show()
 end)
+
+local catalog = addon.questCatalog
+if not catalog then return end
+
+-- Filter and sort native quest watches without replacing tracker Lua methods.
+local events = CreateFrame("Frame")
+local queued = false
+local sorting = false
+local lastRejectedOrder, promotedQuest
+local worldReady = false
+local refreshGeneration = 0
+local restoreLocationWatches = true
+local manualQuest, manualComplete, selecting
 
 local function FilterQuestWatches()
     local names, maps = ReadZone()
