@@ -40,7 +40,8 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Press **Triangle** on a bag item at a vendor or **Square** under **Inventory → More** to cycle through **Unmarked → Junk → Favorite → Unmarked**. A grey coin marks junk for automatic sale at your next vendor visit. Unsellable and quest-marked items skip Junk.
 - Disenchant gear or decipher mage scrolls directly from **More**.
 - Mark individual gear copies or all matching stacks of other items. Manual choices take priority over auction prices.
-- Favorite stars and junk coins appear in bags and bank tabs. Buybacks stay in your bags for the rest of that vendor visit.
+- Favorite stars and junk coins appear in bags, bank tabs, and Auctionator’s **Selling** grid and selected item. Grouped listings show the mark for the first copy Auctionator selects.
+- Buybacks stay in your bags for the rest of that vendor visit.
 
 ### Compare prices with Auctionator
 
@@ -63,6 +64,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 ### Keep track of combat and buffs
 
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
+- See **Immune** above visible enemy nameplates while floating damage numbers stay hidden.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries. Hover over nearby icons to identify active protections or a recent immunity.
 - Check food, elixir, and weapon oil timers in your bags and on action bars.
 - See compact cooldowns on action bars, controller buttons, and flyouts.

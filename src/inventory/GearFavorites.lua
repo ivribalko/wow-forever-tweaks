@@ -102,6 +102,33 @@ local function Mark(button, location, id, atVendor)
     marker:Show()
 end
 
+local function MarkAuctionItem(button, info, location)
+    if not button or not button:IsVisible() or not info or not info.itemID or not location then return end
+    -- Auctionator can reuse a button while its bag cache is catching up.
+    if C_Item.DoesItemExist(location) and C_Item.GetItemID(location) == info.itemID then
+        Mark(button, location, info.itemID)
+    end
+end
+
+local function ScanSelling()
+    local selling = AuctionatorSellingFrame
+    if not selling or not selling:IsVisible() then return end
+    local view = selling.BagListing and selling.BagListing.View
+    if view and view.itemMap then
+        for _, group in pairs(view.itemMap) do
+            for _, button in pairs(group) do
+                local info = button.itemInfo
+                -- Match the first copy Auctionator chooses for a grouped listing.
+                MarkAuctionItem(button, info, info and info.locations and info.locations[1])
+            end
+        end
+    end
+    local sale = selling.SaleItemFrame
+    if sale and sale.itemInfo then
+        MarkAuctionItem(sale.Icon, sale.itemInfo, sale.itemInfo.location)
+    end
+end
+
 local function ScanBag(frame)
     if not frame or not frame:IsVisible() or not frame.Items then return end
     local atVendor = MerchantFrame and MerchantFrame:IsVisible()
@@ -120,6 +147,7 @@ end
 function addon.RefreshInventoryMarks()
     wipe(visible)
     if UIParent:IsVisible() and ForeverTweaksFavorites then
+        ScanSelling()
         if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
             ScanBag(ContainerFrameCombinedBags)
         elseif ContainerFrameContainer and ContainerFrameContainer.ContainerFrames then

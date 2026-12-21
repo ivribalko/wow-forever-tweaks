@@ -47,6 +47,50 @@ local function Readable(value)
     return not (issecretvalue and issecretvalue(value))
 end
 
+-- WorldTextScale suppresses every native popup. Replay only immune events
+-- using the portrait renderer, independently of the current target.
+local plateEvents = CreateFrame("Frame")
+local plateFeedback = {}
+local function FadeImmunity(self, elapsed)
+    CombatFeedback_OnUpdate(self, elapsed)
+    if not self.feedbackText:IsShown() then self:Hide() end
+end
+
+plateEvents:RegisterEvent("UNIT_COMBAT")
+plateEvents:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+plateEvents:SetScript("OnEvent", function(_, event, unit, action)
+    if not Readable(unit) or not unit then return end
+    if event == "NAME_PLATE_UNIT_REMOVED" then
+        -- Nameplate tokens are recycled as enemies move out of range.
+        local frame = plateFeedback[unit]
+        if frame then
+            frame:Hide()
+            frame:ClearAllPoints()
+        end
+        return
+    end
+    if not Readable(action) or action ~= "IMMUNE" or not UnitCanAttack("player", unit) then return end
+    local plate = C_NamePlate.GetNamePlateForUnit(unit)
+    if not plate or plate:IsForbidden() or not plate:IsVisible() then return end
+    local token = plate:GetUnit()
+    if not Readable(token) or not token then return end
+    local frame = plateFeedback[token]
+    if not frame then
+        frame = CreateFrame("Frame", nil, UIParent)
+        frame:SetFrameStrata("HIGH")
+        frame:SetSize(1, 1)
+        local label = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalHuge")
+        label:SetPoint("BOTTOM", frame, "TOP", 0, 4)
+        CombatFeedback_Initialize(frame, label, 36)
+        frame:SetScript("OnUpdate", FadeImmunity)
+        plateFeedback[token] = frame
+    end
+    frame:ClearAllPoints()
+    frame:SetPoint("BOTTOM", plate, "TOP")
+    CombatFeedback_OnCombatEvent(frame, "IMMUNE")
+    frame:Show()
+end)
+
 local function Describe(icon)
     GameTooltip:SetOwner(icon, "ANCHOR_RIGHT")
     GameTooltip:SetText(icon.title)

@@ -28,7 +28,7 @@ For missing Share or touchpad clicks, see [controller mapping recovery](tools/CO
 - **Missing bank items** — Open the bank and let the tabs load. Away from the bank, counts use the last scan. Equipped items count toward both set checkmarks and **Have/Stack** totals.
 - **Gear and quest reviews** — Let the quest log load, refresh the bank, then reload or log out to save a snapshot. A missing quest link or BiS label alone is never a reason to discard an item.
 - **Quest counts** — Each marked quest counts once per zone. Only unaccepted quests with usable start locations appear. Completed quests are excluded. Low-level tracking removes the lower cutoff. The upper limit stays two levels above you. Drop locations are representative. Seasonal events, professions, reputation, and server restrictions can affect availability.
-- **Immunity** — A question mark means someone triggered an immune response. It doesn’t identify the attacker, the affected spell school, or the duration.
+- **Immunity** — The nameplate label and portrait question mark show that someone triggered an immune response. Neither identifies the attacker, the affected spell school, or the duration.
 - **Camp buffs** — Matching relies on English tooltip titles. Unrelated objects with the same name can show the same advice.
 
 ## Gear and quest reviews
