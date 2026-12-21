@@ -65,7 +65,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
-- Check food, elixir, Flask of Supreme Power, and weapon oil timers in your bags, on action bars, and on Quick Wheels.
+- Check food, elixir, flask, and weapon oil timers in your bags, on action bars, and on Quick Wheels.
 - See compact cooldowns on action bars, controller buttons, and flyouts.
 
 ### Automate spells and macros

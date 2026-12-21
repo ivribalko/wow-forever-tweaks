@@ -68,12 +68,16 @@ local weaponEnchant = {
     [287978] = 40, [287979] = 2626, [287980] = 2506, [291005] = 8773,
 }
 
--- Flask of Supreme Power applies Supreme Power, including across death.
-local supremePower = 17628
+local flaskAura = {
+    [13506] = 17624, -- Petrification
+    [13510] = 17626, -- Flask of the Titans
+    [13511] = 17627, -- Distilled Wisdom
+    [13512] = 17628, -- Supreme Power
+    [13513] = 17629, -- Chromatic Resistance
+}
 
--- Direct aura spells for elixirs and flasks.
+-- Direct aura spells for elixirs.
 local elixirAura = {
-    [13512] = supremePower,
     [2454] = 2367, [2457] = 2374, [2458] = 2378, [2460] = 2336,
     [3382] = 3219, [3383] = 3166, [3388] = 3222, [3389] = 3220,
     [3390] = 3160, [3391] = 3164, [3825] = 3593, [3826] = 3223,
@@ -111,18 +115,21 @@ local function RefreshEnchants()
     end
 end
 
-local minorDefenseName, supremePowerName
+-- Match localized buff names too when the server uses a different aura ID.
+local auraByName, flaskSpells = {}, {}
+for _, id in pairs(flaskAura) do flaskSpells[id] = true end
+local function IndexAuraName(id)
+    local name = C_Spell.GetSpellName(id)
+    if name then auraByName[name] = id end
+end
+
 local function RecordBuff(aura)
     if issecretvalue(aura) then return end
     local id, finish = aura.spellId, aura.expirationTime
     if not issecretvalue(id) and not issecretvalue(finish) and id and finish and finish > 0 then
-        -- Minor Defense has a distinct localized buff name. Accept a server variant.
-        if id ~= 673 and not issecretvalue(aura.name) and aura.name
-            and aura.name == minorDefenseName then
-            expires[673] = math.max(expires[673] or 0, finish)
-        elseif id ~= supremePower and not issecretvalue(aura.name) and aura.name
-            and aura.name == supremePowerName then
-            expires[supremePower] = math.max(expires[supremePower] or 0, finish)
+        local alias = not issecretvalue(aura.name) and auraByName[aura.name]
+        if alias and alias ~= id then
+            expires[alias] = math.max(expires[alias] or 0, finish)
         end
         expires[id] = math.max(expires[id] or 0, finish)
     end
@@ -152,6 +159,8 @@ local function Mark(button, item, region)
         finish = enchantExpires[weaponEnchant[id]]
     elseif foodAura[id] then
         finish = expires[foodAura[id]]
+    elseif flaskAura[id] then
+        finish = expires[flaskAura[id]]
     elseif elixirAura[id] then
         finish = expires[elixirAura[id]]
     elseif C_Item.IsConsumableItem(id) then
@@ -234,16 +243,18 @@ driver:SetScript("OnUpdate", function(_, delta)
         updateElapsed = 0
         RefreshEnchants()
         dirty = false
-        minorDefenseName = minorDefenseName or C_Spell.GetSpellName(673)
-        supremePowerName = supremePowerName or C_Spell.GetSpellName(supremePower)
-        local flaskEnd = expires[supremePower]
-        wipe(expires)
         -- GetAuraSlots rejects restricted scans before RecordBuff can filter them.
         if not C_Secrets.ShouldAurasBeSecret() then
+            IndexAuraName(673) -- Minor Defense
+            for id in pairs(flaskSpells) do IndexAuraName(id) end
+            wipe(expires)
             AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
-        elseif flaskEnd and flaskEnd > GetTime() then
-            -- Keep the last confirmed expiry until the next readable scan.
-            expires[supremePower] = flaskEnd
+        else
+            -- Keep only confirmed flask timers until the next readable scan.
+            local now = GetTime()
+            for id, finish in pairs(expires) do
+                if not flaskSpells[id] or finish <= now then expires[id] = nil end
+            end
         end
     end
     Refresh()
