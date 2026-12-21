@@ -34,13 +34,17 @@ local function ReadZone()
 end
 
 local questCategory = 116 -- Quests & Zones
-local function SearchZone()
+local function OpenBrowse()
     if InCombatLockdown() or not C_LFGInfo.CanPlayerUsePremadeGroup() then return end
     if not LFGBrowseFrame then GroupFinderVanillaStyle_LoadUI() end
     if not LFGBrowseFrame or LFGBrowseFrame.searching then return end
 
     LFGVanilla_ShowFrame(LFGPARENT_BROWSING_TAB_INDEX)
-    if not LFGBrowseFrame:IsVisible() then return end
+    return LFGBrowseFrame:IsVisible()
+end
+
+local function SearchZone()
+    if not OpenBrowse() then return end
     local names = ReadZone()
     -- Include lower-level zones without changing the player's level filter.
     for _, id in ipairs(C_LFGList.GetAvailableActivities(questCategory)) do
@@ -55,35 +59,132 @@ local function SearchZone()
     LFGBrowseFrame.ActivityDropdown:Reset()
 end
 
-local eye = CreateFrame("Button", nil, Minimap)
-eye:SetSize(24, 24)
-eye:SetPoint("RIGHT", ForeverTweaksReloadButton, "LEFT", -4, 0)
-eye:SetFrameLevel(ForeverTweaksReloadButton:GetFrameLevel())
-local icon = eye:CreateTexture(nil, "ARTWORK")
-icon:SetAllPoints()
-icon:SetAtlas("groupfinder-eye-single")
-eye:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+local function Normalize(name)
+    return (name:lower():gsub("^the ", ""):gsub("[^%w%s\128-\255]", ""):gsub("%s+", " "))
+end
+
+local function LocalActivities(category, names)
+    local ids, labels = {}, {}
+    local function Matches(label)
+        if not label or label == "" then return false end
+        local text = Normalize(label) .. " "
+        for name in pairs(names) do
+            if text:sub(1, #name + 1) == name .. " " then return true end
+        end
+    end
+    for _, id in ipairs(C_LFGList.GetAvailableActivities(category) or {}) do
+        local info = C_LFGList.GetActivityInfoTable(id)
+        if info and (Matches(info.fullName) or Matches(info.shortName)) then
+            ids[#ids + 1] = id
+            labels[#labels + 1] = info.fullName
+        end
+    end
+    return { ids = ids, label = table.concat(labels, ", ") }
+end
+
+local function HideEyeTooltip(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+
+local function CreateEye()
+    local button = CreateFrame("Button", nil, Minimap)
+    button:SetSize(24, 24)
+    button:SetFrameLevel(ForeverTweaksReloadButton:GetFrameLevel())
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetAtlas("groupfinder-eye-single")
+    button:SetNormalTexture(icon)
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button:SetScript("OnLeave", HideEyeTooltip)
+    button:SetScript("OnHide", HideEyeTooltip)
+    return button
+end
+
+local eye, instances = CreateEye(), CreateEye()
+local eyes = { eye, instances }
 eye:SetScript("OnClick", SearchZone)
 eye:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("Find groups in the current zone")
     GameTooltip:Show()
 end)
-local function HideEyeTooltip(self)
-    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-end
-eye:SetScript("OnLeave", HideEyeTooltip)
-eye:SetScript("OnHide", HideEyeTooltip)
 
-local elapsed = 0
-eye:SetScript("OnUpdate", function(self, delta)
+local primary, secondary
+instances:Hide()
+instances:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
+instances:GetNormalTexture():SetVertexColor(0.35, 0.8, 1)
+instances:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+instances:SetScript("OnClick", function(_, key)
+    local selection = primary
+    if key == "RightButton" then selection = secondary end
+    if selection and OpenBrowse() then
+        LFGBrowseFrame:SetSelectedSearchActivities(selection.ids)
+    end
+end)
+instances:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText("Find groups for local instances")
+    GameTooltip:AddLine("Left-click: " .. primary.label, 1, 1, 1, true)
+    if secondary then GameTooltip:AddLine("Right-click: " .. secondary.label, 1, 1, 1, true) end
+    GameTooltip:Show()
+end)
+
+local lastOffset
+local function LayoutEyes()
+    local offset = primary and 28 or 14
+    if offset == lastOffset then return end
+    lastOffset = offset
+    eye:ClearAllPoints()
+    eye:SetPoint("TOP", Minimap, "BOTTOM", -offset, -6)
+    ForeverTweaksReloadButton:ClearAllPoints()
+    ForeverTweaksReloadButton:SetPoint("TOP", Minimap, "BOTTOM", offset, -6)
+    instances:SetShown(primary ~= nil)
+end
+
+local function RefreshInstances()
+    local names, maps = ReadZone()
+    local localNames = {}
+    if IsInInstance() then
+        for name in pairs(names) do localNames[Normalize(name)] = true end
+    else
+        for mapID in pairs(maps) do
+            for name in pairs(addon.GetZoneInstanceNames(mapID)) do localNames[Normalize(name)] = true end
+        end
+    end
+    primary, secondary = nil, nil
+    if next(localNames) then
+        -- Blizzard only accepts activities from the first selected category.
+        local dungeons = LocalActivities(2, localNames)
+        local raids = LocalActivities(114, localNames)
+        if #dungeons.ids > 0 then primary = dungeons end
+        if #raids.ids > 0 then
+            if primary then secondary = raids else primary = raids end
+        end
+    end
+    LayoutEyes()
+end
+
+LayoutEyes()
+local dirty, elapsed = false, 0
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
+    "ZONE_CHANGED_INDOORS", "LFG_LIST_AVAILABILITY_UPDATE", "PLAYER_LEVEL_UP" }) do
+    eye:RegisterEvent(event)
+end
+eye:SetScript("OnEvent", function() dirty = true end)
+eye:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
     if elapsed < 0.1 then return end
     elapsed = 0
+    if dirty and not InCombatLockdown() then
+        dirty = false
+        RefreshInstances()
+    end
     local enabled = not InCombatLockdown() and not (LFGBrowseFrame and LFGBrowseFrame.searching)
-    self:SetEnabled(enabled)
-    self:EnableMouse(self:GetEffectiveAlpha() > 0)
-    icon:SetAlpha(enabled and 1 or 0.4)
+    for _, button in ipairs(eyes) do
+        button:SetEnabled(enabled)
+        button:EnableMouse(button:GetEffectiveAlpha() > 0)
+        button:GetNormalTexture():SetAlpha(enabled and 1 or 0.4)
+    end
 end)
 
 local catalog = addon.questCatalog

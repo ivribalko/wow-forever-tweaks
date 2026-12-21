@@ -116,6 +116,35 @@ local function GetFallbackEntrances(mapID, overview)
     return nodes
 end
 
+-- Some entrance pins lead to several distinct group finder activities.
+local sharedEntrances = {
+    ["Blackrock Mountain"] = { "Blackrock Depths", "Lower Blackrock Spire", "Upper Blackrock Spire",
+        "Molten Core", "Blackwing Lair" },
+    ["Ahn'Qiraj"] = { "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj" },
+    ["Stormwind Stockades"] = { "Stockade", "Stockades", "Stormwind Stockade" },
+    ["Sunken Temple"] = { "Temple of Atal'Hakkar" },
+}
+
+function addon.GetZoneInstanceNames(mapID)
+    local names = {}
+    local function Add(name)
+        if not name or name == "" then return end
+        local base = name:gsub(" %b()$", "")
+        names[base] = true
+        for _, alias in ipairs(sharedEntrances[base] or {}) do names[alias] = true end
+    end
+    for _, entry in ipairs(fallbackEntrances) do
+        local approach = cityApproaches[entry[1]]
+        if entry[1] == mapID or (approach and approach[1] == mapID) then Add(entry[4]) end
+    end
+    if C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
+        for _, node in ipairs(C_EncounterJournal.GetDungeonEntrancesForMap(mapID) or {}) do
+            Add(node.name)
+        end
+    end
+    return names
+end
+
 local reportedCount = 0
 local usingFallback = false
 
