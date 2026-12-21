@@ -42,41 +42,9 @@ local function Busy()
     return InCombatLockdown() or GetCursorInfo() or SpellIsTargeting()
 end
 
--- Both the controller Sell prompt and mouse right-click use the native bag
--- action. Lock favorites before input arrives, without replacing that action.
+-- Block sales on bag buttons in GearFavorites. Locking the items themselves
+-- prevents native bag cleanup from moving favorites at a merchant.
 local merchantOpen = false
-local vendorLocks = {}
-local refreshPending = false
-
-local function ReleaseVendorLock(guid)
-    vendorLocks[guid] = nil
-    C_Item.UnlockItemByGUID(guid)
-end
-
-local function RefreshVendorLocks()
-    if not merchantOpen then return end
-    local keep = {}
-    for bag = 0, lastBag do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and not info.hasNoValue then
-                local guid = addon.InventoryItemGUID(bag, slot)
-                if guid and addon.IsFavorite(guid, info.itemID) then
-                    keep[guid] = true
-                    -- Leave existing locks owned by the game or other addons alone.
-                    if not info.isLocked then
-                        C_Item.LockItemByGUID(guid)
-                        vendorLocks[guid] = true
-                    end
-                end
-            end
-        end
-    end
-    for guid in pairs(vendorLocks) do
-        if not keep[guid] then ReleaseVendorLock(guid) end
-    end
-    addon.RefreshInventoryMarks()
-end
 
 local function NextMark(c, info)
     if addon.IsFavorite(c.guid, c.id) then return false, false end
@@ -108,14 +76,14 @@ local function ItemContext(owner, menu)
     if not info or not info.itemID then return end
     local gear = C_Item.IsEquippableItem(info.itemID)
     local guid = addon.InventoryItemGUID(bag, slot)
-    if not guid or (info.isLocked and not vendorLocks[guid]) then return end
+    if not guid or info.isLocked then return end
     return { menu = menu, owner = owner, bag = bag, slot = slot, id = info.itemID, guid = guid, gear = gear }, info
 end
 
 local function CycleMark(c)
     local info = C_Container.GetContainerItemInfo(c.bag, c.slot)
     if not info or info.itemID ~= c.id or addon.InventoryItemGUID(c.bag, c.slot) ~= c.guid then return end
-    if info.isLocked and not vendorLocks[c.guid] then return end
+    if info.isLocked then return end
     local key = c.gear and c.guid or c.id
     local favorite, junk = NextMark(c, info)
     ForeverTweaksFavorites = ForeverTweaksFavorites or {}
@@ -129,7 +97,7 @@ local function CycleMark(c)
     else
         ForeverTweaksAutoSell[key] = junk or false
     end
-    RefreshVendorLocks()
+    addon.RefreshInventoryMarks()
     return info
 end
 
@@ -318,28 +286,15 @@ driver:SetScript("OnEvent", function(_, event)
     if event == "MERCHANT_CLOSED" or event == "PLAYER_LEAVING_WORLD" then
         merchantOpen = false
         visit = nil
-        driver:UnregisterEvent("BAG_UPDATE_DELAYED")
-        driver:UnregisterEvent("ITEM_UNLOCKED")
-        for guid in pairs(vendorLocks) do ReleaseVendorLock(guid) end
+        driver:UnregisterEvent("BAG_UPDATE")
         return
     end
     if event == "MERCHANT_SHOW" then
         merchantOpen = true
-        driver:RegisterEvent("BAG_UPDATE_DELAYED")
-        driver:RegisterEvent("ITEM_UNLOCKED")
+        driver:RegisterEvent("BAG_UPDATE")
     end
-    if event == "ITEM_UNLOCKED" then
-        -- Unlock events are synchronous and can arrive in batches during sorting.
-        if not refreshPending then
-            refreshPending = true
-            C_Timer.After(0, function()
-                refreshPending = false
-                RefreshVendorLocks()
-            end)
-        end
-        return
-    end
-    RefreshVendorLocks()
+    -- Recheck sale protection as soon as a sort changes slot contents.
+    addon.RefreshInventoryMarks()
     if event ~= "MERCHANT_SHOW" then return end
     if visit or Busy() or not ForeverTweaksAutoSell or not next(ForeverTweaksAutoSell) then return end
     local queue = {}
