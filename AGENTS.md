@@ -52,6 +52,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Decide what to keep, craft, or sell
 
+- Outside combat, the Equipment Manager restores the saved set list when switching input modes. With the right panel focused, press **Square** for **New Set** or **Cross** on a saved set for its actions.
 - Look for the gold coin on the reward choices worth the most at a vendor when turning in a quest.
 - Compare loot rolls and crafted gear with what you have equipped.
 - **BiS** marks recommended mage gear and alternatives for all three specs. Look for it on your character, in bags and banks, and when looting, choosing rewards, shopping, trading, or checking mail.
@@ -117,6 +118,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 | Disenchant gear or decipher a mage scroll | **Triangle** in **Inventory → More** when the action appears |
 | Select Relaxed | **Square** outside combat when the playstyle menu is open and no style is selected |
 | List yourself in the group finder | **Square** when **List Self** is enabled outside combat |
+| Create a gear set | **Square** with the Equipment Manager’s right panel focused outside combat |
 | Post an item in Auctionator | Select with the **D-pad**, then press **Square** |
 | Accept or cancel an Auctionator posting warning | **Cross** to accept, **Circle** to cancel |
 | Toggle selected item tooltips in Auctionator | **R3** on the **Selling** tab |

@@ -15,6 +15,7 @@ src/combat/ActionCooldowns.lua
 src/core/ReloadButton.lua
 src/chat/InstanceChat.lua
 src/inventory/InventorySnapshot.lua
+src/inventory/EquipmentManager.lua
 src/combat/TalentSnapshot.lua
 src/quests/QuestSnapshot.lua
 src/inventory/SetOwnership.lua

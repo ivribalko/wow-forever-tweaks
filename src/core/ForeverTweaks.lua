@@ -463,11 +463,19 @@ local function CaptureNativeTaint()
     table.sort(fields)
     return fields
 end
+local firstInteractFailure
 diagnosticEvents:SetScript("OnEvent", function(_, event, addon, action)
     if type(ForeverTweaksDiagnostics) ~= "table" then
         ForeverTweaksDiagnostics = {}
     end
     local entries = ForeverTweaksDiagnostics
+    -- A single failure can repeat on every controller input and evict the
+    -- original call stack. Keep the first occurrence per UI session.
+    local interact = addon == "ForeverTweaks" and action == "SetPreferredGamepadInteractTarget()"
+    if interact and firstInteractFailure then
+        firstInteractFailure.count = firstInteractFailure.count + 1
+        return
+    end
     entries[#entries + 1] = {
         event = event,
         addon = addon,
@@ -478,8 +486,12 @@ diagnosticEvents:SetScript("OnEvent", function(_, event, addon, action)
         nativeTaint = CaptureNativeTaint(),
         stack = debugstack(2, 16, 16),
     }
+    if interact then
+        firstInteractFailure = entries[#entries]
+        firstInteractFailure.count = 1
+    end
     if #entries > 20 then
-        table.remove(entries, 1)
+        table.remove(entries, entries[1] == firstInteractFailure and 2 or 1)
     end
 end)
 
