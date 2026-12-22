@@ -127,9 +127,19 @@ local function ClearItem()
     overlay:Hide()
 end
 
+local function ReadableNumber(value)
+    return not (issecretvalue and issecretvalue(value)) and type(value) == "number"
+end
+
 local function ItemAreas(item)
     local areas = item.line:CalculateScreenAreaFromCharacterSpan(item.first, item.last)
-    if not (issecretvalue and issecretvalue(areas)) then return areas end
+    if (issecretvalue and issecretvalue(areas)) or not areas then return end
+    for _, area in ipairs(areas) do
+        if (issecretvalue and issecretvalue(area))
+            or not ReadableNumber(area.left) or not ReadableNumber(area.bottom)
+            or not ReadableNumber(area.width) or not ReadableNumber(area.height) then return end
+    end
+    return areas
 end
 
 local function HighlightItem(line)
@@ -137,7 +147,9 @@ local function HighlightItem(line)
     selection.line = line
     local areas = ItemAreas(selection)
     if not areas or not areas[1] then return false end
-    local scale = selection.chat:GetEffectiveScale() / overlay:GetEffectiveScale()
+    local chatScale, overlayScale = selection.chat:GetEffectiveScale(), overlay:GetEffectiveScale()
+    if not ReadableNumber(chatScale) or not ReadableNumber(overlayScale) then return false end
+    local scale = chatScale / overlayScale
     local top = 1
     for i, area in ipairs(areas) do
         local texture = highlights[i]
@@ -211,14 +223,20 @@ EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkEnter", function(_, chat, l
     if (issecretvalue and issecretvalue(link)) or type(link) ~= "string" or not link:match("^item:%d+") then return end
     local links = VisibleItems(chat, link)
     if #links == 1 then return SelectItem(links[1], true) end
-    -- Repeated links can share both their item string and their message.
+    -- The hovered line can be known even when its screen position is secret.
+    local matches = {}
+    for _, item in ipairs(links) do
+        if item.line == region then matches[#matches + 1] = item end
+    end
+    if #matches == 1 then return SelectItem(matches[1], true) end
+    if #matches > 1 then links = matches end
+
     local x, y = GetCursorPosition()
     local scale = chat:GetEffectiveScale()
-    local match
+    if not ReadableNumber(x) or not ReadableNumber(y) or not ReadableNumber(scale) then return ClearItem() end
     for _, item in ipairs(links) do
-        if item.line == region then match = item end
         local left, bottom = item.line:GetLeft(), item.line:GetBottom()
-        if left and bottom then
+        if ReadableNumber(left) and ReadableNumber(bottom) then
             local dx, dy = x / scale - left, y / scale - bottom
             for _, area in ipairs(ItemAreas(item) or {}) do
                 if dx >= area.left and dx <= area.left + area.width
@@ -228,7 +246,7 @@ EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkEnter", function(_, chat, l
             end
         end
     end
-    SelectItem(match, true)
+    ClearItem()
 end, overlay)
 
 EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkLeave", function(_, chat)
