@@ -89,7 +89,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Select **Show as Experience Bar** for a faction to replace the XP ring with reputation. Hover for your standing and progress, or clear the checkbox to return to XP.
 - Player and target frames, cast bars, the controller action bar, and cooldown displays fade outside combat.
 - The addon requests longer camera and nameplate ranges and hides floating world text, beta feedback prompts, and quest surveys.
-- Click the pocket watch beside Reload below the minimap to edit **Tracked Buffs** in **Advanced Cooldown Settings** outside combat.
+- In the centered row below the minimap, click the pocket watch beside Reload to edit **Tracked Buffs** in **Advanced Cooldown Settings** outside combat.
 - Reload the interface from below the minimap or hold both controller bumpers and triggers together.
 
 ### Use Quick Wheels

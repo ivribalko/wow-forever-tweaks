@@ -3,9 +3,18 @@ local function HideTooltip(self)
     if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 end
 
+local row = CreateFrame("Frame", nil, Minimap)
+row:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
+row:SetHeight(24)
+local rowWidth = 0
+
 local function MinimapButton(name, atlas, icon, title, hint)
-    local button = CreateFrame("Button", name, Minimap)
+    local button = CreateFrame("Button", name, row)
     button:SetSize(24, 24)
+    if rowWidth > 0 then rowWidth = rowWidth + 4 end
+    button:SetPoint("LEFT", row, "LEFT", rowWidth, 0)
+    rowWidth = rowWidth + button:GetWidth()
+    row:SetWidth(rowWidth)
     button:SetFrameLevel(Minimap:GetFrameLevel() + 10)
     button:RegisterForClicks("LeftButtonUp")
 
@@ -56,12 +65,10 @@ local function ReloadInterface()
 end
 local reload = MinimapButton("ForeverTweaksReloadButton", "UI-RefreshButton", nil,
     "Reload Interface", "Left-click or hold L1 + R1 + L2 + R2 together.")
-reload:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
 reload:SetScript("OnClick", ReloadInterface)
 
 local buffs = MinimapButton("ForeverTweaksTrackedBuffsButton", nil, "Interface\\Icons\\INV_Misc_PocketWatch_01",
     "Edit Tracked Buffs", "Open Advanced Cooldown Settings outside combat.")
-buffs:SetPoint("LEFT", reload, "RIGHT", 4, 0)
 buffs:SetScript("OnClick", function(self)
     HideTooltip(self)
     if InCombatLockdown() then
