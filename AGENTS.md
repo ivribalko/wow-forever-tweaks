@@ -97,7 +97,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Hold **Share** to use the wheels, including in combat. Outside combat, use `/ftquick` to open or close the wheel and click slots with the mouse.
 - The bottom slot on the center wheel follows your tracked quest item. It updates outside combat.
 - Check cooldowns, buff timers, remaining uses, and reagent counts. The selected slot’s tooltip stays visible when a player passes under the cursor.
-- Choose gear to enchant directly from the wheel. Mages start with teleports and portals on the right wheel.
+- Choose gear to enchant directly from the wheel. Outside combat, the wheel uses the matching oil bottle with the fewest remaining charges first. Mages start with teleports and portals on the right wheel.
 - **Leave Party** on the left wheel leaves the group immediately without confirmation.
 
 ### Move and navigate with a controller

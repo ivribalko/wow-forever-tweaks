@@ -46,7 +46,7 @@ local SWITCH_PANEL = [[
     self:SetAttribute("selected-slot", nil)
     for i = 1, 8 do
         local slot = self:GetFrameRef("slot-" .. i)
-        for key in string.gmatch("spell item macro leave-group saved-type", "%S+") do
+        for key in string.gmatch("spell item oil-slot macro leave-group saved-type", "%S+") do
             slot:SetAttribute(key, slot:GetAttribute(prefix .. key))
         end
         slot:SetAttribute("type1", slot:GetAttribute("saved-type"))
@@ -174,7 +174,9 @@ local SHARE_HOLD = [[
     if index and index >= 1 and index <= 8 then
         local slot = control:GetFrameRef("slot-" .. index)
         self:SetAttribute("spell", slot:GetAttribute("spell"))
-        self:SetAttribute("item", slot:GetAttribute("item"))
+        -- Bag positions can change during lockdown while bindings are frozen.
+        local oil = control:GetAttribute("state-combat") ~= "combat" and slot:GetAttribute("oil-slot")
+        self:SetAttribute("item", oil or slot:GetAttribute("item"))
         self:SetAttribute("macro", slot:GetAttribute("macro"))
         if slot:GetAttribute("leave-group") then return nil, "leave-group" end
         self:SetAttribute("type1", slot:GetAttribute("saved-type"))
@@ -529,10 +531,57 @@ local function RefreshSlotStatus()
     end
 end
 
+-- Wizard and mana oils, including Blessed Wizard Oil and the alternate lesser oil.
+local function IsOil(id)
+    return (id >= 20744 and id <= 20750) or id == 23123 or id == 287979
+end
+
+-- A hyperlink shows the default charges. The bag tooltip describes this bottle.
+local function OilCharges(bag, slot)
+    local data = C_TooltipInfo.GetBagItem(bag, slot)
+    if not data or not data.lines then return end
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if not issecretvalue(text) and text then
+            local count = tonumber(text:match("%d+"))
+            if count and count > 0 then
+                for _, key in ipairs({ "ITEM_SPELL_CHARGES", "ITEM_SPELL_CHARGES_P1" }) do
+                    local template = _G[key]
+                    if template then
+                        local label = template:format(count)
+                        if text == label or text == label:gsub("|4([^;]+);", function(forms)
+                            local singular, plural = strsplit(":", forms)
+                            return count == 1 and singular or plural
+                        end) then return count end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function LowestOilSlot(id)
+    if not C_TooltipInfo or not C_TooltipInfo.GetBagItem then return end
+    local best, lowest
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            if C_Container.GetContainerItemID(bag, slot) == id then
+                local charges = OilCharges(bag, slot)
+                if charges and (not lowest or charges < lowest) then
+                    best, lowest = bag .. " " .. slot, charges
+                    if charges == 1 then return best end
+                end
+            end
+        end
+    end
+    return best
+end
+
 local function SetAction(button, entry)
     button:SetAttribute("type1", nil)
     button:SetAttribute("spell", nil)
     button:SetAttribute("item", nil)
+    button:SetAttribute("oil-slot", nil)
     button:SetAttribute("macro", nil)
     button:SetAttribute("leave-group", nil)
     button:SetAttribute("saved-type", nil)
@@ -557,6 +606,7 @@ local function SetAction(button, entry)
     elseif entry.kind == "item" then
         GetWheelItemName(entry.id) -- Warm the cache for all three pages.
         button:SetAttribute("item", "item:" .. entry.id)
+        if IsOil(entry.id) then button:SetAttribute("oil-slot", LowestOilSlot(entry.id)) end
         button:SetAttribute("type1", "item")
     end
     button:SetAttribute("saved-type", button:GetAttribute("type1"))
@@ -673,7 +723,7 @@ RefreshSlots = function()
         button:SetAttribute("bindingPicker", bindingPicker)
         for page, prefix in ipairs(prefixes) do
             SetAction(button, GetQuickEntry(page, index))
-            for _, key in ipairs({ "spell", "item", "macro", "leave-group", "saved-type" }) do
+            for _, key in ipairs({ "spell", "item", "oil-slot", "macro", "leave-group", "saved-type" }) do
                 button:SetAttribute(prefix .. key, button:GetAttribute(key))
             end
         end
@@ -1104,6 +1154,8 @@ local function Initialize()
             if InCombatLockdown() then return end
             if bindingPicker or mouseButton ~= "LeftButton" then
                 self:SetAttribute("type1", nil)
+            elseif self:GetAttribute("oil-slot") then
+                self:SetAttribute("item", self:GetAttribute("oil-slot"))
             end
         end)
         button:SetScript("PostClick", function(self, mouseButton)
@@ -1259,6 +1311,7 @@ SlashCmdList.FOREVERTWEAKSQUICKMENU = function(message)
     end
 end
 
+driver:RegisterEvent("BAG_UPDATE_DELAYED")
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:RegisterEvent("ADDON_LOADED")
 driver:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -1273,6 +1326,10 @@ driver:RegisterEvent("QUEST_LOG_UPDATE")
 driver:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 local itemLabelRefreshQueued
 driver:SetScript("OnEvent", function(_, event, itemID, success)
+    if event == "BAG_UPDATE_DELAYED" then
+        if initialized and wheel:IsShown() then RefreshSlots() end
+        return
+    end
     if event == "ITEM_DATA_LOAD_RESULT" then
         if itemNameLoads[itemID] ~= true then return end
         -- Back off on failure (or a result without a name) to prevent a retry loop.
