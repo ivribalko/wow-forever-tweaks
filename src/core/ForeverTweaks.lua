@@ -529,7 +529,6 @@ local combatOpacityFrames = {
     "UtilityCooldownViewer",
     "BuffIconCooldownViewer",
     "BuffBarCooldownViewer",
-    "CooldownViewerSettings",
     "PlayerCastingBarFrame",
     "GamepadPlayerCastingBarFrame",
 }
@@ -580,17 +579,13 @@ local function RefreshCombatOpacity()
     for _, name in ipairs(combatOpacityFrames) do
         local frame = _G[name]
         if frame then
-            if not hookedOpacityFrames[frame] then
+            -- Observe viewer opacity from our own driver. Hooking the viewer's
+            -- layout or show handlers can carry addon taint into aura updates.
+            if not name:match("CooldownViewer$") and not hookedOpacityFrames[frame] then
                 frame:HookScript("OnShow", ApplyCombatOpacity)
                 if name == "PlayerCastingBarFrame" or name == "GamepadPlayerCastingBarFrame" then
                     castBarNativeAlpha[frame] = 1
                     hooksecurefunc(frame, "SetAlpha", ApplyCastBarOpacity)
-                end
-                if frame.UpdateSystemSettingOpacity and name:match("CooldownViewer$") then
-                    -- Edit Mode reapplies its saved opacity after layout changes.
-                    hooksecurefunc(frame, "UpdateSystemSettingOpacity", function()
-                        ApplyCombatOpacity(frame)
-                    end)
                 end
                 hookedOpacityFrames[frame] = true
             end

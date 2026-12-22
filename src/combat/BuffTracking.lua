@@ -169,15 +169,15 @@ end
 -- Essential and Utility reuse their swipe for recasts. Only copy a swipe
 -- when the viewer explicitly marks it as displaying aura time.
 local function ReadViewerItem(item, buffViewer)
-    if not item.GetAuraDataUnit or not item.GetCooldownInfo then return end
-    local unit = item:GetAuraDataUnit()
+    local unit = item.auraDataUnit
     if issecretvalue(unit) then return end
-    local info = item:GetCooldownInfo()
+    local info = item.cooldownInfo
     if issecretvalue(info) or not info then return end
+    if unit ~= "player" and unit ~= nil then return end
     -- Only buff viewers use active state for an aura rather than a recast.
     local spell = info.spellID
-    if buffViewer and item.IsActive and not issecretvalue(spell) and spell then
-        local active = item:IsActive()
+    if buffViewer and not issecretvalue(spell) and spell then
+        local active = item.isActive
         if not issecretvalue(active) and (active == false or (active and unit == "player")) then
             local name = C_Spell.GetSpellName(spell)
             if not issecretvalue(name) and name then
@@ -187,20 +187,15 @@ local function ReadViewerItem(item, buffViewer)
     end
     if unit ~= "player" then return end
     local finish, duration
-    if item.GetCooldownFrame then
-        local cooldown = item:GetCooldownFrame()
-        local auraTime = cooldown and cooldown.GetUseAuraDisplayTime and cooldown:GetUseAuraDisplayTime()
+    local cooldown = item.Cooldown
+    if cooldown and cooldown.GetUseAuraDisplayTime then
+        local auraTime = cooldown:GetUseAuraDisplayTime()
         if not issecretvalue(auraTime) and auraTime and cooldown:IsShown() then
             local start, length = cooldown:GetCooldownTimes()
             if not issecretvalue(start) and not issecretvalue(length) and length > 0 then
                 finish, duration = (start + length) / 1000, length / 1000
             end
         end
-    end
-    if not finish and item.GetAuraDataCached then
-        local aura = item:GetAuraDataCached()
-        if issecretvalue(aura) or not aura then return end
-        finish, duration = aura.expirationTime, aura.duration
     end
     if issecretvalue(finish) or issecretvalue(duration) or not finish or not duration
         or duration <= 0 or finish <= GetTime() then return end
@@ -212,9 +207,9 @@ local function ReadViewerItem(item, buffViewer)
 end
 
 local function ReadViewer(viewer)
-    if not viewer or not viewer.GetItemFrames or not viewer:IsVisible() then return end
-    for _, item in ipairs(viewer:GetItemFrames()) do
-        -- A viewer may expose a protected cache during combat.
+    if not viewer or not viewer:IsVisible() then return end
+    -- Read existing child widgets without invoking Blizzard layout methods.
+    for _, item in ipairs({ viewer:GetChildren() }) do
         pcall(ReadViewerItem, item, viewer == BuffIconCooldownViewer or viewer == BuffBarCooldownViewer)
     end
 end
