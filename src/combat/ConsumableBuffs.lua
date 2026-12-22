@@ -1,4 +1,4 @@
--- Match consumable use spells to readable, timed player buffs.
+-- Match item use spells to readable, timed player buffs.
 -- Forever spell effects: https://wago.tools/db2/SpellEffect?build=1.60.1.71346
 local _, addon = ...
 addon.wheelItems = {}
@@ -136,11 +136,22 @@ local function RecordBuff(aura)
 end
 
 local function NewMarker()
-    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", nil, UIParent)
     frame:EnableMouse(false)
     frame:SetSize(38, 38)
-    frame:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    frame:SetBackdropBorderColor(0.1, 1, 0.25)
+    local border = frame:CreateTexture(nil, "ARTWORK")
+    frame.border = border
+    border:SetDesaturated(true)
+    border:SetVertexColor(0.15, 1, 0.3)
+    border:SetBlendMode("ADD")
+    -- Layer the native checked highlight over the wheel's dim frame.
+    local glow = frame:CreateTexture(nil, "ARTWORK", nil, 1)
+    glow:SetAtlas("UI-HUD-ActionBar-IconFrame-Mouseover")
+    glow:SetAllPoints(border)
+    glow:SetDesaturated(true)
+    glow:SetVertexColor(0.05, 1, 0.15)
+    glow:SetBlendMode("ADD")
+    frame.glow = glow
     local timer = frame:CreateFontString(nil, "OVERLAY")
     timer:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
     timer:SetTextColor(0.3, 1, 0.35)
@@ -163,7 +174,8 @@ local function Mark(button, item, region)
         finish = expires[flaskAura[id]]
     elseif elixirAura[id] then
         finish = expires[elixirAura[id]]
-    elseif C_Item.IsConsumableItem(id) then
+    else
+        -- Reusable items can grant their use spell directly as a timed buff.
         local _, spell = C_Item.GetItemSpell(id)
         if not issecretvalue(spell) then finish = expires[spell] end
     end
@@ -172,12 +184,24 @@ local function Mark(button, item, region)
     if seconds <= 0 then return end
 
     -- Copy screen geometry without attaching to native or secure buttons.
-    region = region or button
+    local wheelIcon = region
+    local normal = not wheelIcon and button.GetNormalTexture and button:GetNormalTexture()
+    region = wheelIcon or normal or button
     local left, bottom, width, height = region:GetRect()
     if not left or not bottom or not width or not height then return end
     used = used + 1
     local marker = markers[used] or NewMarker()
     markers[used] = marker
+    local atlas = normal and normal:GetAtlas() or "UI-HUD-ActionBar-IconFrame"
+    if marker.atlas ~= atlas then
+        marker.border:SetAtlas(atlas)
+        marker.atlas = atlas
+    end
+    -- Wheel icons include their bevel. Offset only the atlas's transparent rim.
+    marker.glow:SetShown(wheelIcon ~= nil)
+    local inset = wheelIcon and 1 or 0
+    marker.border:SetPoint("TOPLEFT", marker, "TOPLEFT", -inset, inset)
+    marker.border:SetPoint("BOTTOMRIGHT", marker, "BOTTOMRIGHT", inset, -inset)
     marker:SetFrameStrata(button:GetFrameStrata())
     marker:SetFrameLevel(button:GetFrameLevel() + 10)
     marker:SetScale(region:GetEffectiveScale() / UIParent:GetEffectiveScale())
