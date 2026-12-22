@@ -54,6 +54,7 @@ local SWITCH_PANEL = [[
     self:CallMethod("PaintPanel", page)
 ]]
 local questEntry
+local DISABLED_ICON_ALPHA = 0.35
 local itemNameLoads = {}
 local OPEN_BINDING = "CLICK ForeverTweaksQuickMenuOpen:LeftButton"
 local RefreshBindings, RefreshSlots, SelectSlot, OpenWheel
@@ -501,7 +502,7 @@ local function RefreshSlotStatus()
             or (entry and entry.reagentID and not button:GetAttribute("saved-type"))
         button.unavailable = unavailable
         button.art.SegmentIcon:SetDesaturated(unavailable)
-        button.art.SegmentIcon:SetAlpha(unavailable and 0.35 or 1)
+        button.art.SegmentIcon:SetAlpha(unavailable and DISABLED_ICON_ALPHA or 1)
         button.art.SegmentDisabled:SetShown(unavailable)
         if selected == index then wheel.SegmentHighlight:SetDesaturated(unavailable) end
         local cooldown = button.cooldown
@@ -1113,16 +1114,18 @@ local function Initialize()
         art.SegmentIcon:ClearAllPoints()
         art.SegmentIcon:SetPoint("CENTER", iconX, iconY)
         if index == BOTTOM_SLOT then
-            -- Keep the reserved slot legible independently of disabled item dimming.
             local mark = CreateFrame("Frame", nil, art)
             mark:SetAllPoints(art.SegmentIcon)
+            mark:SetAlpha(DISABLED_ICON_ALPHA)
             local rim = mark:CreateTexture(nil, "BACKGROUND")
             rim:SetAllPoints()
             rim:SetAtlas("UI-HUD-Minimap-Frame-Cycle", false)
+            rim:SetDesaturated(true)
             local quest = mark:CreateTexture(nil, "ARTWORK")
             quest:SetSize(26, 26)
             quest:SetPoint("CENTER")
             quest:SetAtlas("QuestNormal", false)
+            quest:SetDesaturated(true)
             mark:Hide()
             art.QuestMark = mark
         end
