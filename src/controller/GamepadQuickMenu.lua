@@ -703,9 +703,12 @@ local function PaintSlotLabels()
         local entry = GetSlotEntry(index)
         local name, icon = GetEntryInfo(entry)
         local art = button.art
-        local emptyIcon = panel == 2 and index == BOTTOM_SLOT and "Interface/GossipFrame/AvailableQuestIcon" or 134400
-        art.SegmentIcon:SetTexture(icon or emptyIcon)
-        art.IconLabel:SetText(name or (panel == 2 and index == BOTTOM_SLOT and "Quest item" or "Empty"))
+        local questSlot = panel == 2 and index == BOTTOM_SLOT
+        local placeholder = questSlot and not icon
+        if art.QuestMark then art.QuestMark:SetShown(placeholder) end
+        art.SegmentIcon:SetShown(not placeholder)
+        art.SegmentIcon:SetTexture(icon or 134400)
+        art.IconLabel:SetText(name or (questSlot and "Quest item" or "Empty"))
     end
 end
 
@@ -1109,6 +1112,20 @@ local function Initialize()
         local iconX, iconY = art:GetIconOffset("number")
         art.SegmentIcon:ClearAllPoints()
         art.SegmentIcon:SetPoint("CENTER", iconX, iconY)
+        if index == BOTTOM_SLOT then
+            -- Keep the reserved slot legible independently of disabled item dimming.
+            local mark = CreateFrame("Frame", nil, art)
+            mark:SetAllPoints(art.SegmentIcon)
+            local rim = mark:CreateTexture(nil, "BACKGROUND")
+            rim:SetAllPoints()
+            rim:SetAtlas("UI-HUD-Minimap-Frame-Cycle", false)
+            local quest = mark:CreateTexture(nil, "ARTWORK")
+            quest:SetSize(26, 26)
+            quest:SetPoint("CENTER")
+            quest:SetAtlas("QuestNormal", false)
+            mark:Hide()
+            art.QuestMark = mark
+        end
         local labelX, labelY = art:GetIconLabelAnchor()
         art.IconLabel:ClearAllPoints()
         art.IconLabel:SetPoint("CENTER", art.SegmentIcon, "CENTER", labelX, labelY)
