@@ -65,6 +65,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
 - Check buff timers for food, elixirs, flasks, weapon oils, and reusable items like Arcane Censer on action bars and Quick Wheels. A green glow around the icon marks active buffs as soon as you open a wheel.
+- On the controller action bar, a green fill drains as timed buffs such as Ice Barrier run out. Conditional macros follow the spell shown on the button. An outline alone means the buff is active but its duration is unknown. A dim fill shows an estimated or last known timer, which can outlast the effect.
 - See compact cooldowns on action bars, controller buttons, and flyouts.
 
 ### Automate spells and macros
@@ -87,6 +88,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - Select **Show as Experience Bar** for a faction to replace the XP ring with reputation. Hover for your standing and progress, or clear the checkbox to return to XP.
 - Player and target frames, cast bars, the controller action bar, and cooldown displays fade outside combat.
 - The addon requests longer camera and nameplate ranges and hides floating world text, beta feedback prompts, and quest surveys.
+- Click the pocket watch beside Reload below the minimap to edit **Tracked Buffs** in **Advanced Cooldown Settings** outside combat.
 - Reload the interface from below the minimap or hold both controller bumpers and triggers together.
 
 ### Use Quick Wheels
@@ -147,6 +149,7 @@ See the [reference](Reference.md) for controls, settings, restoration instructio
 
 - [ForeverTweaks.toc](ForeverTweaks.toc) sets the load order. [ForeverTweaks.lua](src/core/ForeverTweaks.lua) handles shared interface behavior and login settings.
 - [Source files](src/) are grouped by feature, including the [Quick Wheels](src/controller/GamepadQuickMenu.lua), [attack macros](src/macros/AttackMacros.lua), and [chat history](src/chat/ChatHistory.lua).
+- [Buff tracking](src/combat/BuffTracking.lua) contains the action bar and Quick Wheel buff overlays. Remove its entry from the TOC to disable them.
 - [Tools](tools/) includes the controller mapping restore utility. [Packaging settings](.pkgmeta) define the addon release contents.
 
 ## Maintenance and license

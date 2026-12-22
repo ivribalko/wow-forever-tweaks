@@ -1,5 +1,6 @@
 -- Provides a character-specific item/spell wheel at the unused Share fallback.
 local _, addon = ...
+addon.wheelItems = {}
 local driver = CreateFrame("Frame")
 local owner, wheel, opener, cancel, remover, mover
 local slots, selected, bindingPicker, initialized = {}, nil, false, false

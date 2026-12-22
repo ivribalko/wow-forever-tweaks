@@ -1,7 +1,6 @@
--- Match item use spells to readable, timed player buffs.
+-- Match controller spells and item uses to readable, timed player buffs.
 -- Forever spell effects: https://wago.tools/db2/SpellEffect?build=1.60.1.71346
 local _, addon = ...
-addon.wheelItems = {}
 local expires, markers = {}, {}
 local used = 0
 
@@ -115,6 +114,19 @@ local function RefreshEnchants()
     end
 end
 
+local ICE_BARRIER = 11426
+local barrierRanks = { [ICE_BARRIER] = true, [13031] = true, [13032] = true, [13033] = true }
+local finishes, durations, queried = {}, {}, {}
+local lastTiming, viewerActive = {}, {}
+local knownDuration, activeSince = {}, {}
+
+-- Estimated sweeps are dim and never count as confirmation of a live aura.
+local function EstimateTiming(name, start, duration)
+    if duration then
+        lastTiming[name] = { finish = start + duration, duration = duration, estimated = true }
+    end
+end
+
 -- Match localized buff names too when the server uses a different aura ID.
 local auraByName, flaskSpells = {}, {}
 for _, id in pairs(flaskAura) do flaskSpells[id] = true end
@@ -123,15 +135,87 @@ local function IndexAuraName(id)
     if name then auraByName[name] = id end
 end
 
+local function SaveTiming(key, finish, duration)
+    if not issecretvalue(key) and key and finish >= (finishes[key] or 0) then
+        finishes[key], durations[key] = finish, duration
+    end
+end
+
 local function RecordBuff(aura)
-    if issecretvalue(aura) then return end
-    local id, finish = aura.spellId, aura.expirationTime
-    if not issecretvalue(id) and not issecretvalue(finish) and id and finish and finish > 0 then
-        local alias = not issecretvalue(aura.name) and auraByName[aura.name]
-        if alias and alias ~= id then
-            expires[alias] = math.max(expires[alias] or 0, finish)
+    if issecretvalue(aura) or not aura then return end
+    local id, finish, duration = aura.spellId, aura.expirationTime, aura.duration
+    if issecretvalue(finish) or not finish or finish <= 0 then return end
+    if not issecretvalue(duration) and duration and duration > 0 then
+        SaveTiming(id, finish, duration)
+        SaveTiming(aura.name, finish, duration)
+        if not issecretvalue(aura.name) and aura.name then knownDuration[aura.name] = duration end
+    end
+    if issecretvalue(id) or not id then return end
+    local alias = not issecretvalue(aura.name) and auraByName[aura.name]
+    if alias == ICE_BARRIER then barrierRanks[id] = true end
+    if alias then expires[alias] = math.max(expires[alias] or 0, finish) end
+    expires[id] = math.max(expires[id] or 0, finish)
+end
+
+-- Essential and Utility reuse their swipe for recasts. Only copy a swipe
+-- when the viewer explicitly marks it as displaying aura time.
+local function ReadViewerItem(item, buffViewer)
+    if not item.GetAuraDataUnit or not item.GetCooldownInfo then return end
+    local unit = item:GetAuraDataUnit()
+    if issecretvalue(unit) then return end
+    local info = item:GetCooldownInfo()
+    if issecretvalue(info) or not info then return end
+    -- Only buff viewers use active state for an aura rather than a recast.
+    local spell = info.spellID
+    if buffViewer and item.IsActive and not issecretvalue(spell) and spell then
+        local active = item:IsActive()
+        if not issecretvalue(active) and (active == false or (active and unit == "player")) then
+            local name = C_Spell.GetSpellName(spell)
+            if not issecretvalue(name) and name then
+                viewerActive[name] = viewerActive[name] or active
+            end
         end
-        expires[id] = math.max(expires[id] or 0, finish)
+    end
+    if unit ~= "player" then return end
+    local finish, duration
+    if item.GetCooldownFrame then
+        local cooldown = item:GetCooldownFrame()
+        local auraTime = cooldown and cooldown.GetUseAuraDisplayTime and cooldown:GetUseAuraDisplayTime()
+        if not issecretvalue(auraTime) and auraTime and cooldown:IsShown() then
+            local start, length = cooldown:GetCooldownTimes()
+            if not issecretvalue(start) and not issecretvalue(length) and length > 0 then
+                finish, duration = (start + length) / 1000, length / 1000
+            end
+        end
+    end
+    if not finish and item.GetAuraDataCached then
+        local aura = item:GetAuraDataCached()
+        if issecretvalue(aura) or not aura then return end
+        finish, duration = aura.expirationTime, aura.duration
+    end
+    if issecretvalue(finish) or issecretvalue(duration) or not finish or not duration
+        or duration <= 0 or finish <= GetTime() then return end
+    SaveTiming(info.spellID, finish, duration)
+    SaveTiming(info.overrideSpellID, finish, duration)
+    if not issecretvalue(info.spellID) and info.spellID then
+        SaveTiming(C_Spell.GetSpellName(info.spellID), finish, duration)
+    end
+end
+
+local function ReadViewer(viewer)
+    if not viewer or not viewer.GetItemFrames or not viewer:IsVisible() then return end
+    for _, item in ipairs(viewer:GetItemFrames()) do
+        -- A viewer may expose a protected cache during combat.
+        pcall(ReadViewerItem, item, viewer == BuffIconCooldownViewer or viewer == BuffBarCooldownViewer)
+    end
+end
+
+local function QueryBuff(id)
+    if queried[id] then return end
+    queried[id] = true
+    if C_Secrets.ShouldSpellAuraBeSecret and C_UnitAuras.GetPlayerAuraBySpellID
+        and not C_Secrets.ShouldSpellAuraBeSecret(id) then
+        RecordBuff(C_UnitAuras.GetPlayerAuraBySpellID(id))
     end
 end
 
@@ -144,9 +228,8 @@ local function NewMarker()
     border:SetDesaturated(true)
     border:SetVertexColor(0.15, 1, 0.3)
     border:SetBlendMode("ADD")
-    -- Layer the native checked highlight over the wheel's dim frame.
+    -- Share the tint across wheel and controller button shapes.
     local glow = frame:CreateTexture(nil, "ARTWORK", nil, 1)
-    glow:SetAtlas("UI-HUD-ActionBar-IconFrame-Mouseover")
     glow:SetAllPoints(border)
     glow:SetDesaturated(true)
     glow:SetVertexColor(0.05, 1, 0.15)
@@ -161,7 +244,7 @@ local function NewMarker()
     return frame
 end
 
-local function Mark(button, item, region)
+local function ItemExpiration(item)
     if issecretvalue(item) or not item then return end
     local id = type(item) == "number" and item or C_Item.GetItemInfoInstant(item)
     if not id then return end
@@ -179,9 +262,86 @@ local function Mark(button, item, region)
         local _, spell = C_Item.GetItemSpell(id)
         if not issecretvalue(spell) then finish = expires[spell] end
     end
-    if not finish then return end
-    local seconds = math.ceil(finish - GetTime())
-    if seconds <= 0 then return end
+    return finish
+end
+
+local function SpellTiming(kind, id, subtype)
+    if issecretvalue(id) or not id then return end
+    if kind == "macro" then
+        -- A spell macro already reports the spell selected by its conditions.
+        -- Only unresolved macros still need a lookup by macro index.
+        if issecretvalue(subtype) or subtype == "item" then return end
+        if subtype ~= "spell" then id = GetMacroSpell(id) end
+    elseif kind ~= "spell" then
+        return
+    end
+    if issecretvalue(id) or type(id) ~= "number" or id <= 0 then return end
+    local name = C_Spell.GetSpellName(id)
+    if issecretvalue(name) or not name then return end
+    if not finishes[id] and not finishes[name] and C_Secrets.ShouldAurasBeSecret() then
+        QueryBuff(id)
+        if barrierRanks[id] then
+            for rank in pairs(barrierRanks) do QueryBuff(rank) end
+        end
+    end
+    local key = finishes[id] and id or name
+    local finish, duration = finishes[key], durations[key]
+    if finish and finish > GetTime() then
+        local timing = lastTiming[name] or {}
+        knownDuration[name] = duration
+        timing.finish, timing.duration, timing.estimated = finish, duration, nil
+        lastTiming[name] = timing
+        return finish, duration
+    end
+
+    local active = viewerActive[name]
+    if active == false then
+        lastTiming[name] = nil
+        return
+    end
+    local timing = lastTiming[name]
+    if active and not timing and activeSince[name] then
+        EstimateTiming(name, activeSince[name], knownDuration[name] or (barrierRanks[id] and 60))
+        timing = lastTiming[name]
+    end
+    if timing and timing.finish > GetTime() then
+        return timing.finish, timing.duration, timing.estimated or not active, active
+    end
+    -- A viewer can confirm the effect while withholding both timing fields.
+    return nil, nil, nil, active
+end
+
+-- Keep the aura sweep separate from the button's own recast cooldown.
+local function ShowAuraSweep(marker, finish, duration, round)
+    local sweep = marker.sweep
+    if not sweep then
+        sweep = CreateFrame("Cooldown", nil, marker, "CooldownFrameTemplate")
+        sweep:EnableMouse(false)
+        sweep:SetPoint("TOPLEFT", marker, "TOPLEFT", 3, -3)
+        sweep:SetPoint("BOTTOMRIGHT", marker, "BOTTOMRIGHT", -3, 3)
+        sweep:SetHideCountdownNumbers(true)
+        sweep:SetDrawEdge(false)
+        sweep:SetDrawBling(false)
+        sweep:SetDrawSwipe(true)
+        sweep:SetReverse(false)
+        marker.sweep = sweep
+    end
+    if sweep.round ~= round then
+        sweep:SetSwipeTexture(round and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
+        sweep:SetSwipeColor(0.1, 1, 0.25, 0.60)
+        sweep.round = round
+    end
+    if sweep.finish ~= finish or sweep.duration ~= duration then
+        sweep:SetCooldown(finish - duration, duration)
+        sweep.finish, sweep.duration = finish, duration
+    end
+    sweep:Show()
+end
+
+local function Mark(button, finish, region, duration, uncertain, active)
+    local seconds = finish and math.ceil(finish - GetTime())
+    if not active and (not seconds or seconds <= 0) then return end
+    local spell = duration or active
 
     -- Copy screen geometry without attaching to native or secure buttons.
     local wheelIcon = region
@@ -197,8 +357,20 @@ local function Mark(button, item, region)
         marker.border:SetAtlas(atlas)
         marker.atlas = atlas
     end
+    local glowAtlas
+    if wheelIcon then
+        glowAtlas = "UI-HUD-ActionBar-IconFrame-Mouseover"
+    elseif spell then
+        glowAtlas = atlas == "gamepad-actionbar-circleslot-border-normal"
+            and "gamepad-actionbar-circleslot-border-hover" or "gamepad-actionbar-squareslot-border-hover"
+    end
+    if glowAtlas and marker.glowAtlas ~= glowAtlas then
+        marker.glow:SetAtlas(glowAtlas)
+        marker.glowAtlas = glowAtlas
+    end
+    marker.glow:SetShown(glowAtlas ~= nil and (active or not uncertain))
+    marker.border:SetAlpha(uncertain and not active and 0.45 or 1)
     -- Wheel icons include their bevel. Offset only the atlas's transparent rim.
-    marker.glow:SetShown(wheelIcon ~= nil)
     local inset = wheelIcon and 1 or 0
     marker.border:SetPoint("TOPLEFT", marker, "TOPLEFT", -inset, inset)
     marker.border:SetPoint("BOTTOMRIGHT", marker, "BOTTOMRIGHT", inset, -inset)
@@ -210,21 +382,35 @@ local function Mark(button, item, region)
     marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
     marker.sourceButton = button
     marker:SetAlpha(button:GetEffectiveAlpha())
-    marker.timer:SetText(seconds >= 60 and math.ceil(seconds / 60) .. "m" or seconds .. "s")
+    marker.timer:SetShown(not spell)
+    if duration then
+        ShowAuraSweep(marker, finish, duration, atlas == "gamepad-actionbar-circleslot-border-normal")
+        marker.sweep:SetAlpha(uncertain and 0.55 or 1)
+    elseif marker.sweep then
+        marker.sweep:Hide()
+    end
+    if not spell then
+        marker.timer:SetText(seconds >= 60 and math.ceil(seconds / 60) .. "m" or seconds .. "s")
+    end
     marker:Show()
 end
 
 local function Refresh()
     used = 0
-    if next(expires) or next(enchantExpires) then
-        for button, item in pairs(addon.wheelItems) do
-            if button:IsVisible() then Mark(button, item, button.art.SegmentIcon) end
-        end
-        for _, button in pairs(ActionBarButtonEventsFrame.frames) do
-            local slot = button.action
-            if not issecretvalue(slot) and type(slot) == "number" and slot > 0 and button:IsVisible() then
-                local kind, id = GetActionInfo(slot)
-                if not issecretvalue(kind) and kind == "item" then Mark(button, id) end
+    for button, item in pairs(addon.wheelItems) do
+        if button:IsVisible() then Mark(button, ItemExpiration(item), button.art.SegmentIcon) end
+    end
+    for _, button in pairs(ActionBarButtonEventsFrame.frames) do
+        local slot = button.action
+        if not issecretvalue(slot) and type(slot) == "number" and slot > 0 and button:IsVisible() then
+            local kind, id, subtype = GetActionInfo(slot)
+            if not issecretvalue(kind) then
+                if kind == "item" then
+                    Mark(button, ItemExpiration(id))
+                elseif button.SetShapeToCircle then
+                    local finish, duration, uncertain, active = SpellTiming(kind, id, subtype)
+                    Mark(button, finish, nil, duration, uncertain, active)
+                end
             end
         end
     end
@@ -238,12 +424,28 @@ local wheelVisible = false
 local driver = CreateFrame("Frame")
 driver:RegisterUnitEvent("UNIT_AURA", "player")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+driver:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 driver:RegisterEvent("PLAYER_REGEN_ENABLED")
 driver:RegisterEvent("PLAYER_REGEN_DISABLED")
 driver:RegisterEvent("WEAPON_ENCHANT_CHANGED")
 driver:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 local dirty, elapsed, updateElapsed = true, 0, 1
-driver:SetScript("OnEvent", function() dirty = true end)
+driver:RegisterEvent("PLAYER_DEAD")
+driver:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+driver:SetScript("OnEvent", function(_, event, _, _, spellID)
+    if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_DEAD" then
+        wipe(lastTiming)
+        wipe(activeSince)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        -- Only Ice Barrier guarantees a self-cast. Other spells may target allies.
+        if issecretvalue(spellID) or not barrierRanks[spellID] or not C_Secrets.ShouldAurasBeSecret() then return end
+        local name = C_Spell.GetSpellName(spellID)
+        if not issecretvalue(name) and name then
+            EstimateTiming(name, GetTime(), knownDuration[name] or 60)
+        end
+    end
+    dirty = true
+end)
 driver:SetScript("OnUpdate", function(_, delta)
     updateElapsed = updateElapsed + delta
     elapsed = elapsed + delta
@@ -270,17 +472,34 @@ driver:SetScript("OnUpdate", function(_, delta)
         updateElapsed = 0
         RefreshEnchants()
         dirty = false
+        wipe(finishes)
+        wipe(durations)
+        wipe(queried)
+        wipe(viewerActive)
         -- GetAuraSlots rejects restricted scans before RecordBuff can filter them.
         if not C_Secrets.ShouldAurasBeSecret() then
+            wipe(lastTiming)
+            IndexAuraName(ICE_BARRIER)
             IndexAuraName(673) -- Minor Defense
             for id in pairs(flaskSpells) do IndexAuraName(id) end
             wipe(expires)
             AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
         else
-            -- Keep only confirmed flask timers until the next readable scan.
+            -- Only flask timers can safely outlive a missed scan.
             local now = GetTime()
             for id, finish in pairs(expires) do
                 if not flaskSpells[id] or finish <= now then expires[id] = nil end
+            end
+        end
+        ReadViewer(BuffIconCooldownViewer)
+        ReadViewer(BuffBarCooldownViewer)
+        ReadViewer(EssentialCooldownViewer)
+        ReadViewer(UtilityCooldownViewer)
+        for name, active in pairs(viewerActive) do
+            if active == false then
+                activeSince[name], lastTiming[name] = nil, nil
+            elseif not activeSince[name] then
+                activeSince[name] = GetTime()
             end
         end
     end

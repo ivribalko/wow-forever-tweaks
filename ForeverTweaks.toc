@@ -30,8 +30,8 @@ src/inventory/GamepadAuction.lua
 src/inventory/GamepadDisenchant.lua
 src/inventory/GamepadComprehend.lua
 src/inventory/AutoSell.lua
-src/combat/ConsumableBuffs.lua
 src/controller/GamepadQuickMenu.lua
+src/combat/BuffTracking.lua
 src/quests/QuestDatabase.lua
 src/quests/QuestTracker.lua
 src/quests/QuestRewardValue.lua
