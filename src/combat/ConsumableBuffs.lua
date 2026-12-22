@@ -190,20 +190,6 @@ local function Mark(button, item, region)
     marker:Show()
 end
 
-local function ScanBag(frame)
-    -- The native iterator can populate the protected bag frame's size cache.
-    if not frame or not frame:IsVisible() or not frame.Items then return end
-    for _, button in pairs(frame.Items) do
-        if button:IsVisible() then
-            local bag, slot = button:GetBagID(), button:GetID()
-            if bag and bag >= 0 and bag <= (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS)
-                and slot and slot > 0 then
-                Mark(button, C_Container.GetContainerItemID(bag, slot))
-            end
-        end
-    end
-end
-
 local function Refresh()
     used = 0
     if next(expires) or next(enchantExpires) then
@@ -217,11 +203,6 @@ local function Refresh()
                 if not issecretvalue(kind) and kind == "item" then Mark(button, id) end
             end
         end
-        if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsVisible() then
-            ScanBag(ContainerFrameCombinedBags)
-        elseif ContainerFrameContainer and ContainerFrameContainer.ContainerFrames then
-            for _, frame in ipairs(ContainerFrameContainer.ContainerFrames) do ScanBag(frame) end
-        end
     end
     for i = used + 1, #markers do
         markers[i].sourceButton = nil
@@ -229,6 +210,7 @@ local function Refresh()
     end
 end
 
+local wheelVisible = false
 local driver = CreateFrame("Frame")
 driver:RegisterUnitEvent("UNIT_AURA", "player")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -241,7 +223,11 @@ driver:SetScript("OnEvent", function() dirty = true end)
 driver:SetScript("OnUpdate", function(_, delta)
     updateElapsed = updateElapsed + delta
     elapsed = elapsed + delta
-    if elapsed < 0.1 then
+    -- Reuse cached buff expirations on the first visible wheel frame.
+    local visible = ForeverTweaksQuickMenuFrame and ForeverTweaksQuickMenuFrame:IsVisible()
+    local opened = visible and not wheelVisible
+    wheelVisible = visible
+    if not opened and elapsed < 0.1 then
         -- Detached markers must follow fades and closure between item scans.
         for i = 1, used do
             local marker = markers[i]
