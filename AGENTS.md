@@ -79,7 +79,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - Follow party, raid, and instance messages, including raid warnings, in the **Instance** tab. Click web addresses to copy them.
 - The input box grows as you type. Chat fades when idle, and hovering reveals hidden tabs. Reloading restores whisper tabs and up to 120 recent messages per saved chat window.
-- Focus chat with the controller to expand it. Use **L1/R1** to move between tabs while chat stays open. Outside combat, use **D-pad Left/Right** to switch channels without losing your draft and **Up/Down** to highlight item links in visible messages and read their tooltips. Use **Back** to discard it.
+- Focus chat with the controller to expand it. Use **L1/R1** to move between tabs while chat stays open. Outside combat, use **D-pad Left/Right** to switch channels without losing your draft and **Up/Down** to highlight item links in visible messages and read their tooltips. Look beside the chat prompts for D-pad hints. Use **Back** to discard your draft.
 
 ### Keep the interface clear
 

@@ -1,4 +1,4 @@
--- Cycles chat destinations through isolated D-pad controls while editing chat.
+-- Cycles chat destinations and inspects linked items through isolated D-pad controls while editing chat.
 local driver = CreateFrame("Frame")
 local owner, panel
 local controls = {}
@@ -85,7 +85,7 @@ local function ShowTooltip(control)
     GameTooltip:SetOwner(control, "ANCHOR_TOP")
     GameTooltip:SetText(control.direction < 0 and "Previous Chat Channel" or "Next Chat Channel")
     GameTooltip:AddLine(control.destination, 1, 1, 1, true)
-    GameTooltip:AddLine("D-pad Up/Down changes the destination without sending or clearing your draft.", 1, 1, 1, true)
+    GameTooltip:AddLine("D-pad Left/Right changes the destination without sending or clearing your draft.", 1, 1, 1, true)
     if InCombatLockdown() then GameTooltip:AddLine("Unavailable in combat.", 1, 0.3, 0.3) end
     GameTooltip:Show()
 end
@@ -113,6 +113,100 @@ local function NeighborTabs(dock)
     end
 end
 
+local itemControls, highlights = {}, {}
+local selection
+local function ClearItem()
+    selection = nil
+    for _, texture in ipairs(highlights) do texture:Hide() end
+    HideTooltip(panel)
+end
+
+local function HighlightItem(line)
+    for _, texture in ipairs(highlights) do texture:Hide() end
+    -- Use the same byte offsets and wrapped rectangles as native chat selection.
+    local areas = line:CalculateScreenAreaFromCharacterSpan(selection.first, selection.last)
+    if issecretvalue and issecretvalue(areas) then return end
+    local scale = selection.chat:GetEffectiveScale() / panel:GetEffectiveScale()
+    for i, area in ipairs(areas or {}) do
+        local texture = highlights[i]
+        if not texture then
+            texture = panel:CreateTexture(nil, "OVERLAY")
+            texture:SetColorTexture(1, 0.82, 0, 0.35)
+            highlights[i] = texture
+        end
+        texture:ClearAllPoints()
+        texture:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", area.left * scale, area.bottom * scale)
+        texture:SetSize(area.width * scale, area.height * scale)
+        texture:Show()
+    end
+    selection.line = line
+end
+
+local function JumpItem(direction)
+    local edit = FocusedChat()
+    if not edit or InCombatLockdown() then return end
+    local chat = edit.chatFrame
+    local links, current = {}
+    -- Native chat stores the newest line first. Walk in reading order so Up
+    -- starts at the last link and repeated presses also visit same-line items.
+    local lines = chat.visibleLines or {}
+    for i = #lines, 1, -1 do
+        local line = lines[i]
+        local text = line:IsVisible() and line:GetText()
+        if not (issecretvalue and issecretvalue(text)) and type(text) == "string" then
+            for link, first, last in text:gmatch("|H(item:%d+[^|]*)|h()[^|]-()|h") do
+                links[#links + 1] = { chat = chat, message = line.messageInfo, line = line,
+                    first = first, last = last, link = link }
+                if selection and selection.message == line.messageInfo and selection.first == first then
+                    current = #links
+                end
+            end
+        end
+    end
+    ClearItem()
+    if #links == 0 then return end
+    current = current or (direction < 0 and 1 or 0)
+    selection = links[(current - 1 + direction) % #links + 1]
+    HighlightItem(selection.line)
+    GameTooltip:SetOwner(panel, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink(selection.link)
+    GameTooltip:Show()
+end
+
+local function RefreshItem(chat)
+    if not selection then return end
+    if selection.chat == chat and GameTooltip:IsOwned(panel) then
+        -- Follow the original message as new lines arrive, even for duplicate links.
+        for _, line in ipairs(chat.visibleLines) do
+            if line.messageInfo == selection.message and line:IsVisible() then
+                if line ~= selection.line then HighlightItem(line) end
+                return
+            end
+        end
+    end
+    ClearItem()
+end
+
+local function CreateControl(name, direction, key, offset, action)
+    local control = CreateFrame("Button", "ForeverTweaksChat" .. name, panel)
+    control.direction = direction
+    control.key = key
+    local side = direction < 0 and "LEFT" or "RIGHT"
+    control:SetHeight(24)
+    control:SetPoint("TOP" .. side, 0, -offset)
+    control:SetPoint(direction < 0 and "RIGHT" or "LEFT", panel, "TOP", direction * 2, -offset - 12)
+    control:RegisterForClicks("AnyDown")
+    control.Icon = CreateFrame("Frame", nil, control, "InputIconTextureFrameTemplate")
+    control.Icon:SetInputKey(control.key)
+    control.Icon:SetPoint("LEFT")
+    control.Label = control:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    control.Label:SetPoint("LEFT", control.Icon, "RIGHT", 5, 0)
+    control.Label:SetPoint("RIGHT")
+    control.Label:SetJustifyH("LEFT")
+    control:SetScript("OnClick", function() action(direction) end)
+    return control
+end
+
 local function Initialize()
     owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
     owner:SetAttribute("_onstate-combat", [[
@@ -121,32 +215,20 @@ local function Initialize()
     RegisterStateDriver(owner, "combat", "[combat] combat; peace")
     panel = CreateFrame("Frame", nil, UIParent)
     panel:SetFrameStrata("TOOLTIP")
-    panel:SetHeight(24)
     panel:Hide()
     local background = panel:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     background:SetColorTexture(0, 0, 0, 0.8)
     for i, direction in ipairs({ -1, 1 }) do
-        local control = CreateFrame("Button", "ForeverTweaksChatChannel" .. i, panel)
-        control.direction = direction
-        control.key = direction < 0 and "PADDUP" or "PADDDOWN"
-        local side = direction < 0 and "LEFT" or "RIGHT"
-        control:SetPoint("TOP" .. side)
-        control:SetPoint("BOTTOM" .. side)
-        control:SetPoint(direction < 0 and "RIGHT" or "LEFT", panel, "CENTER", direction * 2, 0)
-        control:RegisterForClicks("AnyDown")
-        control.Icon = CreateFrame("Frame", nil, control, "InputIconTextureFrameTemplate")
-        control.Icon:SetInputKey(control.key)
-        control.Icon:SetPoint("LEFT")
-        control.Label = control:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        control.Label:SetPoint("LEFT", control.Icon, "RIGHT", 5, 0)
-        control.Label:SetPoint("RIGHT")
-        control.Label:SetJustifyH("LEFT")
-        control:SetScript("OnClick", function() Switch(direction) end)
+        local control = CreateControl("Channel" .. i, direction, direction < 0 and "PADDLEFT" or "PADDRIGHT", 24, Switch)
         control:SetScript("OnEnter", ShowTooltip)
         control:SetScript("OnLeave", HideTooltip)
         control:SetScript("OnHide", HideTooltip)
         controls[i] = control
+
+        local item = CreateControl("Item" .. i, direction, direction < 0 and "PADDUP" or "PADDDOWN", 0, JumpItem)
+        item.Label:SetText(direction < 0 and "Previous Item" or "Next Item")
+        itemControls[i] = item
     end
 end
 
@@ -156,7 +238,39 @@ local function BindClick(key, name)
     end
 end
 
-local channelsBound, boundLeft, boundRight
+local function PositionPanel(edit, left, top)
+    local chat = edit.chatFrame
+    local footer = chat.footer
+    local legend = footer and (footer.inputLegend or footer)
+    local prompts = legend and (legend.promptContainerFrame or legend)
+    local screen = UIParent:GetWidth()
+    local scale = edit:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local width = math.min(screen, math.max(320, math.min(480, edit:GetWidth() * scale)))
+    local height = chat.isTemporary and 24 or 48
+    local x, y = left * scale, top * scale + 2
+    -- Read native bounds without anchoring the shortcut buttons to a protected frame.
+    if prompts and prompts.IsVisible and prompts:IsVisible() and prompts:GetRight() then
+        local ratio = prompts:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local right = prompts:GetRight() * ratio + 6
+        if screen - right >= 320 then
+            width = math.min(width, screen - right)
+            x = right
+            y = prompts:GetBottom() * ratio
+        else
+            x = prompts:GetLeft() * ratio
+            y = prompts:GetTop() * ratio + 4
+            if y + height > UIParent:GetHeight() then
+                y = prompts:GetBottom() * ratio - height - 4
+            end
+        end
+    end
+    panel:SetSize(width, height)
+    panel:ClearAllPoints()
+    panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT",
+        math.max(0, math.min(x, screen - width)), math.max(0, math.min(y, UIParent:GetHeight() - height)))
+end
+
+local channelsBound, itemsBound, boundLeft, boundRight
 local function Refresh()
     if not owner then
         if InCombatLockdown() then return end
@@ -164,20 +278,20 @@ local function Refresh()
     end
     local edit = FocusedChat()
     local dock = FocusedDock(edit)
-    if edit and edit.chatFrame.isTemporary then edit = nil end
     if dirty then RefreshChannels() end
     local left, top = edit and edit:GetLeft(), edit and edit:GetTop()
     local visible = edit and left and top
-    local enabled = visible and not InCombatLockdown() and #channels > 1
+    local itemsEnabled = visible and not InCombatLockdown()
+    local enabled = itemsEnabled and not edit.chatFrame.isTemporary and #channels > 1
+    RefreshItem(itemsEnabled and edit.chatFrame)
     if visible then
-        local scale = edit:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        panel:SetWidth(math.max(6, edit:GetWidth() * scale))
-        panel:ClearAllPoints()
-        panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, top * scale + 2)
-        panel:SetAlpha(enabled and 1 or 0.4)
+        PositionPanel(edit, left, top)
+        for _, item in ipairs(itemControls) do item:SetAlpha(itemsEnabled and 1 or 0.4) end
     end
     panel:SetShown(not not visible)
     for _, control in ipairs(controls) do
+        control:SetShown(not edit or not edit.chatFrame.isTemporary)
+        control:SetAlpha(enabled and 1 or 0.4)
         if visible then
             local destination = Destination(edit, control.direction)
             control.destination = destination and destination.label
@@ -187,7 +301,8 @@ local function Refresh()
     end
     if InCombatLockdown() then return end
     local leftTab, rightTab = NeighborTabs(dock)
-    if (channelsBound and not enabled) or (boundLeft and not leftTab) or (boundRight and not rightTab) then
+    if (channelsBound and not enabled) or (itemsBound and not itemsEnabled)
+        or (boundLeft and not leftTab) or (boundRight and not rightTab) then
         owner:Execute("self:ClearBindings()")
     end
     if enabled then
@@ -195,6 +310,10 @@ local function Refresh()
             BindClick(control.key, control:GetName())
         end
     end
+    if itemsEnabled then
+        for _, item in ipairs(itemControls) do BindClick(item.key, item:GetName()) end
+    end
+    itemsBound = itemsEnabled
     BindClick("PADLSHOULDER", leftTab)
     BindClick("PADRSHOULDER", rightTab)
     channelsBound, boundLeft, boundRight = enabled, leftTab, rightTab
