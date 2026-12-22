@@ -64,7 +64,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
-- Check buff timers for food, elixirs, flasks, weapon oils, and reusable items like Arcane Censer on action bars and Quick Wheels. A green glow around the icon marks active buffs as soon as you open a wheel.
+- Check buff timers for food, elixirs, flasks, weapon oils, and reusable items like Arcane Censer on action bars and Quick Wheels. On Quick Wheels, a green fill drains as item buffs run out. Weapon oils use the longest remaining time seen this session.
 - On the controller action bar, a green fill drains as timed buffs such as Ice Barrier run out. Conditional macros follow the spell shown on the button. An outline alone means the buff is active but its duration is unknown. A dim fill shows an estimated or last known timer, which can outlast the effect.
 - See compact cooldowns on action bars, controller buttons, and flyouts.
 

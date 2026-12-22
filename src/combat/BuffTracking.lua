@@ -100,7 +100,7 @@ local elixirAura = {
     [289329] = 1328118, [289334] = 1328127,
 }
 
-local enchantExpires = {}
+local enchantExpires, enchantDurations = {}, {}
 local function RefreshEnchants()
     wipe(enchantExpires)
     local now = GetTime()
@@ -108,6 +108,9 @@ local function RefreshEnchants()
         for _, info in pairs(C_Item.GetWeaponEnchantInfo(slot)) do
             local id, ms = info.enchantID, info.timeLeft
             if not issecretvalue(id) and not issecretvalue(ms) and info.hasEnchant and ms > 0 then
+                -- Weapon enchants expose only time left. Keep a stable baseline
+                -- across wheel openings until a longer application is observed.
+                enchantDurations[id] = math.max(enchantDurations[id] or 0, ms / 1000)
                 enchantExpires[id] = math.max(enchantExpires[id] or 0, now + ms / 1000)
             end
         end
@@ -128,7 +131,7 @@ local function EstimateTiming(name, start, duration)
 end
 
 -- Match localized buff names too when the server uses a different aura ID.
-local auraByName, flaskSpells = {}, {}
+local auraByName, flaskSpells, itemDurations = {}, {}, {}
 for _, id in pairs(flaskAura) do flaskSpells[id] = true end
 local function IndexAuraName(id)
     local name = C_Spell.GetSpellName(id)
@@ -139,6 +142,12 @@ local function SaveTiming(key, finish, duration)
     if not issecretvalue(key) and key and finish >= (finishes[key] or 0) then
         finishes[key], durations[key] = finish, duration
     end
+end
+
+local function RecordItemTiming(id, finish, duration)
+    if finish < (expires[id] or 0) then return end
+    expires[id] = finish
+    itemDurations[id] = not issecretvalue(duration) and duration and duration > 0 and duration or nil
 end
 
 local function RecordBuff(aura)
@@ -153,8 +162,8 @@ local function RecordBuff(aura)
     if issecretvalue(id) or not id then return end
     local alias = not issecretvalue(aura.name) and auraByName[aura.name]
     if alias == ICE_BARRIER then barrierRanks[id] = true end
-    if alias then expires[alias] = math.max(expires[alias] or 0, finish) end
-    expires[id] = math.max(expires[id] or 0, finish)
+    if alias then RecordItemTiming(alias, finish, duration) end
+    RecordItemTiming(id, finish, duration)
 end
 
 -- Essential and Utility reuse their swipe for recasts. Only copy a swipe
@@ -244,25 +253,20 @@ local function NewMarker()
     return frame
 end
 
-local function ItemExpiration(item)
+local function ItemTiming(item)
     if issecretvalue(item) or not item then return end
     local id = type(item) == "number" and item or C_Item.GetItemInfoInstant(item)
     if not id then return end
-    local finish
-    if weaponEnchant[id] then
-        finish = enchantExpires[weaponEnchant[id]]
-    elseif foodAura[id] then
-        finish = expires[foodAura[id]]
-    elseif flaskAura[id] then
-        finish = expires[flaskAura[id]]
-    elseif elixirAura[id] then
-        finish = expires[elixirAura[id]]
-    else
+    local enchant = weaponEnchant[id]
+    if enchant then return enchantExpires[enchant], enchantDurations[enchant] end
+    local spell = foodAura[id] or flaskAura[id] or elixirAura[id]
+    if not spell then
         -- Reusable items can grant their use spell directly as a timed buff.
-        local _, spell = C_Item.GetItemSpell(id)
-        if not issecretvalue(spell) then finish = expires[spell] end
+        local _, useSpell = C_Item.GetItemSpell(id)
+        if issecretvalue(useSpell) or not useSpell then return end
+        spell = useSpell
     end
-    return finish
+    return expires[spell], itemDurations[spell]
 end
 
 local function SpellTiming(kind, id, subtype)
@@ -328,7 +332,8 @@ local function ShowAuraSweep(marker, finish, duration, round)
     end
     if sweep.round ~= round then
         sweep:SetSwipeTexture(round and "Interface\\CharacterFrame\\TempPortraitAlphaMask" or "Interface\\Buttons\\WHITE8X8")
-        sweep:SetSwipeColor(0.1, 1, 0.25, 0.60)
+        local tint = RAID_CLASS_COLORS.HUNTER
+        sweep:SetSwipeColor(tint.r, tint.g, tint.b, 0.58)
         sweep.round = round
     end
     if sweep.finish ~= finish or sweep.duration ~= duration then
@@ -341,7 +346,7 @@ end
 local function Mark(button, finish, region, duration, uncertain, active)
     local seconds = finish and math.ceil(finish - GetTime())
     if not active and (not seconds or seconds <= 0) then return end
-    local spell = duration or active
+    local showTimer = not duration and not active
 
     -- Copy screen geometry without attaching to native or secure buttons.
     local wheelIcon = region
@@ -360,7 +365,7 @@ local function Mark(button, finish, region, duration, uncertain, active)
     local glowAtlas
     if wheelIcon then
         glowAtlas = "UI-HUD-ActionBar-IconFrame-Mouseover"
-    elseif spell then
+    elseif not showTimer then
         glowAtlas = atlas == "gamepad-actionbar-circleslot-border-normal"
             and "gamepad-actionbar-circleslot-border-hover" or "gamepad-actionbar-squareslot-border-hover"
     end
@@ -382,14 +387,14 @@ local function Mark(button, finish, region, duration, uncertain, active)
     marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
     marker.sourceButton = button
     marker:SetAlpha(button:GetEffectiveAlpha())
-    marker.timer:SetShown(not spell)
+    marker.timer:SetShown(showTimer)
     if duration then
         ShowAuraSweep(marker, finish, duration, atlas == "gamepad-actionbar-circleslot-border-normal")
         marker.sweep:SetAlpha(uncertain and 0.55 or 1)
     elseif marker.sweep then
         marker.sweep:Hide()
     end
-    if not spell then
+    if showTimer then
         marker.timer:SetText(seconds >= 60 and math.ceil(seconds / 60) .. "m" or seconds .. "s")
     end
     marker:Show()
@@ -398,7 +403,10 @@ end
 local function Refresh()
     used = 0
     for button, item in pairs(addon.wheelItems) do
-        if button:IsVisible() then Mark(button, ItemExpiration(item), button.art.SegmentIcon) end
+        if button:IsVisible() then
+            local finish, duration = ItemTiming(item)
+            Mark(button, finish, button.art.SegmentIcon, duration)
+        end
     end
     for _, button in pairs(ActionBarButtonEventsFrame.frames) do
         local slot = button.action
@@ -406,7 +414,8 @@ local function Refresh()
             local kind, id, subtype = GetActionInfo(slot)
             if not issecretvalue(kind) then
                 if kind == "item" then
-                    Mark(button, ItemExpiration(id))
+                    local finish = ItemTiming(id)
+                    Mark(button, finish)
                 elseif button.SetShapeToCircle then
                     local finish, duration, uncertain, active = SpellTiming(kind, id, subtype)
                     Mark(button, finish, nil, duration, uncertain, active)
@@ -483,12 +492,15 @@ driver:SetScript("OnUpdate", function(_, delta)
             IndexAuraName(673) -- Minor Defense
             for id in pairs(flaskSpells) do IndexAuraName(id) end
             wipe(expires)
+            wipe(itemDurations)
             AuraUtil.ForEachAura("player", "HELPFUL", nil, RecordBuff, true)
         else
             -- Only flask timers can safely outlive a missed scan.
             local now = GetTime()
             for id, finish in pairs(expires) do
-                if not flaskSpells[id] or finish <= now then expires[id] = nil end
+                if not flaskSpells[id] or finish <= now then
+                    expires[id], itemDurations[id] = nil, nil
+                end
             end
         end
         ReadViewer(BuffIconCooldownViewer)
