@@ -8,7 +8,7 @@
 ## SavedVariables: ForeverTweaksDiagnostics
 #@end-alpha@
 ## SavedVariables: ForeverTweaksFlightPointsEnabled, ForeverTweaksDungeonEntrancesEnabled, ForeverTweaksQuestCountsEnabled, ForeverTweaksOtherQuestTypesEnabled, ForeverTweaksRecipeThresholdsEnabled, ForeverTweaksAccountBank
-## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory, ForeverTweaksQuests, ForeverTweaksTalents, ForeverTweaksAutoSell, ForeverTweaksFavorites
+## SavedVariablesPerCharacter: ForeverTweaksAttackMacros, ForeverTweaksChatHistory, ForeverTweaksQuickMenu, ForeverTweaksHiddenQuestWatches, ForeverTweaksInventory, ForeverTweaksQuests, ForeverTweaksTalents, ForeverTweaksAutoSell, ForeverTweaksFavorites, ForeverTweaksMageBuffPosition
 
 src/core/ForeverTweaks.lua
 src/combat/ActionCooldowns.lua
@@ -32,6 +32,7 @@ src/inventory/GamepadComprehend.lua
 src/inventory/AutoSell.lua
 src/controller/GamepadQuickMenu.lua
 src/combat/BuffTracking.lua
+src/combat/MageBuffReminder.lua
 src/quests/QuestDatabase.lua
 src/quests/QuestTracker.lua
 src/quests/QuestRewardValue.lua

@@ -62,6 +62,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Keep track of combat and buffs
 
+- As a mage, find the red-tinted **Mage Buffs** icons at the top center of the screen. The icons follow the Buffs panel’s size and spacing. Drag Mage Buffs in Edit Mode to save its position per character. The armor icon appears when you lack Frost, Ice, or Mage Armor. Hover to see which armor spells you know. The Intellect icon counts you and visible, living party members without Arcane Intellect or Arcane Brilliance. Hover for names and click to cast **Arcane Intellect** on one missing member in range, starting with yourself. In raids, it checks your subgroup. Reminders hide in combat, while mounted, and while dead.
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
 - Check buff timers for food, elixirs, flasks, weapon oils, and reusable items like Arcane Censer on action bars and Quick Wheels. On Quick Wheels, a green fill drains as item buffs run out. Weapon oils use the longest remaining time seen this session.
@@ -163,6 +164,7 @@ Forever Tweaks is licensed under the [MIT License](LICENSE). Bundled [QuestieDB]
 - List every user-facing feature in the README’s grouped **Features** section. Update it whenever a feature is added, changed, or removed.
 - When starting work, check the [latest stable QuestieDB Forever release](https://github.com/Questie/QuestieDB/releases/latest) against the [bundled version](vendor/QuestieDB/SOURCE.txt) if `.local/questiedb-checked` is missing or at least 48 hours old. Report available updates and touch the file after a successful check.
 - Before every release, run `python3 tools/update-questiedb.py --release` before the [release checks](Reference.md#releases). Resolve update failures and include any QuestieDB changes in the release commit before tagging.
+- Match the corresponding native UI artwork. Prefer rounded highlights, panels, and backgrounds over boxy overlays.
 - Match the appearance and behavior of similar native UI elements, including spacing, typography, focus, and input handling.
 - Keep controller shortcuts for bag and bank cleanup, deposits, withdrawals, and player trades in Fullscreen Menus. Keep **Inventory → More** and auction shortcuts in Forever Tweaks.
 - When adding controller support, show each shortcut’s controller icon on its button or in a bottom helper panel.
