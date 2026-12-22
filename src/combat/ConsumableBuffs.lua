@@ -184,6 +184,7 @@ local function Mark(button, item, region)
     marker:SetSize(width, height)
     marker:ClearAllPoints()
     marker:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+    marker.sourceButton = button
     marker:SetAlpha(button:GetEffectiveAlpha())
     marker.timer:SetText(seconds >= 60 and math.ceil(seconds / 60) .. "m" or seconds .. "s")
     marker:Show()
@@ -222,7 +223,10 @@ local function Refresh()
             for _, frame in ipairs(ContainerFrameContainer.ContainerFrames) do ScanBag(frame) end
         end
     end
-    for i = used + 1, #markers do markers[i]:Hide() end
+    for i = used + 1, #markers do
+        markers[i].sourceButton = nil
+        markers[i]:Hide()
+    end
 end
 
 local driver = CreateFrame("Frame")
@@ -237,7 +241,20 @@ driver:SetScript("OnEvent", function() dirty = true end)
 driver:SetScript("OnUpdate", function(_, delta)
     updateElapsed = updateElapsed + delta
     elapsed = elapsed + delta
-    if elapsed < 0.1 then return end
+    if elapsed < 0.1 then
+        -- Detached markers must follow fades and closure between item scans.
+        for i = 1, used do
+            local marker = markers[i]
+            local button = marker.sourceButton
+            if button and not button:IsVisible() then
+                marker:Hide()
+                marker.sourceButton = nil
+            elseif button then
+                marker:SetAlpha(button:GetEffectiveAlpha())
+            end
+        end
+        return
+    end
     elapsed = 0
     if dirty or updateElapsed >= 1 then
         updateElapsed = 0
