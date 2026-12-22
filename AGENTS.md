@@ -27,7 +27,7 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 - See quests up to two levels above you. Enable low-level tracking to include trivial quests.
 - Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Hover over either quest filter for its icon key.
 - The map hides accepted quests, completed quests, locked follow-ups, and quests with a known minimum reputation you haven’t reached.
-- Enable **Include Other Quests** for PvP (including all six Field of Honor quests), professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
+- Enable **Include Other Quests** for PvP (including Proving Grounds and all six Field of Honor quests), professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
 - Show your faction’s **Flight Points**. Dim icons mark undiscovered stops. Hover for the stop name and discovery status.
 - Enable **Dungeon Entrances** for dungeons and raids. Hover over an entrance for its name and available directions.
 

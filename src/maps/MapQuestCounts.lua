@@ -133,6 +133,13 @@ local faireIntros = { [7905] = true, [7926] = true }
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
     local id = entry.id
+    -- Both versions of Proving Grounds use a battleground raid group.
+    if id == 7161 or id == 7162 then
+        if not showTypes then return false end
+        entry.primary = "PvP"
+        entry.text = ("[%s%d] %s"):format(typeIcons.PvP, entry.level, entry.name)
+        return true
+    end
     local category = faireIntros[id] and "Seasonal" or sortTypes[quest.zoneOrSort(id)]
     if not showTypes and (category == "Invasion" or category == "Seasonal" or category == "War Effort"
         or entry.name:lower():match("^a donation of%s")) then return false end
