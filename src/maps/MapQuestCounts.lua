@@ -91,7 +91,8 @@ local typeIcons = {
 
 local _, playerClass = UnitClass("player")
 local classIcon = CreateAtlasMarkup(GetClassAtlas(playerClass), 10, 10)
-local repeatIcon = CreateAtlasMarkup("Recurringactivequesticon", 13, 13)
+local repeatAtlas = "Recurringactivequesticon"
+local repeatIcon = CreateAtlasMarkup(repeatAtlas, 13, 13)
 
 addon.RegisterMapFilter(1, "Show Available Quests", QuestCountsEnabled, ToggleQuestCounts, table.concat({
     "Show quest starts and zone counts for non-trivial quests up to two levels above you. Enable low-level quests to include trivial quests. Hover over a ! to see the list.",
@@ -129,6 +130,14 @@ local nativeTypes = {
 local treasureMaps = { [1357] = true, [9254] = true }
 -- QuestieDB lists the Darkmoon Faire introductions under their starting cities.
 local faireIntros = { [7905] = true, [7926] = true }
+
+-- Some first turn-ins unlock a repeatable version with the same title.
+-- Only inherit the icon so the first quest keeps its original filters.
+local function HasRepeatableFollowUp(entry)
+    local nextID = quest.nextQuestInChain(entry.id)
+    return nextID and nextID > 0 and quest.name(nextID) == entry.name
+        and bit.band(quest.specialFlags(nextID) or 0, enums.specialFlags.REPEATABLE) ~= 0
+end
 
 local function DescribeQuest(entry)
     local showTypes = ShowOtherTypes()
@@ -213,7 +222,8 @@ local function DescribeQuest(entry)
         if typeIcons[label] then icons = icons .. typeIcons[label] end
     end
     if seen.Class then icons = icons .. classIcon end
-    if seen.Repeatable or seen.Daily or seen.Weekly or seen.Monthly then
+    if seen.Repeatable or seen.Daily or seen.Weekly or seen.Monthly or HasRepeatableFollowUp(entry) then
+        entry.isRepeatable = true
         icons = icons .. repeatIcon
     end
     entry.text = ("[%s%d] %s"):format(icons, entry.level, entry.name)
@@ -491,11 +501,25 @@ local function RefreshMarkers()
                 local icon = marker:CreateTexture(nil, "ARTWORK")
                 -- Keep the larger hover target for the small map icon.
                 icon:SetSize(9, 9)
-                icon:SetPoint("CENTER")
                 icon:SetAtlas("QuestNormal", false)
+                marker.icon = icon
+                marker.repeatIcon = marker:CreateTexture(nil, "ARTWORK")
+                marker.repeatIcon:SetSize(9, 9)
+                marker.repeatIcon:SetAtlas(repeatAtlas, false)
                 markers[index] = marker
             end
             marker.zone, marker.entries = group.zone, group.entries
+            -- A shared pin can offer both kinds of quest. Reset both icons on reuse.
+            local normal, recurring = false, false
+            for _, entry in ipairs(group.entries) do
+                if entry.isRepeatable then recurring = true else normal = true end
+                if normal and recurring then break end
+            end
+            local offset = normal and recurring and 4.5 or 0
+            marker.icon:SetPoint("CENTER", marker, "CENTER", -offset, 0)
+            marker.repeatIcon:SetPoint("CENTER", marker, "CENTER", offset, 0)
+            marker.icon:SetShown(normal)
+            marker.repeatIcon:SetShown(recurring)
             marker:SetFrameLevel(markerLevel)
             marker:SetScale(scale)
             marker:ClearAllPoints()

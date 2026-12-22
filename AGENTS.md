@@ -23,9 +23,9 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Plan your route on the map
 
-- Turn on **Show Available Quests** to see quest starts, zone level ranges, and quest counts. Hover over a **!** on a continent or zone map to browse quests by type, level, and name.
+- Turn on **Show Available Quests** to see quest starts, zone level ranges, and quest counts. Hover over a quest pin on a continent or zone map to browse quests by type, level, and name.
 - See quests up to two levels above you. Enable low-level tracking to include trivial quests.
-- Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Hover over either quest filter for its icon key.
+- Icons identify escort, timed, elite, dungeon, raid, class, and legendary quests. A blue **?** marks repeatable quests. Mixed pins show both **!** and **?**. The **?** also appears on the first quest if the repeatable follow-up has the same name. Hover over either quest filter for its icon key.
 - The map hides accepted quests, completed quests, locked follow-ups, and quests with a known minimum reputation you haven’t reached.
 - Enable **Include Other Quests** for PvP (including Proving Grounds and all six Field of Honor quests), professions, reputation, seasonal events, invasions, War Effort supplies and signets, introductory quests, and donations.
 - Show your faction’s **Flight Points**. Dim icons mark undiscovered stops. Hover for the stop name and discovery status.
