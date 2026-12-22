@@ -1,4 +1,4 @@
--- Cycles chat destinations and inspects linked items through isolated D-pad controls while editing chat.
+-- Chat channel controls and shared mouse and controller item inspection.
 local driver = CreateFrame("Frame")
 local owner, panel
 local controls = {}
@@ -114,23 +114,35 @@ local function NeighborTabs(dock)
 end
 
 local itemControls, highlights = {}, {}
+-- Mouse inspection also works when the controller helper panel is hidden.
+local overlay = CreateFrame("Frame", nil, UIParent)
+overlay:SetFrameStrata("TOOLTIP")
+overlay:EnableMouse(false)
+overlay:Hide()
 local selection
 local function ClearItem()
     selection = nil
     for _, texture in ipairs(highlights) do texture:Hide() end
-    HideTooltip(panel)
+    HideTooltip(overlay)
+    overlay:Hide()
+end
+
+local function ItemAreas(item)
+    local areas = item.line:CalculateScreenAreaFromCharacterSpan(item.first, item.last)
+    if not (issecretvalue and issecretvalue(areas)) then return areas end
 end
 
 local function HighlightItem(line)
     for _, texture in ipairs(highlights) do texture:Hide() end
-    -- Use the same byte offsets and wrapped rectangles as native chat selection.
-    local areas = line:CalculateScreenAreaFromCharacterSpan(selection.first, selection.last)
-    if issecretvalue and issecretvalue(areas) then return end
-    local scale = selection.chat:GetEffectiveScale() / panel:GetEffectiveScale()
-    for i, area in ipairs(areas or {}) do
+    selection.line = line
+    local areas = ItemAreas(selection)
+    if not areas or not areas[1] then return false end
+    local scale = selection.chat:GetEffectiveScale() / overlay:GetEffectiveScale()
+    local top = 1
+    for i, area in ipairs(areas) do
         local texture = highlights[i]
         if not texture then
-            texture = panel:CreateTexture(nil, "OVERLAY")
+            texture = overlay:CreateTexture(nil, "OVERLAY")
             texture:SetColorTexture(1, 0.82, 0, 0.35)
             highlights[i] = texture
         end
@@ -138,48 +150,98 @@ local function HighlightItem(line)
         texture:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", area.left * scale, area.bottom * scale)
         texture:SetSize(area.width * scale, area.height * scale)
         texture:Show()
+        if area.bottom > areas[top].bottom then top = i end
     end
-    selection.line = line
+    -- Anchor above the top segment even when the link wraps to another line.
+    local anchor = areas[top]
+    overlay:ClearAllPoints()
+    overlay:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", anchor.left * scale, anchor.bottom * scale)
+    overlay:SetSize(anchor.width * scale, anchor.height * scale)
+    overlay:Show()
+    return true
 end
 
-local function JumpItem(direction)
-    local edit = FocusedChat()
-    if not edit or InCombatLockdown() then return end
-    local chat = edit.chatFrame
+local function SelectItem(item, mouse)
+    ClearItem()
+    if not item then return end
+    selection = item
+    selection.mouse = mouse
+    if not HighlightItem(item.line) then
+        ClearItem()
+        return
+    end
+    GameTooltip:SetOwner(overlay, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("BOTTOM", overlay, "TOP", 0, 4)
+    GameTooltip:SetHyperlink(item.link)
+    GameTooltip:Show()
+end
+
+local function VisibleItems(chat, filter)
     local links, current = {}
-    -- Native chat stores the newest line first. Walk in reading order so Up
-    -- starts at the last link and repeated presses also visit same-line items.
+    -- Native chat stores the newest line first. Walk in reading order.
     local lines = chat.visibleLines or {}
     for i = #lines, 1, -1 do
         local line = lines[i]
         local text = line:IsVisible() and line:GetText()
         if not (issecretvalue and issecretvalue(text)) and type(text) == "string" then
             for link, first, last in text:gmatch("|H(item:%d+[^|]*)|h()[^|]-()|h") do
-                links[#links + 1] = { chat = chat, message = line.messageInfo, line = line,
-                    first = first, last = last, link = link }
-                if selection and selection.message == line.messageInfo and selection.first == first then
-                    current = #links
+                if not filter or link == filter then
+                    links[#links + 1] = { chat = chat, message = line.messageInfo, line = line,
+                        first = first, last = last, link = link }
+                    if selection and selection.chat == chat and selection.message == line.messageInfo
+                        and selection.first == first then current = #links end
                 end
             end
         end
     end
-    ClearItem()
-    if #links == 0 then return end
-    current = current or (direction < 0 and 1 or 0)
-    selection = links[(current - 1 + direction) % #links + 1]
-    HighlightItem(selection.line)
-    GameTooltip:SetOwner(panel, "ANCHOR_RIGHT")
-    GameTooltip:SetHyperlink(selection.link)
-    GameTooltip:Show()
+    return links, current
 end
+
+local function JumpItem(direction)
+    local edit = FocusedChat()
+    if not edit or InCombatLockdown() then return end
+    local links, current = VisibleItems(edit.chatFrame)
+    if #links == 0 then ClearItem(); return end
+    current = current or (direction < 0 and 1 or 0)
+    SelectItem(links[(current - 1 + direction) % #links + 1], false)
+end
+
+EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkEnter", function(_, chat, link, _, region)
+    if (issecretvalue and issecretvalue(link)) or type(link) ~= "string" or not link:match("^item:%d+") then return end
+    local links = VisibleItems(chat, link)
+    if #links == 1 then return SelectItem(links[1], true) end
+    -- Repeated links can share both their item string and their message.
+    local x, y = GetCursorPosition()
+    local scale = chat:GetEffectiveScale()
+    local match
+    for _, item in ipairs(links) do
+        if item.line == region then match = item end
+        local left, bottom = item.line:GetLeft(), item.line:GetBottom()
+        if left and bottom then
+            local dx, dy = x / scale - left, y / scale - bottom
+            for _, area in ipairs(ItemAreas(item) or {}) do
+                if dx >= area.left and dx <= area.left + area.width
+                    and dy >= area.bottom and dy <= area.bottom + area.height then
+                    return SelectItem(item, true)
+                end
+            end
+        end
+    end
+    SelectItem(match, true)
+end, overlay)
+
+EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkLeave", function(_, chat)
+    if selection and selection.mouse and selection.chat == chat then ClearItem() end
+end, overlay)
 
 local function RefreshItem(chat)
     if not selection then return end
-    if selection.chat == chat and GameTooltip:IsOwned(panel) then
-        -- Follow the original message as new lines arrive, even for duplicate links.
+    if selection.mouse then chat = selection.chat end
+    if selection.chat == chat and chat:IsVisible() and GameTooltip:IsOwned(overlay) then
         for _, line in ipairs(chat.visibleLines) do
             if line.messageInfo == selection.message and line:IsVisible() then
-                if line ~= selection.line then HighlightItem(line) end
+                if line ~= selection.line and not HighlightItem(line) then ClearItem() end
                 return
             end
         end
