@@ -18,16 +18,53 @@ title:SetText("Mage Buffs")
 -- Inherit only the buff artwork. Native aura scripts expect a live aura index.
 local armor = CreateFrame("Frame", nil, panel, "AuraButtonArtTemplate")
 local intellect = CreateFrame("Button", nil, panel, "AuraButtonArtTemplate, SecureActionButtonTemplate")
-for _, icon in ipairs({ armor, intellect }) do
-    icon.Icon:SetVertexColor(1, 0.45, 0.45)
-    icon.TempEnchantBorder:SetVertexColor(1, 0.15, 0.1)
-    icon.DebuffBorder:Hide()
+local icons = { armor, intellect }
+local supplies = {
+    { label = "Conjured Water", spells = { 5504 }, items = { 5350, 2288, 2136, 3772, 8077, 8078, 8079, 22018, 231778 } },
+    { label = "Conjured Food", spells = { 587 }, items = { 5349, 1113, 1114, 1487, 8075, 8076, 22895 } },
+    -- Gems have distinct spell names. Prefer the strongest learned gem.
+    { label = "Mana Gem", spells = { 10054, 10053, 3552, 759 }, items = { 8008, 8007, 5513, 5514 } },
+}
+
+local function SupplyTooltip(button)
+    if not button.conjure then return end
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Missing " .. button.label)
+    GameTooltip:AddLine("Click to cast " .. button.conjure, 0.2, 1, 0.2)
+    GameTooltip:Show()
 end
+
+for _, supply in ipairs(supplies) do
+    local button = CreateFrame("Button", nil, panel, "AuraButtonArtTemplate, SecureActionButtonTemplate")
+    button.label = supply.label
+    button:SetScript("OnEnter", SupplyTooltip)
+    supply.button = button
+    icons[#icons + 1] = button
+end
+
+local function UpdateSupplies()
+    for _, supply in ipairs(supplies) do
+        local button = supply.button
+        button.conjure = nil
+        for _, id in ipairs(supply.spells) do
+            local name = C_Spell.GetSpellName(id)
+            if name and C_SpellBook.FindSpellBookSlotForSpell(name) then
+                button.conjure = name
+                break
+            end
+        end
+        button.Icon:SetTexture((C_Spell.GetSpellTexture(button.conjure or supply.spells[1])))
+    end
+end
+
+local function HasSupply(items)
+    for _, id in ipairs(items) do
+        if C_Item.GetItemCount(id, false, false) > 0 then return true end
+    end
+    return false
+end
+
 intellect.Icon:SetTexture((C_Spell.GetSpellTexture(1459)))
-armor:SetHitRectInsets(0, 0, 0, 10)
-intellect:SetHitRectInsets(0, 0, 0, 10)
-intellect:RegisterForClicks("LeftButtonUp")
-intellect:SetAttribute("useOnKeyDown", false)
 local missing = {}
 local castSpell, castUnit, castName
 local editing, dragging
@@ -59,11 +96,20 @@ local function HideTooltip(icon)
     if GameTooltip:IsOwned(icon) then GameTooltip:Hide() end
 end
 intellect:SetScript("OnEnter", Tooltip)
-for _, icon in ipairs({ armor, intellect }) do
+for _, icon in ipairs(icons) do
+    icon.Icon:SetVertexColor(1, 0.45, 0.45)
+    icon.TempEnchantBorder:SetVertexColor(1, 0.15, 0.1)
+    icon.DebuffBorder:Hide()
+    icon:SetHitRectInsets(0, 0, 0, 10)
+    if icon ~= armor then
+        icon:RegisterForClicks("LeftButtonUp")
+        icon:SetAttribute("useOnKeyDown", false)
+    end
     icon:SetScript("OnLeave", HideTooltip)
     icon:SetScript("OnHide", HideTooltip)
 end
 
+local bagsDirty = true
 local function Display(showArmor, showIntellect)
     -- Scale the buttons like BuffFrame while keeping drag offsets in UIParent units.
     local container = BuffFrame and BuffFrame.AuraContainer
@@ -72,22 +118,31 @@ local function Display(showArmor, showIntellect)
     if container then
         scale = scale * container:GetEffectiveScale() / panel:GetEffectiveScale()
     end
-    armor:SetScale(scale)
-    intellect:SetScale(scale)
-    panel:SetSize((armor:GetWidth() + intellect:GetWidth() + padding) * scale, armor:GetHeight() * scale)
-    armor:ClearAllPoints()
-    intellect:ClearAllPoints()
-    if showArmor and showIntellect then
-        armor:SetPoint("TOPLEFT")
-        intellect:SetPoint("TOPRIGHT")
-    else
-        armor:SetPoint("TOP")
-        intellect:SetPoint("TOP")
-    end
     armor:SetShown(showArmor)
     intellect:SetShown(showIntellect)
+    for _, supply in ipairs(supplies) do
+        local button = supply.button
+        if bagsDirty then supply.owned = HasSupply(supply.items) end
+        local needed = not editing and button.conjure ~= nil and not supply.owned
+        button:SetAttribute("type1", needed and "spell" or nil)
+        button:SetAttribute("spell", button.conjure)
+        button:SetShown(editing or needed)
+    end
+
+    bagsDirty = false
+    local width = 0
+    for _, icon in ipairs(icons) do
+        if icon:IsShown() then
+            if width > 0 then width = width + padding end
+            icon:SetScale(scale)
+            icon:ClearAllPoints()
+            icon:SetPoint("TOPLEFT", panel, "TOPLEFT", width, 0)
+            width = width + icon:GetWidth()
+        end
+    end
+    if width > 0 then panel:SetSize(width * scale, armor:GetHeight() * scale) end
     intellect.Count:SetText(not editing and #missing > 0 and #missing or "")
-    panel:SetShown(showArmor or showIntellect)
+    panel:SetShown(width > 0)
     if GameTooltip:IsOwned(intellect) then Tooltip() end
 end
 
@@ -136,7 +191,7 @@ local armorSpell, intellectSpell
 local function Refresh()
     if InCombatLockdown() then return end
     if editing then return Display(true, true) end
-    if C_Secrets.ShouldAurasBeSecret() or IsMounted() or UnitIsDeadOrGhost("player") then
+    if C_Secrets.ShouldAurasBeSecret() or IsResting() or IsMounted() or UnitIsDeadOrGhost("player") then
         panel:Hide()
         return
     end
@@ -192,11 +247,12 @@ local function Edit(active)
     StopMoving()
     panel:EnableMouse(active)
     armor:EnableMouseMotion(not active)
-    intellect:EnableMouse(not active)
+    for _, icon in ipairs(icons) do
+        if icon ~= armor then icon:EnableMouse(not active) end
+        HideTooltip(icon)
+    end
     if active then intellect:SetAttribute("type1", nil) end
     title:SetShown(active)
-    HideTooltip(armor)
-    HideTooltip(intellect)
     Refresh()
 end
 EventRegistry:RegisterCallback("EditMode.Enter", function() Edit(true) end, panel)
@@ -205,6 +261,7 @@ EventRegistry:RegisterCallback("EditMode.Exit", function() Edit(false) end, pane
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:SetScript("OnEvent", function(_, event, unit)
+    if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_ENTERING_WORLD" then bagsDirty = true end
     if event == "UNIT_AURA" and (issecretvalue(unit) or not unit
         or (unit ~= "player" and not unit:match("^party%d+$") and not unit:match("^raid%d+$"))) then return end
     if event == "PLAYER_LOGIN" then
@@ -214,6 +271,9 @@ driver:SetScript("OnEvent", function(_, event, unit)
         else
             panel:SetPoint("TOP", UIParent, "TOP", 0, -32)
         end
+        driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+        driver:RegisterEvent("PLAYER_UPDATE_RESTING")
+        driver:RegisterEvent("BAG_UPDATE_DELAYED")
         driver:RegisterEvent("SPELLS_CHANGED")
         driver:RegisterEvent("GROUP_ROSTER_UPDATE")
         driver:RegisterEvent("UNIT_AURA")
@@ -222,6 +282,7 @@ driver:SetScript("OnEvent", function(_, event, unit)
         C_Timer.NewTicker(1, Refresh)
     end
     if event == "PLAYER_LOGIN" or event == "SPELLS_CHANGED" then
+        UpdateSupplies()
         armorSpell = LoadSpells(armors, 6117, 7302, 168)
         intellectSpell = LoadSpells(intellects, 1459, 23028)
         castSpell = intellectSpell == 1459 and C_Spell.GetSpellName(1459) or nil

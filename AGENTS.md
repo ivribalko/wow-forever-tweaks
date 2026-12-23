@@ -62,7 +62,9 @@ Forever Tweaks brings quality-of-life improvements to World of Warcraft Forever.
 
 ### Keep track of combat and buffs
 
-- As a mage, find the red-tinted **Mage Buffs** icons at the top center of the screen. The icons follow the Buffs panel’s size and spacing. Drag Mage Buffs in Edit Mode to save its position per character. The armor icon appears when you lack Frost, Ice, or Mage Armor. Hover to see which armor spells you know. The Intellect icon counts you and visible, living party members without Arcane Intellect or Arcane Brilliance. Hover for names and click to cast **Arcane Intellect** on one missing member in range, starting with yourself. In raids, it checks your subgroup. Reminders hide in combat, while mounted, and while dead.
+- As a mage, find the red-tinted **Mage Buffs** icons at the top center of the screen. The icons follow the Buffs panel’s size and spacing. Drag Mage Buffs in Edit Mode to save its position per character. Reminders hide in combat and while resting, mounted, or dead.
+- The armor icon appears when you lack Frost, Ice, or Mage Armor. Hover to see which armor spells you know. The Intellect icon counts you and visible, living party members without Arcane Intellect or Arcane Brilliance. Hover for names and click to cast **Arcane Intellect** on one missing member in range, starting with yourself. In raids, it checks your subgroup.
+- **Mage Buffs** also shows missing conjured water, food, and mana gems once you learn each spell. Any rank in your bags counts. Click a reminder to conjure the highest rank you know.
 - The ring around the target’s level compares your threat with the highest reported threat, including pets. Its color changes as you approach or take aggro.
 - Watch the target portrait for damage, healing, misses, blocks, resists, and parries.
 - Check buff timers for food, elixirs, flasks, weapon oils, and reusable items like Arcane Censer on action bars and Quick Wheels. On Quick Wheels, a green fill drains as item buffs run out. Weapon oils use the longest remaining time seen this session.
